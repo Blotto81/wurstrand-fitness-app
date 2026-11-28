@@ -126,8 +126,7 @@ body{padding-bottom:calc(77px + env(safe-area-inset-bottom))!important}
 .dart-career-average{display:flex;flex-direction:column;gap:4px;margin:14px 0;padding:14px;border-radius:14px;background:rgba(56,189,248,.11);border:1px solid rgba(56,189,248,.3)}.dart-career-average strong{font-size:2rem;line-height:1.1;color:#7dd3fc}.dart-career-average small{color:#cbd5e1;font-size:.8rem}
 </style>
 <style>
-#dashboard .wrc-hunt-progress{padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
-#dashboard .wrc-hunt-progress .wrc-progress-top,#dashboard .wrc-hunt-progress .wrc-progress-track-button{display:none!important}
+
 #dashboard .record-ladder:empty{display:none}
 #dashboard .wrc-hunt-ladder{display:grid;gap:8px;padding:14px;border:1px solid #a88b4d;border-radius:20px;background:#141d2b;color:#f1f5f9}
 .wrc-hunt-heading,.wrc-hunt-line{display:flex;align-items:center;gap:10px}.wrc-hunt-heading{justify-content:space-between;color:#e8c66c;font-size:12px}.wrc-hunt-heading small{white-space:nowrap;color:#cbd5e1}
@@ -2978,7 +2977,8 @@ background:#0f172a
       });
 
       const ladder = buildRecordLadder(key, total);
-      goal = ladder.goal;
+      goal = baseGoal;
+      const huntRest = Math.max(ladder.goal - total, 0);
 
       const rawPercent = goal ? (total / goal) * 100 : 0;
       const percent = rawPercent >= 99 && rawPercent < 100
@@ -3005,8 +3005,8 @@ background:#0f172a
       setText("goalTarget", fmt(goal));
       setText("barPercentTop", fmt(percent, Number.isInteger(percent) ? 0 : 1) + "%");
       setText("barText", `${fmt(total, 1)} / ${fmt(goal, 1)} Punkte`);
-      setText("goalPaceTeam", `${fmt(rest / restDays, 1)} Punkte`);
-      setText("goalPacePlayer", `${fmt(rest / restDays / Math.max(people.length, 1), 1)} Punkte`);
+      setText("goalPaceTeam", `${fmt(huntRest / restDays, 1)} Punkte`);
+      setText("goalPacePlayer", `${fmt(huntRest / restDays / Math.max(people.length, 1), 1)} Punkte`);
       setText("goalForecastLabel", forecastData.finalized ? "Endstand" : "Prognose Monatsende");
       setText("goalForecast", forecastData.available ? `${fmt(forecast, 0)} Punkte` : "Noch offen");
       setText(
@@ -3027,9 +3027,9 @@ background:#0f172a
         forecastMark.hidden = forecastPercent === null;
         if (forecastPercent !== null) forecastMark.style.left = (100 * forecastPercent / scale) + "%";
       }
-      setText("wrcProgressScale", scale > 100 ? "Zielmarke: 100 %" : "Monatsziel: 100 %");
+      setText("wrcProgressScale", "Monatsziel: 100 %");
       setText("wrcProgressForecastText", forecastPercent === null ? "Prognose noch offen" : (forecastData.finalized ? "Endstand" : "Prognose") + ": " + fmt(forecastPercent, 0) + " %");
-      setText("wrcProgressRest", rest > 0 ? "Noch " + fmt(rest, 1) + " Punkte bis zum Ziel" : "Monatsziel erreicht!");
+      setText("wrcProgressRest", rest > 0 ? "Noch " + fmt(rest, 1) + " Punkte bis zum Ziel" : "Monatsziel erreicht · +" + fmt(total - baseGoal, 1) + " Punkte");
 
       renderRecordLadder(key, total);
       renderDashboardHighlight();
