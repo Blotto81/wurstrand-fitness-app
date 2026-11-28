@@ -125,7 +125,14 @@ body{padding-bottom:calc(77px + env(safe-area-inset-bottom))!important}
 .dart-player-placements .dart-player-medals{margin:8px 0 12px}
 .dart-career-average{display:flex;flex-direction:column;gap:4px;margin:14px 0;padding:14px;border-radius:14px;background:rgba(56,189,248,.11);border:1px solid rgba(56,189,248,.3)}.dart-career-average strong{font-size:2rem;line-height:1.1;color:#7dd3fc}.dart-career-average small{color:#cbd5e1;font-size:.8rem}
 </style>
-</head>
+<style>
+#dashboard .wrc-hunt-progress{padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
+#dashboard .wrc-hunt-progress .wrc-progress-top,#dashboard .wrc-hunt-progress .wrc-progress-track-button{display:none!important}
+#dashboard .record-ladder:empty{display:none}
+#dashboard .wrc-hunt-ladder{display:grid;gap:8px;padding:14px;border:1px solid #a88b4d;border-radius:20px;background:#141d2b;color:#f1f5f9}
+.wrc-hunt-heading,.wrc-hunt-line{display:flex;align-items:center;gap:10px}.wrc-hunt-heading{justify-content:space-between;color:#e8c66c;font-size:12px}.wrc-hunt-heading small{white-space:nowrap;color:#cbd5e1}
+.wrc-hunt-step{border:1px solid #475569;border-radius:12px;padding:10px;min-width:0}.wrc-hunt-line>div{flex:1;min-width:0}.wrc-hunt-line small{display:block;color:#cbd5e1;font-size:12px;overflow-wrap:anywhere}.wrc-hunt-rank{font-size:24px;min-width:36px}.wrc-hunt-active{background:#302c21;border-color:#d4b66b;color:#f0d48b}.wrc-hunt-current{background:#17382e;border-color:#387b59;color:#86efac}.wrc-hunt-gap{text-align:center;font-size:20px;font-weight:800;margin:10px 0 7px}.wrc-hunt-track{height:9px;border-radius:9px;background:#475569;overflow:hidden;margin-bottom:5px}.wrc-hunt-track>div{height:100%;background:#d4b66b;border-radius:9px}.wrc-hunt-arrow{text-align:center;color:#d4b66b;line-height:1;font-size:18px}.wrc-hunt-distance{display:block;text-align:right;color:#cbd5e1}.wrc-hunt-footer,.wrc-hunt-extra{text-align:center;font-size:12px;padding-top:8px;color:#86efac}.wrc-hunt-footer{border-top:1px solid #475569}
+</style></head>
 
 <body>
 <nav class="wrc-bottom-nav" aria-label="Schnellnavigation">
@@ -820,6 +827,7 @@ body{padding-bottom:calc(77px + env(safe-area-inset-bottom))!important}
         <div id="missBanner" class="miss-banner"></div>
 
 
+        <div id="recordLadder" class="record-ladder"></div>
         <div class="wrc-progress-card">
 
           <div class="wrc-progress-top">
@@ -867,7 +875,7 @@ body{padding-bottom:calc(77px + env(safe-area-inset-bottom))!important}
         </div>
 
 
-        <div id="recordLadder" class="record-ladder"></div>
+        
 
 
         <div class="wrc-dashboard-focus-grid">
@@ -1690,70 +1698,30 @@ background:#0f172a
     function renderRecordLadder(monthKey, total) {
       const box = document.getElementById("recordLadder");
       if (!box) return;
-
-      const ladder = buildRecordLadder(monthKey, total);
-      const baseGoal = ladder.baseGoal;
-
-      if (total < baseGoal) {
-        box.innerHTML = `
-      <div class="record-ladder-row active">
-        <div class="record-ladder-stars">⭐</div>
-        <div>
-          <div class="record-ladder-title">Monatsziel</div>
-        </div>
-        <div class="record-ladder-value">${fmt(baseGoal, 1)} Punkte</div>
-      </div>
-    `;
-        return;
+      const ladder = buildRecordLadder(monthKey,total);
+      const hunting = total >= ladder.baseGoal;
+      const progress = document.querySelector("#dashboard .wrc-progress-card");
+      if(progress) {
+        progress.classList.toggle("wrc-hunt-progress",hunting);
       }
-
-      const visibleMilestones = ladder.recordBroken
-        ? []
-        : ladder.nextHistoric
-          ? [ladder.milestones[0], ladder.nextHistoric].filter((m, index, list) =>
-              list.findIndex(item => item.value === m.value) === index
-            )
-          : [ladder.milestones[0]];
-
-      const rows = visibleMilestones.map(m => {
-        const reached = total >= m.value;
-        const active = ladder.next && ladder.next.value === m.value;
-        const cls = reached ? " reached" : active ? " active" : "";
-
-        return `
-      <div class="record-ladder-row${cls}">
-        <div class="record-ladder-stars">${m.stars}</div>
-        <div>
-          <div class="record-ladder-title">${m.title}</div>
-          <div class="record-ladder-sub">${m.subtitle}</div>
-        </div>
-        <div class="record-ladder-value">${fmt(m.value, 1)} Punkte</div>
-      </div>
-    `;
-      }).join("");
-
-      const crown = ladder.recordBroken
-        ? `
-      <div class="record-ladder-row reached record-ladder-crown">
-        <div class="record-ladder-stars">👑</div>
-        <div>
-          <div class="record-ladder-title">Neuer WRC-Teamrekord</div>
-          <div class="record-ladder-sub">Bisherige Bestmarke ${fmt(ladder.historicRecordValue, 1)} Punkte</div>
-        </div>
-        <div class="record-ladder-value">+${fmt(Math.max(total - ladder.historicRecordValue, 0), 1)} Punkte</div>
-      </div>
-      <div class="record-ladder-row active">
-        <div class="record-ladder-stars">${ladder.stretch.stars}</div>
-        <div>
-          <div class="record-ladder-title">${ladder.stretch.title}</div>
-          <div class="record-ladder-sub">Noch ${fmt(Math.max(ladder.stretch.value - total, 0), 1)} Punkte</div>
-        </div>
-        <div class="record-ladder-value">${fmt(ladder.stretch.value, 1)} Punkte</div>
-      </div>
-    `
-        : "";
-
-      box.innerHTML = rows + crown;
+      box.classList.toggle("wrc-hunt-ladder",hunting);
+      if(!hunting){box.innerHTML="";return;}
+      const ranking=getFinishedMonthKeys(monthKey).map(key=>({key,title:getMonthTitle(key),points:monthTotalPoints(key)})).sort((a,b)=>b.points-a.points);
+      const rank=1+ranking.filter(m=>m.points>total).length;
+      const targets=ranking.filter(m=>m.points>total).filter((m,i,list)=>i===0||m.points!==list[i-1].points).reverse();
+      const next=targets[0], after=targets[1];
+      const rankOf=m=>1+ranking.filter(r=>r.points>m.points).length;
+      const day=Number(new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Berlin",day:"numeric"}).format(new Date()));
+      const [y,m]=monthKey.split("-").map(Number);
+      const days=Math.max(0,new Date(y,m,0).getDate()-day);
+      const timing=monthKey===currentMonthKey()?(days===0?"Letzter Tag": "Noch "+days+" "+(days===1?"Tag":"Tage")):"Monatsarchiv";
+      const row=(item,active)=>'<div class="wrc-hunt-step '+(active?'wrc-hunt-active':'wrc-hunt-future')+'"><div class="wrc-hunt-line"><strong class="wrc-hunt-rank">'+(rankOf(item)===1?'👑 ':'')+rankOf(item)+'.</strong><div><strong>'+(active?'🎯 Unser Jagdziel':'Das nächste große Ziel')+'</strong><small>'+escapeHtml(item.title)+' · '+fmt(item.points,1)+' P</small></div></div>'+(active?'<div class="wrc-hunt-gap">Noch '+fmt(item.points-total,1)+' Punkte!</div><div class="wrc-hunt-track"><div style="width:'+Math.min(100,total/item.points*100)+'%"></div></div><small style="text-align:center;display:block">'+fmt(total/item.points*100,1)+' % erreicht</small>':'<small class="wrc-hunt-distance">Noch '+fmt(item.points-total,1)+' Punkte</small>')+'</div>';
+      const arrow='<div class="wrc-hunt-arrow" aria-hidden="true">↑</div>';
+      box.innerHTML='<div class="wrc-hunt-heading"><strong>🏁 WRC REKORDJAGD</strong><small>'+timing+'</small></div>'+
+        (after?row(after,false)+arrow:'')+(next?row(next,true)+arrow:'')+
+        '<div class="wrc-hunt-step wrc-hunt-current"><div class="wrc-hunt-line"><strong class="wrc-hunt-rank">'+(rank===1?'👑 ':'')+rank+'.</strong><div><strong>'+(rank===1?(ladder.recordBroken?'Neuer Teamrekord!':'Spitzenplatz!'):'Hier stehen wir!')+'</strong><small>'+fmt(total,1)+' Punkte</small></div><span aria-hidden="true">✓</span></div></div>'+
+        (!next&&ladder.stretch?'<div class="wrc-hunt-extra">🚀 Nächste Marke: '+fmt(ladder.stretch.value,0)+' P · noch '+fmt(ladder.stretch.value-total,1)+' P</div>':'')+
+        '<div class="wrc-hunt-footer">✓ Monatsziel von '+fmt(ladder.baseGoal,0)+' Punkten erreicht</div>';
     }
 
 
@@ -3032,7 +3000,7 @@ background:#0f172a
       const forecastData = getTeamMonthForecast(key);
       const forecast = forecastData.available ? Math.round(forecastData.forecast) : 0;
 
-      setText("monthTitle", `${getMonthTitle(key)} · ${ladder.stage.stars} ${ladder.stage.title}`);
+      setText("monthTitle", getMonthTitle(key));
       setText("goalTarget", fmt(goal));
       setText("barPercentTop", fmt(percent, Number.isInteger(percent) ? 0 : 1) + "%");
       setText("barText", `${fmt(total, 1)} / ${fmt(goal, 1)} Punkte`);
@@ -3190,7 +3158,7 @@ background:#0f172a
 
       if (reachedMilestones.length) {
         if (goalBanner) {
-          goalBanner.style.display = "block";
+          goalBanner.style.display = "none";
           goalBanner.innerHTML = `
             <div class="goal-banner-content">
               <img class="goal-banner-mascot" src="wursti-monatsziel.png" alt="" aria-hidden="true">
