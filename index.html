@@ -1709,7 +1709,7 @@ background:#0f172a
       const ranking=getFinishedMonthKeys(monthKey).map(key=>({key,title:getMonthTitle(key),points:monthTotalPoints(key)})).sort((a,b)=>b.points-a.points);
       const rank=1+ranking.filter(m=>m.points>total).length;
       const targets=ranking.filter(m=>m.points>total).filter((m,i,list)=>i===0||m.points!==list[i-1].points).reverse();
-      const next=targets[0], after=targets[1];
+      const next=targets[0], previous=ranking.find(m=>m.points<total);
       const rankOf=m=>1+ranking.filter(r=>r.points>m.points).length;
       const day=Number(new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Berlin",day:"numeric"}).format(new Date()));
       const [y,m]=monthKey.split("-").map(Number);
@@ -1718,8 +1718,9 @@ background:#0f172a
       const row=(item,active)=>'<div class="wrc-hunt-step '+(active?'wrc-hunt-active':'wrc-hunt-future')+'"><div class="wrc-hunt-line"><strong class="wrc-hunt-rank">'+(rankOf(item)===1?'👑 ':'')+rankOf(item)+'.</strong><div><strong>'+(active?'🎯 Unser Jagdziel':'Das nächste große Ziel')+'</strong><small>'+escapeHtml(item.title)+' · '+fmt(item.points,1)+' P</small></div></div>'+(active?'<div class="wrc-hunt-gap">Noch '+fmt(item.points-total,1)+' Punkte!</div><div class="wrc-hunt-track"><div style="width:'+Math.min(100,total/item.points*100)+'%"></div></div><small style="text-align:center;display:block">'+fmt(total/item.points*100,1)+' % erreicht</small>':'<small class="wrc-hunt-distance">Noch '+fmt(item.points-total,1)+' Punkte</small>')+'</div>';
       const arrow='<div class="wrc-hunt-arrow" aria-hidden="true">↑</div>';
       box.innerHTML='<div class="wrc-hunt-heading"><strong>🏁 WRC REKORDJAGD</strong><small>'+timing+'</small></div>'+
-        (after?row(after,false)+arrow:'')+(next?row(next,true)+arrow:'')+
+        (next?row(next,true)+arrow:'')+
         '<div class="wrc-hunt-step wrc-hunt-current"><div class="wrc-hunt-line"><strong class="wrc-hunt-rank">'+(rank===1?'👑 ':'')+rank+'.</strong><div><strong>'+(rank===1?(ladder.recordBroken?'Neuer Teamrekord!':'Spitzenplatz!'):'Hier stehen wir!')+'</strong><small>'+fmt(total,1)+' Punkte</small></div><span aria-hidden="true">✓</span></div></div>'+
+        (previous?arrow+'<div class="wrc-hunt-step wrc-hunt-future"><div class="wrc-hunt-line"><strong class="wrc-hunt-rank">'+(rank+1)+'.</strong><div><strong>✓ Bereits überholt</strong><small>'+escapeHtml(previous.title)+' · '+fmt(previous.points,1)+' P</small></div></div><small class="wrc-hunt-distance">+'+fmt(total-previous.points,1)+' Punkte Vorsprung</small></div>':'')+
         (!next&&ladder.stretch?'<div class="wrc-hunt-extra">🚀 Nächste Marke: '+fmt(ladder.stretch.value,0)+' P · noch '+fmt(ladder.stretch.value-total,1)+' P</div>':'')+
         '<div class="wrc-hunt-footer">✓ Monatsziel von '+fmt(ladder.baseGoal,0)+' Punkten erreicht</div>';
     }
