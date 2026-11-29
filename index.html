@@ -131,12 +131,12 @@ body{padding-bottom:calc(77px + env(safe-area-inset-bottom))!important}
 #dashboard .wrc-hunt-ladder{display:grid;gap:8px;padding:14px;border:1px solid #a88b4d;border-radius:20px;background:#141d2b;color:#f1f5f9}
 .wrc-hunt-heading,.wrc-hunt-line{display:flex;align-items:center;gap:10px}.wrc-hunt-heading{justify-content:space-between;color:#e8c66c;font-size:12px}.wrc-hunt-heading small{white-space:nowrap;color:#cbd5e1}
 .wrc-hunt-step{border:1px solid #475569;border-radius:12px;padding:10px;min-width:0}.wrc-hunt-line>div{flex:1;min-width:0}.wrc-hunt-line small{display:block;color:#cbd5e1;font-size:12px;overflow-wrap:anywhere}.wrc-hunt-rank{font-size:24px;min-width:36px}.wrc-hunt-active{background:#302c21;border-color:#d4b66b;color:#f0d48b}.wrc-hunt-current{background:#17382e;border-color:#387b59;color:#86efac}.wrc-hunt-gap{text-align:center;font-size:20px;font-weight:800;margin:10px 0 7px}.wrc-hunt-track{height:9px;border-radius:9px;background:#475569;overflow:hidden;margin-bottom:5px}.wrc-hunt-track>div{height:100%;background:#d4b66b;border-radius:9px}.wrc-hunt-arrow{text-align:center;color:#d4b66b;line-height:1;font-size:18px}.wrc-hunt-distance{display:block;text-align:right;color:#cbd5e1}.wrc-hunt-footer,.wrc-hunt-extra{text-align:center;font-size:12px;padding-top:8px;color:#86efac}.wrc-hunt-footer{border-top:1px solid #475569}
-</style><style>#dashboard .wrc-hunt-ladder{cursor:pointer}#dashboard .wrc-hunt-ladder:focus-visible{outline:2px solid #e8c66c;outline-offset:3px}.wrc-hunt-link{text-align:center;color:#e8c66c;font-size:12px;padding:4px 0}</style></head>
+</style><style>#dashboard .wrc-hunt-ladder{cursor:pointer}#dashboard .wrc-hunt-ladder:focus-visible{outline:2px solid #e8c66c;outline-offset:3px}.wrc-hunt-link{text-align:center;color:#e8c66c;font-size:12px;padding:4px 0}</style><style>.wrc-identity{background:#141d2b;color:#f1f5f9;border:1px solid #d4b66b;border-radius:20px;padding:20px;width:min(340px,90vw)}.wrc-identity::backdrop{background:#000b}.wrc-identity button{display:block;width:100%;margin:8px 0}.wrc-lost-summary{width:100%;text-align:left;background:#202938;color:#e8c66c;border:1px solid #665324;border-radius:12px;padding:10px}.wrc-lost-summary small,.wrc-lost-item small{display:block;color:#cbd5e1}.wrc-lost-item{padding:10px 0;border-bottom:1px solid #475569}.wrc-lost-item>div{display:flex;gap:6px;margin-top:8px}.wrc-lost-item button{flex:1;font-size:12px}button[data-wrc-nav="spieler"]{position:relative}#wrcLostBadge:not([hidden]){position:absolute;top:2px;right:12%;background:#e8c66c;color:#172033;font-size:10px;font-weight:bold;border-radius:20px;padding:2px 6px}#wrcLostBadge[hidden],#wrcTeamLost[hidden],#wrcPersonalLost[hidden]{display:none!important}</style></head>
 
 <body>
 <nav class="wrc-bottom-nav" aria-label="Schnellnavigation">
 <button type="button" data-wrc-nav="dashboard" aria-current="page" onclick="wrcQuickNavigate('dashboard')"><span class="wrc-bottom-icon" aria-hidden="true">🏠</span><span class="wrc-bottom-label">Start</span></button>
-<button type="button" data-wrc-nav="spieler" onclick="wrcQuickNavigate('spieler')"><span class="wrc-bottom-icon" aria-hidden="true">👤</span><span class="wrc-bottom-label">Mein WRC</span></button>
+<button type="button" data-wrc-nav="spieler" onclick="wrcQuickNavigate('spieler')"><span class="wrc-bottom-icon" aria-hidden="true">👤</span><span class="wrc-bottom-label">Mein WRC</span><span id="wrcLostBadge" hidden></span></button>
 <button type="button" data-wrc-nav="eintragen" onclick="wrcQuickNavigate('eintragen')"><span class="wrc-bottom-icon" aria-hidden="true">➕</span><span class="wrc-bottom-label">Eintragen</span></button>
 <button type="button" data-wrc-nav="menu" onclick="wrcQuickNavigate('menu')"><span class="wrc-bottom-icon" aria-hidden="true">☰</span><span class="wrc-bottom-label">Menü</span></button>
 </nav>
@@ -156,7 +156,7 @@ body{padding-bottom:calc(77px + env(safe-area-inset-bottom))!important}
       Dashboard</button>
     <button class="drawer-link tab" onclick="showTab('eintragen',this); toggleMainMenu(false)">➕ Eintragen</button>
   
-    <div class="drawer-divider"></div>
+    <button class="drawer-link" onclick="toggleMainMenu(false);wrcChooseDevice()">👤 Wer bin ich?</button><div class="drawer-divider"></div>
   
     <button class="drawer-link tab" onclick="showTab('eintraege',this); toggleMainMenu(false)">📅 Einträge</button>
     <button class="drawer-link tab" onclick="showTab('spieler',this); toggleMainMenu(false)">👤 Spieler</button>
@@ -823,7 +823,7 @@ body{padding-bottom:calc(77px + env(safe-area-inset-bottom))!important}
           </div>
         </div>
 
-        <div id="missBanner" class="miss-banner"></div>
+        <div id="missBanner" class="miss-banner"></div><div id="wrcTeamLost" hidden></div>
 
 
         <div id="recordLadder" class="record-ladder" role="button" tabindex="0" aria-label="Rekordjagd: Monatsvergleich in der Analyse öffnen" onclick="openAnalysisDetails('monthCompareChart')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openAnalysisDetails('monthCompareChart')}"></div>
@@ -1089,7 +1089,7 @@ background:#0f172a
       <div class="grid grid2">
         <div>
           <label>Spieler</label>
-          <select id="playerSelect" onchange="localStorage.setItem('wrcPreferredPlayer', this.value); renderPlayerOverview()"></select>
+          <select id="playerSelect" onchange="renderPlayerOverview(); wrcRenderFundbuero()"></select>
         </div>
 
         <div>
@@ -1098,7 +1098,7 @@ background:#0f172a
         </div>
       </div>
 
-      <div id="playerStats" style="margin-top:16px"></div>
+      <div id="wrcPersonalLost" hidden></div><div id="playerStats" style="margin-top:16px"></div>
 
     </div>
 
@@ -2136,9 +2136,10 @@ background:#0f172a
 
     function wrcQuickNavigate(destination) {
       if (destination === "menu") { toggleMainMenu(); return; }
+      if (destination === "eintragen" && !editingId) { document.getElementById("person").value = wrcDevicePlayer() || people[0]; prepareSuggestedEntryDate(true); }
       if (destination === "spieler") {
         const select = document.getElementById("playerSelect");
-        const preferred = localStorage.getItem("wrcPreferredPlayer");
+        const preferred = wrcDevicePlayer();
         if (select && preferred && [...select.options].some(option => option.value === preferred)) select.value = preferred;
       }
       showTab(destination, menuLinkForPanel(destination));
@@ -2189,7 +2190,7 @@ background:#0f172a
           if (![...select.options].some(o => o.value === current)) select.add(new Option(getMonthTitle(current), current));
           select.value = current;
         }
-        renderPlayerOverview();
+        renderPlayerOverview(); wrcRenderFundbuero();
       }
       if (id === "dartStatsPanel" && typeof window.WRCLoadDartThrowStats === "function") {
         window.WRCLoadDartThrowStats();
@@ -2368,7 +2369,7 @@ background:#0f172a
         playerSelect.innerHTML = people.map(p =>
           `<option value="${p}">${p}</option>`
         ).join("");
-        const preferred = localStorage.getItem("wrcPreferredPlayer");
+        const preferred = wrcDevicePlayer();
         if (preferred && people.includes(preferred)) playerSelect.value = preferred;
       }
 
@@ -2420,7 +2421,7 @@ background:#0f172a
       editingId = null;
       document.getElementById("formTitle").innerText = "Neuen Tageseintrag erfassen";
       document.getElementById("saveButton").innerText = "Eintrag speichern";
-      document.getElementById("person").value = people[0];
+      document.getElementById("person").value = wrcDevicePlayer() || people[0];
       prepareSuggestedEntryDate(true);
       document.getElementById("steps").value = "";
       document.getElementById("bike").value = "";
@@ -2660,6 +2661,7 @@ background:#0f172a
     }
 
     function renderAll() {
+      wrcRenderFundbuero();
       renderDashboard();
       renderMonthlyOverview();
       renderRecords();
@@ -5432,6 +5434,46 @@ background:#0f172a
       updateBonusPreview();
     }
 
+
+    function wrcDevicePlayer(){try{return localStorage.getItem("wrcDevicePlayerV1")||""}catch{return ""}}
+    function wrcChooseDevice(){
+      let d=document.getElementById("wrcIdentityDialog");
+      if(!d){d=document.createElement("dialog");d.id="wrcIdentityDialog";d.className="wrc-identity";document.body.append(d)}
+      d.innerHTML='<h3>🌭 Wer bist du?</h3><p>Dein persönliches WRC-Cockpit. Die Auswahl bleibt auf diesem Gerät.</p>'+people.map(p=>'<button type="button" class="secondary" onclick="wrcSetDevicePlayer(\''+p+'\')">'+(wrcDevicePlayer()===p?'✓ ':'')+p+'</button>').join("")+'<button type="button" class="secondary" onclick="this.closest(\'dialog\').close()">Später</button>';
+      if(!d.open)d.showModal();
+    }
+    function wrcSetDevicePlayer(p){
+      if(!people.includes(p))return;
+      localStorage.setItem("wrcDevicePlayerV1",p);
+      document.getElementById("wrcIdentityDialog")?.close();
+      document.getElementById("playerSelect").value=p;
+      if(!editingId){document.getElementById("person").value=p;prepareSuggestedEntryDate(true)}
+      renderPlayerOverview();wrcRenderFundbuero();
+    }
+    function wrcLostDismissals(){try{return JSON.parse(localStorage.getItem("wrcLostDismissV1")||"{}")}catch{return {}}}
+    function wrcFindLost(entries,today,players,dismissed){
+      const out=[];const end=Date.parse(today+"T00:00:00Z");
+      for(const p of players){
+        const map=new Map();for(const e of entries){if(e.person!==p||!e.date||e.date>=today)continue;const old=map.get(e.date);map.set(e.date,{steps:Math.max(Number(e.steps)||0,old?.steps||0),activity:!!(old?.activity||Number(e.bike)>0||Number(e.squats)>0||Number(e.pushups)>0||e.exercise)})}
+        const dates=[...map.keys()].sort();if(!dates.length)continue;
+        const first=Date.parse(dates[0]+"T00:00:00Z"),last=dates.at(-1);
+        for(let t=first;t<end;t+=86400000){const date=new Date(t).toISOString().slice(0,10),e=map.get(date),age=(end-t)/86400000;if(e?.steps>0||dismissed[p+"|"+date])continue;
+          if(e?.activity||date<last||age>=5)out.push({p,date,reason:e?.activity?"Andere Aktivitäten vorhanden, Schritte fehlen.":e?"Keine Schritte eingetragen.":"Tageseintrag fehlt."});
+        }
+      }return out.sort((a,b)=>b.date.localeCompare(a.date)||a.p.localeCompare(b.p));
+    }
+    function wrcRenderFundbuero(){
+      const team=document.getElementById("wrcTeamLost"),personal=document.getElementById("wrcPersonalLost"),badge=document.getElementById("wrcLostBadge");if(!team||!personal||!badge)return;
+      const all=wrcFindLost(allEntries,new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Berlin",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()),people,wrcLostDismissals());
+      const me=wrcDevicePlayer(),own=all.filter(x=>x.p===me),view=document.getElementById("playerSelect")?.value;
+      badge.hidden=!own.length;badge.textContent=own.length;
+      team.hidden=!all.length;team.innerHTML=all.length?'<button type="button" class="wrc-lost-summary" onclick="wrcOpenLost()">🔎 WRC-Fundbüro · '+all.length+' Fundstücke <small>'+people.map(p=>[p,all.filter(x=>x.p===p).length]).filter(x=>x[1]).map(x=>x.join(": ")).join(" · ")+' ›</small></button>':"";
+      const items=all.filter(x=>x.p===view);personal.hidden=!items.length;
+      personal.innerHTML=items.length?'<details class="wrc-player-section" id="wrcLostDetails"><summary>🔎 WRC-Fundbüro · '+items.length+' Fundstücke</summary><div class="wrc-player-section-body">'+items.map(x=>'<div class="wrc-lost-item"><strong>👣 '+formatDate(x.date)+'</strong><small>'+x.reason+'</small><div><button type="button" class="secondary" onclick="wrcFixLost(\''+x.p+'\',\''+x.date+'\')">Nachtragen</button>'+(x.p===me?'<button type="button" class="secondary" onclick="wrcDismissLost(\''+x.p+'\',\''+x.date+'\')">Stimmt so</button>':'')+'</div></div>').join("")+'</div></details>':"";
+    }
+    function wrcOpenLost(){if(!wrcDevicePlayer()){wrcChooseDevice();return}wrcQuickNavigate("spieler");document.getElementById("wrcLostDetails")?.setAttribute("open","");document.getElementById("wrcPersonalLost")?.scrollIntoView({block:"start"})}
+    function wrcDismissLost(p,date){if(p!==wrcDevicePlayer())return;const d=wrcLostDismissals();d[p+"|"+date]=true;localStorage.setItem("wrcLostDismissV1",JSON.stringify(d));wrcRenderFundbuero();document.getElementById("wrcLostDetails")?.setAttribute("open","")}
+    function wrcFixLost(p,date){const e=allEntries.find(x=>x.person===p&&x.date===date);if(e){editEntry(e.id)}else{resetForm();showTab("eintragen",menuLinkForPanel("eintragen"));document.getElementById("person").value=p;document.getElementById("date").value=date;document.getElementById("date").dataset.smartDate="false"}renderEntryDateContext();updateBonusPreview();document.getElementById("steps").focus()}
     fillPeople();
     initMonths();
     initPlayerFilters();
@@ -5441,6 +5483,7 @@ background:#0f172a
     initSmartEntryForm();
     resetForm();
     loadEntries();
+    if(!wrcDevicePlayer())setTimeout(wrcChooseDevice,600);
     renderCurses();
     renderQuotes();
     if ("scrollRestoration" in history) {
