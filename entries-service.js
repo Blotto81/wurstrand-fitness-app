@@ -69,6 +69,7 @@
       rememberEntriesQuickstart(allEntries);
       await WRCBonusPoints.load();
       try { await syncMonthGoals(); } catch (error) { console.warn(error); toast("Monatsziele konnten nicht aktualisiert werden"); }
+      try { await wrcSyncLost(); } catch(error) { console.warn("Fundbüro sync",error); }
       renderAll();
       WRCMemberBirthdays.onEntriesLoaded();
       WRCHolidays.onEntriesLoaded();
