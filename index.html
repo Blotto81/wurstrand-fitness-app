@@ -131,7 +131,8 @@ body{padding-bottom:calc(77px + env(safe-area-inset-bottom))!important}
 #dashboard .wrc-hunt-ladder{display:grid;gap:8px;padding:14px;border:1px solid #a88b4d;border-radius:20px;background:#141d2b;color:#f1f5f9}
 .wrc-hunt-heading,.wrc-hunt-line{display:flex;align-items:center;gap:10px}.wrc-hunt-heading{justify-content:space-between;color:#e8c66c;font-size:12px}.wrc-hunt-heading small{white-space:nowrap;color:#cbd5e1}
 .wrc-hunt-step{border:1px solid #475569;border-radius:12px;padding:10px;min-width:0}.wrc-hunt-line>div{flex:1;min-width:0}.wrc-hunt-line small{display:block;color:#cbd5e1;font-size:12px;overflow-wrap:anywhere}.wrc-hunt-rank{font-size:24px;min-width:36px}.wrc-hunt-active{background:#302c21;border-color:#d4b66b;color:#f0d48b}.wrc-hunt-current{background:#17382e;border-color:#387b59;color:#86efac}.wrc-hunt-gap{text-align:center;font-size:20px;font-weight:800;margin:10px 0 7px}.wrc-hunt-track{height:9px;border-radius:9px;background:#475569;overflow:hidden;margin-bottom:5px}.wrc-hunt-track>div{height:100%;background:#d4b66b;border-radius:9px}.wrc-hunt-arrow{text-align:center;color:#d4b66b;line-height:1;font-size:18px}.wrc-hunt-distance{display:block;text-align:right;color:#cbd5e1}.wrc-hunt-footer,.wrc-hunt-extra{text-align:center;font-size:12px;padding-top:8px;color:#86efac}.wrc-hunt-footer{border-top:1px solid #475569}
-</style><style>#dashboard .wrc-hunt-ladder{cursor:pointer}#dashboard .wrc-hunt-ladder:focus-visible{outline:2px solid #e8c66c;outline-offset:3px}.wrc-hunt-link{text-align:center;color:#e8c66c;font-size:12px;padding:4px 0}</style><style>.wrc-identity{background:#141d2b;color:#f1f5f9;border:1px solid #d4b66b;border-radius:20px;padding:20px;width:min(340px,90vw)}.wrc-identity::backdrop{background:#000b}.wrc-identity button{display:block;width:100%;margin:8px 0}.wrc-lost-summary{width:100%;text-align:left;background:#202938;color:#e8c66c;border:1px solid #665324;border-radius:12px;padding:10px}.wrc-lost-summary small,.wrc-lost-item small{display:block;color:#cbd5e1}.wrc-lost-item{padding:10px 0;border-bottom:1px solid #475569}.wrc-lost-item>div{display:flex;gap:6px;margin-top:8px}.wrc-lost-item button{flex:1;font-size:12px}button[data-wrc-nav="spieler"]{position:relative}#wrcLostBadge:not([hidden]){position:absolute;top:2px;right:12%;background:#e8c66c;color:#172033;font-size:10px;font-weight:bold;border-radius:20px;padding:2px 6px}#wrcLostBadge[hidden],#wrcTeamLost[hidden],#wrcPersonalLost[hidden]{display:none!important}</style></head>
+</style><style>#dashboard .wrc-hunt-ladder{cursor:pointer}#dashboard .wrc-hunt-ladder:focus-visible{outline:2px solid #e8c66c;outline-offset:3px}.wrc-hunt-link{text-align:center;color:#e8c66c;font-size:12px;padding:4px 0}</style><style>.wrc-identity{background:#141d2b;color:#f1f5f9;border:1px solid #d4b66b;border-radius:20px;padding:20px;width:min(340px,90vw)}.wrc-identity::backdrop{background:#000b}.wrc-identity button{display:block;width:100%;margin:8px 0}.wrc-lost-summary{width:100%;text-align:left;background:#202938;color:#e8c66c;border:1px solid #665324;border-radius:12px;padding:10px}.wrc-lost-summary small,.wrc-lost-item small{display:block;color:#cbd5e1}.wrc-lost-item{padding:10px 0;border-bottom:1px solid #475569}.wrc-lost-item>div{display:flex;gap:6px;margin-top:8px}.wrc-lost-item button{flex:1;font-size:12px}button[data-wrc-nav="spieler"]{position:relative}#wrcLostBadge:not([hidden]){position:absolute;top:2px;right:12%;background:#e8c66c;color:#172033;font-size:10px;font-weight:bold;border-radius:20px;padding:2px 6px}#wrcLostBadge[hidden],#wrcTeamLost[hidden],#wrcPersonalLost[hidden]{display:none!important}</style>  <link rel="stylesheet" href="modules/arena/arena.css">
+</head>
 
 <body>
 <nav class="wrc-bottom-nav" aria-label="Schnellnavigation">
@@ -163,8 +164,7 @@ body{padding-bottom:calc(77px + env(safe-area-inset-bottom))!important}
     <button class="drawer-link tab" onclick="showTab('analyse',this); toggleMainMenu(false)">📈 Analyse</button>
     <button class="drawer-link tab" onclick="showTab('achievementsPanel',this); toggleMainMenu(false)">🏆
       Achievements</button>
-    <button class="drawer-link tab" onclick="showTab('dailyPanel',this); toggleMainMenu(false)">📅 WRC
-      Daily</button>
+    <button class="drawer-link tab" onclick="showTab('arenaPanel',this); toggleMainMenu(false)">⚔️ Challenge-Arena <span data-arena-badge hidden></span></button>
 
     <div class="drawer-divider"></div>
     <button class="drawer-link tab" onclick="showTab('recordsPanel',this); toggleMainMenu(false)">🏆 Rekorde</button>
@@ -785,11 +785,13 @@ body{padding-bottom:calc(77px + env(safe-area-inset-bottom))!important}
   <div id="gameCollectionPanel" class="panel"></div>
   </div>
 
+  <div id="arenaPanel" class="panel" aria-label="Challenge-Arena"></div>
   <div id="dailyPanel" class="panel">
     <div id="wrcDailyMount"></div>
   </div>
 
   <div id="dashboard" class="panel active">
+    <section id="arenaDashboard" hidden></section>
     <div class="overlay">
       <div class="wrc-dashboard-hero">
 
@@ -1098,7 +1100,8 @@ background:#0f172a
         </div>
       </div>
 
-      <div id="wrcPersonalLost" hidden></div><div id="playerStats" style="margin-top:16px"></div>
+      <div id="wrcPersonalLost" hidden></div><section id="arenaPersonal" hidden></section>
+          <div id="playerStats" style="margin-top:16px"></div>
 
     </div>
 
@@ -5445,6 +5448,7 @@ background:#0f172a
     function wrcSetDevicePlayer(p){
       if(!people.includes(p))return;
       localStorage.setItem("wrcDevicePlayerV1",p);
+      window.dispatchEvent(new Event("wrc:identity"));
       document.getElementById("wrcIdentityDialog")?.close();
       document.getElementById("playerSelect").value=p;
       if(!editingId){document.getElementById("person").value=p;prepareSuggestedEntryDate(true)}
@@ -5564,6 +5568,7 @@ background:#0f172a
 	  <script src="modules/wursti-walk/wursti-walk.js"></script>
 	  <script src="modules/merch/merch.js"></script>
 	  <script src="modules/pwa/pwa.js"></script>
+<script type="module" src="modules/arena/arena-ui.mjs"></script>
 </body>
 
 </html>

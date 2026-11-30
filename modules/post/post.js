@@ -294,7 +294,7 @@
     }, 220);
   }
 
-  function maybeRandomOnOpen() {
+  async function maybeRandomOnOpen() {
     if (document.body.classList.contains("wrc-birthday-intro-active")
       || (["localhost","127.0.0.1"].includes(location.hostname) && new URLSearchParams(location.search).get("birthday") === "1")) return false;
     const player = currentPlayer();
@@ -310,12 +310,13 @@
     const letter = selectLetter("random", player);
     if (!letter) return false;
 
+    if (!window.WRCArena || !await WRCArena.claimLetter(player, letter.id, todayKey())) return false;
     return showWithRetries(letter, {}, {
       onShown: () => safeStorageSet(lastShownKey, String(Date.now()))
     });
   }
 
-  function maybeFromEvent(eventName, options = {}) {
+  async function maybeFromEvent(eventName, options = {}) {
     const chance = options.chance ?? EVENT_CHANCES[eventName] ?? 0.35;
     const player = options.player || currentPlayer();
     const eventId = options.eventId || `${eventName}_${todayKey()}`;
@@ -331,6 +332,7 @@
       letter = { ...letter, text: [...letter.text, WRCOccasions.occasion(player, allEntries, todayKey())] };
     }
 
+    if (!window.WRCArena || !await WRCArena.claimLetter(player, eventId, options.date || todayKey())) return false;
     window.setTimeout(() => {
       showWithRetries(letter);
     }, options.delay ?? 4200);
