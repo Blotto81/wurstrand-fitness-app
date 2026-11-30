@@ -62,3 +62,31 @@
 #arenaPanel .arena-grid{gap:10px}
 #arenaPanel section{margin-bottom:16px}
 #arenaPanel section>h2{font-size:17px}
+
+#arenaPanel{box-sizing:border-box;padding:0 12px}
+#arenaPanel .arena-hero>button{background:#26364b;color:#f3ce74;border:1px solid #8a7549;box-shadow:none;font-size:14px;min-height:40px;padding:8px 12px}
+#arenaPanel .arena-tabs{gap:4px;padding:4px;background:#142236;border:1px solid #35465e;border-radius:12px;margin:8px 0 16px}
+#arenaPanel .arena-tabs button{flex:1;background:transparent;color:#b4c1d3;border:0;box-shadow:none;font-size:13px;min-height:38px;border-radius:8px;padding:6px}
+#arenaPanel .arena-tabs button[aria-pressed=true]{background:#e8c66c;color:#172337}
+.arena-stats{display:grid;gap:12px}
+.arena-stats-head{display:flex;align-items:center;gap:10px}
+.arena-stats-head>div{flex:1;min-width:0}
+.arena-stats-head h2{font-size:20px;margin:2px 0}
+.arena-stats-head small{font-size:10px;letter-spacing:.08em;color:#e8c66c}
+#arenaStatPeriod{width:auto;max-width:48%;font-size:12px;min-height:38px;padding:6px}
+.arena-stats .arena-kpis{margin:0;gap:7px}
+.arena-stats .arena-kpis>div{padding:10px 4px;background:linear-gradient(145deg,#293950,#1b293e)}
+.arena-stats .arena-kpis strong{font-size:25px}
+.arena-stats .arena-kpis small{font-size:11px}
+#arenaPanel .arena-stat-card{margin:0;padding:13px;border:1px solid #40516b;border-radius:14px;background:#1b293e}
+.arena-stat-card h3{font-size:15px;margin:0 0 10px;color:#e8c66c}
+.arena-stat-card p{font-size:13px;line-height:1.45;margin:5px 0;color:#b4c1d3}
+.arena-stat-success{display:flex;align-items:center;gap:14px}
+.arena-stat-success small{font-size:12px;color:#b4c1d3}
+.arena-stat-type{display:flex;justify-content:space-between;font-size:13px}
+.arena-stat-card .arena-progress{height:6px;margin:5px 0 12px}
+.arena-stat-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.arena-stat-pair>div{display:grid;justify-items:center;gap:3px;background:#142236;border-radius:10px;padding:10px}
+.arena-stat-pair strong{font-size:24px;color:#f3ce74}
+.arena-stat-pair small{font-size:12px;color:#b4c1d3}
+.arena-stat-card summary{cursor:pointer;font-size:14px;font-weight:600}
