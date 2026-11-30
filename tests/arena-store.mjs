@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {createArenaStore}from'../modules/arena/arena-store.mjs';
+import {insightFacts}from'../modules/arena/arena-engine.mjs';
+const data={today:'2026-12-03',challenges:[{id:'c',creator:'Thorsten',title:'Lesen',kind:'personal',mechanic:'total',metric:'manual',target:5,starts_on:'2026-12-01'}],members:[{challenge_id:'c',person:'Thorsten',status:'active',joined_on:'2026-12-01'}],results:[{challenge_id:'c',person:'Thorsten',day:'2026-12-02',value:5}],activity:[],reactions:[]};
+let reads=0,writes=0,offline=false,committed=false;
+const client={rpc:async(name,args)=>{if(name==='wrc_arena_snapshot'){reads++;await Promise.resolve();return offline?{error:{message:'offline'}}:{data:structuredClone(data)}}writes++;committed=true;assert.equal(args.actor,'Thorsten');return {data:{id:'c'}}}};
+const store=createArenaStore(client,()=> 'Thorsten');await Promise.all([store.refresh(),store.refresh(),store.refresh()]);assert.equal(reads,1);assert.equal(store.items()[0].result.closed,true);
+const frozen=structuredClone(data);assert.equal(insightFacts(frozen,'2026-12-01').length,0);assert.equal(insightFacts(frozen,'2026-12-03').length,1);
+data.results[0].value=2;await store.refresh();assert.equal(store.items()[0].result.closed,false);assert.equal(insightFacts(frozen,'2026-12-03').length,1,'Frozen v4 retains source snapshot');
+offline=true;await store.refresh();assert.equal(store.error,'offline');assert.equal(store.items().length,1,'Failed refresh preserves prior snapshot');
+await assert.rejects(store.send('record','c',{},'request'),/Gespeichert/);assert.ok(committed);
+offline=false;await store.refresh();assert.equal(store.error,'');assert.equal(writes,1);
+console.log('PASS shared refresh, stale-data errors, post-write refresh failure, historical corrections and frozen Arena sources');

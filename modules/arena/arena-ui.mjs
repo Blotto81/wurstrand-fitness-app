@@ -20,14 +20,23 @@ const openInvite=x=>membership(x)?.status==='invited'&&(!membership(x).invite_ex
 function summary(x){const c=x.challenge,r=mine(x);if(x.result.closed)return x.result.rows.filter(r=>r.winner).map(r=>r.person).join(' & ')|| (c.kind==='team'&&x.result.teamSuccess?'Gemeinsam geschafft': 'Ergebnis im Archiv');if(c.kind==='team')return `${num(x.result.teamTotal)} / ${num(c.target)} ${c.unit}`;if(r?.active){const p=r.periods.at(-1);return p?`${num(p.value)} / ${num(p.target)} ${c.unit}${r.broken?' · Serie beendet':''}`:`${num(c.mechanic==='best'?r.best:r.total)} / ${num(c.target)} ${c.unit}`;}return `${num(c.target)} ${c.unit} · ${mechanics[c.mechanic]}`;}
 function card(x,compact=false){const c=x.challenge,m=membership(x),r=mine(x),p=r?.periods.at(-1),v=c.kind==='team'?x.result.teamTotal:p?.value??r?.total??0,t=p?.target??c.target;
 return `<article class="arena-card"><small>${labels[c.kind]}${x.result.closed?' · Abgeschlossen':''}</small><h3>${button(esc(c.title),'details',c.id,'arena-title')}</h3><p>${esc(summary(x))}</p>${r?.active||c.kind==='team'?progress(v,t):''}<div class="arena-actions">${openInvite(x)?button('Annehmen','join',c.id)+button('Nein danke','decline',c.id,'secondary'):!compact&&canJoin(c,m,date())&&!x.result.closed?button('Ich bin dabei','join',c.id):''}${r?.active&&!r.finished&&c.metric==='manual'?button(c.habit?'✓ Erledigt':'Leistung eintragen','record',c.id):''}${!compact?`<small>${esc(c.starts_on)} → ${esc(c.ends_on||'bis zum Ziel / offen')}</small>`:''}</div></article>`;}
-function priorities(items){return [...items].filter(x=>openInvite(x)||mine(x)?.active&&!mine(x).finished||x.result.finishedOn&&day(date())-day(x.result.finishedOn)<=2&&x.members.some(m=>m.person===identity()&&m.joined_on)).sort((a,b)=>Number(openInvite(b))-Number(openInvite(a))||Number(!!mine(b)?.periods.at(-1)&&!mine(b)?.periods.at(-1)?.met)-Number(!!mine(a)?.periods.at(-1)&&!mine(a)?.periods.at(-1)?.met));}
+function priorities(items){
+ const priority=x=>{const r=mine(x),m=membership(x),finished=r?.finishedOn||x.result.finishedOn;
+  if(openInvite(x))return 0;
+  if(r?.active&&!r.finished&&r.periods.at(-1)&&!r.periods.at(-1).met)return 1;
+  if(m?.joined_on&&finished&&day(date())-day(finished)<=2)return 2;
+  if(!x.result.closed&&x.challenge.kind!=='personal'&&!x.challenge.invitation_only&&!['declined','withdrawn','invited'].includes(m?.status)&&Date.now()-Date.parse(x.challenge.created_at)<2*86400000)return 3;
+  return r?.active&&!r.finished?4:Infinity;
+ };
+ return items.filter(x=>Number.isFinite(priority(x))).sort((a,b)=>priority(a)-priority(b));
+}
 function render(){
  if(!host)return;const items=store.items(),me=identity(),invitations=items.filter(openInvite),active=items.filter(x=>!x.result.closed),own=active.filter(x=>mine(x)?.active&&!mine(x)?.finished),others=active.filter(x=>!own.includes(x)&&!invitations.includes(x));
  const badges=document.querySelectorAll('[data-arena-badge]');badges.forEach(b=>{b.textContent=invitations.length||'';b.hidden=!invitations.length;});
  let body='';
  if(view==='active'){
   for(const [title,rows]of [['Für dich eingeladen',invitations],['Deine Challenges',own],['Entdecke die Arena',others]])if(rows.length)body+=`<section><h2>${title}</h2><div class="arena-grid">${rows.slice(0,limit).map(x=>card(x)).join('')}</div>${rows.length>limit?button('Mehr anzeigen','more'):''}</section>`;
-  const recent=items.filter(x=>x.result.closed&&x.result.finishedOn&&day(date())-day(x.result.finishedOn)<=2);if(recent.length)body+=`<section><h2>Frisch im Ziel</h2><div class="arena-grid">${recent.map(x=>card(x)).join('')}</div></section>`;
+  const recent=items.filter(x=>{const finished=mine(x)?.finishedOn||x.result.finishedOn;return finished&&day(date())-day(finished)<=2;});if(recent.length)body+=`<section><h2>Frisch im Ziel</h2><div class="arena-grid">${recent.map(x=>card(x)).join('')}</div></section>`;
   if(!body)body='<div class="arena-empty"><span>🌱</span><h2>Hier beginnt eure nächste Geschichte.</h2><p>Ein kleines Ziel, eine große Idee oder ein freundliches Duell. Alles freiwillig.</p></div>';
  }else if(view==='archive'){
   const rows=archiveFilter(items,{...filters,actor:me});body=`<details class="arena-filters"><summary>Archiv filtern</summary><label>Jahr <input data-filter="year" inputmode="numeric" maxlength="4" value="${esc(filters.year||'')}" placeholder="Alle Jahre"></label><label>Spieler <select data-filter="person"><option value="">Alle</option>${PEOPLE.map(p=>`<option ${filters.person===p?'selected':''}>${p}</option>`).join('')}</select></label><label>Art <select data-filter="kind"><option value="">Alle</option>${Object.entries(labels).map(([k,v])=>`<option value="${k}" ${filters.kind===k?'selected':''}>${v}</option>`).join('')}</select></label><label><input type="checkbox" data-filter="own" ${filters.own?'checked':''}> Nur meine bewussten Teilnahmen</label></details><div class="arena-grid">${rows.slice(0,limit).map(x=>card(x)).join('')||'<p>Noch kein passendes Ergebnis.</p>'}</div>${rows.length>limit?button('Mehr Ergebnisse','more'):''}`;

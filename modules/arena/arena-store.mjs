@@ -9,7 +9,7 @@ export function createArenaStore(client,identity,{notify=()=>{},clock=()=>today(
  async function send(action,cid,payload={},requestId=crypto.randomUUID()){
   const actor=identity();if(!actor)throw Error('Bitte zuerst Mein Gerät auswählen.');
   const {data,error:e}=await client.rpc('wrc_arena_command',{actor,action,cid,payload:{...payload,request_id:requestId}});
-  if(e){await refresh();throw Error(e.message||'Änderung nicht gespeichert');}await refresh();return data;
+  if(e){await refresh();throw Error(e.message||'Änderung nicht gespeichert');}await refresh();if(error)throw Error('Gespeichert, aber die Anzeige konnte noch nicht aktualisiert werden. Bitte erneut laden; dieselbe Eingabe nicht neu anlegen.');return data;
  }
  return {refresh,send,items,get snapshot(){return snapshot},get error(){return error},get version(){return version},get loading(){return !!pending}};
 }
