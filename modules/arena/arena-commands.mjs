@@ -9,6 +9,11 @@ export function validateChallenge(c){
  requireRule(['steps','bike','squats','pushups','exercise','manual'].includes(c.metric),'Ungültige Aktivität');
  requireRule(Number.isFinite(+c.target)&&+c.target>0,'Ziel muss positiv sein');
  requireRule(validDate(c.starts_on)&&(!c.ends_on||validDate(c.ends_on)&&c.ends_on>=c.starts_on),'Ungültiger Zeitraum');
+ requireRule(c.kind!=='team'||['total','monthly','once'].includes(c.mechanic),'Gemeinsam benötigt ein Mengenziel');
+ requireRule(!c.strict_streak||['daily','progressive'].includes(c.mechanic),'Serie benötigt Tagesziele');
+ requireRule(typeof c.unit==='string'&&c.unit.trim().length>0&&c.unit.length<=40,'Einheit fehlt');
+ requireRule(!c.habit||c.metric==='manual'&&c.mechanic==='daily'&&Number(c.target)===1,'Gewohnheiten haben ein Tagesziel von 1');
+ requireRule(c.mechanic!=='monthly'||c.ends_on&&c.starts_on.slice(0,7)===c.ends_on.slice(0,7)&&new Date(Date.parse(c.ends_on+'T00:00:00Z')+86400000).getUTCDate()===1,'Monatsziel endet am Ende desselben Monats');
  requireRule(c.kind!=='duel'||!!c.ends_on,'Duell benötigt Enddatum');
  requireRule(c.mechanic!=='best'||!!c.ends_on,'Bestleistung benötigt Enddatum');
  requireRule(c.mechanic!=='progressive'||Number.isFinite(+c.increment)&&+c.increment>0,'Steigerung fehlt');
@@ -18,14 +23,15 @@ export function validateChallenge(c){
 // Commands are transport-independent; the server must enforce the same rules atomically.
 export function command(state,actor,action,payload={},date=today()){
  requireRule(PEOPLE.includes(actor),'Spieler auswählen');
- const {challenge:c,members=[],results=[],activity=[]}=state;
+ const {challenge:c,results=[],activity=[]}=state;
+ const members=(state.members||[]).filter(x=>x.challenge_id===c.id);
  const m=members.find(x=>x.person===actor);
  const active=m?.status==='active';
  const open=!c.ended_on&&(!c.ends_on||date<=c.ends_on);
  switch(action){
  case 'join':
  requireRule(canJoin(c,m,date),'Teilnahme nicht möglich');
- return {member:{challenge_id:c.id,person:actor,status:'active',joined_on:date<c.starts_on?c.starts_on:date,start_mode:c.kind==='duel'?'calendar':payload.start_mode==='individual'?'individual':'calendar'}};
+ return {member:{challenge_id:c.id,person:actor,status:'active',joined_on:date<c.starts_on?c.starts_on:date,start_mode:c.kind==='join'&&c.mechanic==='progressive'&&payload.start_mode==='individual'?'individual':'calendar'}};
  case 'decline':
  requireRule(m?.status==='invited','Keine Einladung');
  return {member:{...m,status:'declined'}};
@@ -37,10 +43,10 @@ export function command(state,actor,action,payload={},date=today()){
  requireRule(PEOPLE.includes(payload.person)&&payload.person!==actor&&!members.some(x=>x.person===payload.person),'Spieler bereits berücksichtigt');
  return {member:{challenge_id:c.id,person:payload.person,status:'invited',invite_expires_at:payload.expires_at||null}};
  case 'edit':
- requireRule(open&&canEdit(c,members,actor),'Regeln sind gesperrt');
+ requireRule(open&&canEdit(c,members,actor,date),'Regeln sind gesperrt');
  return {challenge:validateChallenge({...c,...payload,id:c.id,creator:c.creator})};
  case 'delete':
- requireRule(open&&canEdit(c,members,actor),'Challenge ist gesperrt');
+ requireRule(open&&canEdit(c,members,actor,date),'Challenge ist gesperrt');
  return {deleteChallenge:c.id};
  case 'record':
  requireRule(c.metric==='manual'&&(active||m?.status==='withdrawn'),'Keine manuelle Teilnahme');

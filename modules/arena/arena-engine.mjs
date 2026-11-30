@@ -1,57 +1,107 @@
-// Pure arena scoring. ISO calendar dates, no local timezone arithmetic.
-export const PEOPLE=['Thorsten','Basti','Fabi','Marian'];
-const day=d=>Date.parse(d+'T00:00:00Z')/86400000;
-const iso=n=>new Date(n*86400000).toISOString().slice(0,10);
-export const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin'}).format(new Date());
-const week=n=>n-((n+3)%7+7)%7;
-const month=n=>iso(n).slice(0,7);
-const sum=a=>a.reduce((s,v)=>s+v,0);
-export function evaluate(c,members,results,activity,asOf=today()){
- const start=day(c.starts_on), now=day(asOf), end=Math.min(now,c.ends_on?day(c.ends_on):Infinity,c.ended_on?day(c.ended_on):Infinity);
- const closed=!!(c.ends_on&&asOf>c.ends_on||c.ended_on&&asOf>=c.ended_on);
- const roster=PEOPLE.filter(p=>{const m=members.find(x=>x.person===p);return m?['active','withdrawn'].includes(m.status):c.auto_score&&c.kind!=='personal'&&!c.invitation_only});
- const rows=roster.map(person=>{
- const m=members.find(x=>x.person===person), first=c.kind==='duel'||c.auto_score?start:Math.max(start,m?.joined_on?day(m.joined_on):start), last=Math.min(end,m?.left_on?day(m.left_on):Infinity);
- const values=new Map();
- for(const r of (c.metric==='manual'?results:activity)){
- if(r.person!==person||(c.metric==='manual'&&r.challenge_id!==c.id))continue;
- const d=day(r.day??r.date), v=Number(c.metric==='manual'?r.value:r[c.metric])||0;
- if(d<first||d>last)continue;
- values.set(d,c.metric!=='manual'||c.mechanic==='best'||c.habit?Math.max(values.get(d)||0,v):(values.get(d)||0)+v);
- }
- const periods=[]; let streak=0, longest=0, broken=null, reached=null, total=0;
- for(let d=first;d<=last;d++){
- const v=values.get(d)||0; total+=v;
- if(c.mechanic==='total'&&total>=c.target&&reached===null)reached=iso(d);
- if(['weekly','monthly'].includes(c.mechanic)){
- const key=c.mechanic==='weekly'?iso(week(d)):month(d);
- let p=periods.at(-1); if(!p||p.key!==key){p={key,value:0,days:0,start:d};periods.push(p);}
- p.value+=v;p.days++;p.end=d;
- }else if(['daily','progressive'].includes(c.mechanic)){
- const target=Number(c.target)+(c.mechanic==='progressive'?(d-(m?.start_mode==='individual'?first:start))*Number(c.increment):0);
- const met=v>=target;
- if(met&&!broken){streak++;longest=Math.max(longest,streak);}
- else if(!met&&d<now){if(c.strict_streak&&!broken)broken=iso(d);streak=0;}
- periods.push({key:iso(d),value:v,target,met:met&&!broken});
- }
- }
- for(const p of periods.filter(p=>p.days)){
- const boundary=c.mechanic==='weekly'?week(p.start)+6:day(month(p.start)+'-01')+32;
- let finish=boundary;if(c.mechanic==='monthly'){finish=p.start;while(month(finish+1)===p.key)finish++;}
- const scheduledEnd=Math.min(finish,c.ends_on?day(c.ends_on):Infinity,c.ended_on?day(c.ended_on):Infinity,m?.left_on?day(m.left_on):Infinity);
- p.target=c.mechanic==='weekly'?Math.max(1,Math.round(Number(c.target)*(scheduledEnd-p.start+1)/7)):Number(c.target);
- p.met=p.value>=p.target;p.closed=now>scheduledEnd;
- }
- const best=[...values.values()].reduce((a,b)=>Math.max(a,b),0), score=c.mechanic==='best'?best:c.mechanic==='once'?Number(total>=c.target):['daily','progressive','weekly','monthly'].includes(c.mechanic)?periods.filter(p=>p.met&&(!broken||p.key<broken)).length:total;
- const success=c.mechanic==='best'?best>=c.target:['total','once'].includes(c.mechanic)?total>=c.target:periods.length>0&&periods.every(p=>p.met)&&!broken;
- return {person,active:m?.status==='active',withdrawn:m?.status==='withdrawn',total,best,score,periods,streak,longest,broken,reached,success,finished:closed||!!broken||c.mechanic==='total'&&!!reached};
+// Calendar arithmetic deliberately uses UTC days; the actual current date is Berlin.
+export const PEOPLE = Object.freeze(['Thorsten','Basti','Fabi','Marian']);
+export const day = value => Date.parse(value+'T00:00:00Z') / 86400000;
+export const iso = value => new Date(value*86400000).toISOString().slice(0,10);
+export const today = (now=new Date()) => new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin'}).format(now);
+export const weekStart = value => value-((value+3)%7+7)%7;
+const sum = values => values.reduce((a,b)=>a+b,0);
+const monthEnd = value => {let d=value;while(iso(d+1).slice(0,7)===iso(value).slice(0,7))d++;return d;};
+export const weekTarget=(target,days)=>Math.max(1,Math.round(target*Math.min(7,Math.max(1,days))/7));
+export function eligible(c,m,person){
+ if(m?.status==='withdrawn'&&m.updated_at&&today(new Date(m.updated_at))<m.joined_on)return false;
+ if(c.kind==='personal')return person===c.creator&&['active','withdrawn'].includes(m?.status);
+ if(m)return ['active','withdrawn'].includes(m.status);
+ return !!c.auto_score&&!c.invitation_only&&c.metric!=='manual';
+}
+export function participantStart(c,m){
+ // Public automatic competition has an identical scoring window, independent of opting in.
+ return Math.max(day(c.starts_on),c.kind==='duel'||c.auto_score&&m?.start_mode!=='individual'?day(c.starts_on):m?.joined_on?day(m.joined_on):day(c.starts_on));
+}
+export function evaluate(c,members=[],results=[],activity=[],asOf=today()){
+ members=members.filter(m=>m.challenge_id===c.id);
+ const start=day(c.starts_on),now=day(asOf),scheduledEnd=Math.min(c.ends_on?day(c.ends_on):Infinity,c.ended_on?day(c.ended_on):Infinity);
+ const preliminary=PEOPLE.filter(person=>eligible(c,members.find(m=>m.person===person),person)).map(person=>{
+  const m=members.find(m=>m.person===person),first=participantStart(c,m),last=Math.min(now,scheduledEnd,m?.left_on?day(m.left_on):Infinity,m?.continue_through?day(m.continue_through):Infinity);
+  const values=new Map();
+  for(const r of c.metric==='manual'?results:activity){
+   if(r.person!==person||c.metric==='manual'&&r.challenge_id!==c.id)continue;
+   const d=day(r.day??r.date),v=Math.max(0,Number(c.metric==='manual'?r.value:r[c.metric])||0);
+   if(!Number.isFinite(v)||d<first||d>last)continue;
+   values.set(d,c.habit?Math.max(values.get(d)||0,Number(v>0)):c.metric!=='manual'||c.mechanic==='best'?Math.max(values.get(d)||0,v):(values.get(d)||0)+v);
+  }
+  return {person,m,first,last,values};
  });
- const ranked=rows.filter(r=>!r.withdrawn).sort((a,b)=>b.score-a.score);
- if(c.kind==='duel')ranked.forEach((r,i)=>r.rank=i&&r.score===ranked[i-1].score?ranked[i-1].rank:i+1);
+ // Amount-based team challenges stop together on their first reached date, unless fixed-term.
+ let teamReached=null;
+ if(c.kind==='team'&&['total','once'].includes(c.mechanic)){
+  const daily=new Map();for(const r of preliminary)for(const [d,v]of r.values)daily.set(d,(daily.get(d)||0)+v);
+  let n=0;for(const [d,v]of [...daily].sort((a,b)=>a[0]-b[0])){n+=v;if(n>=c.target){teamReached=iso(d);break;}}
+ }
+ const rows=preliminary.map(({person,m,first,last,values})=>{
+  const periods=[],series=[];let streak=0,longest=0,broken=null,reached=null,total=0,best=0;
+  let finish=last;
+  if(c.kind==='team'&&!c.ends_on&&teamReached)finish=Math.min(finish,day(teamReached));
+  for(let d=first;d<=finish;d++){
+   const value=values.get(d)||0;total+=value;best=Math.max(best,value);series.push({day:iso(d),value,total});
+   if(['total','once'].includes(c.mechanic)&&total>=c.target&&!reached)reached=iso(d);
+   if(['daily','progressive'].includes(c.mechanic)){
+    const target=Number(c.target)+(c.mechanic==='progressive'?(d-(m?.start_mode==='individual'?first:start))*Number(c.increment):0),met=value>=target;
+    if(met&&!broken){streak++;longest=Math.max(longest,streak);}else if(!met&&d<now){if(c.strict_streak&&!broken)broken=iso(d);streak=0;}
+    periods.push({key:iso(d),value,target,met:met&&!broken,closed:d<now});
+   }else if(['weekly','monthly'].includes(c.mechanic)){
+    const key=c.mechanic==='weekly'?iso(weekStart(d)):iso(d).slice(0,7);let p=periods.at(-1);
+    if(!p||p.key!==key){const end=Math.min(c.mechanic==='weekly'?weekStart(d)+6:monthEnd(d),scheduledEnd,m?.left_on?day(m.left_on):Infinity,m?.continue_through?day(m.continue_through):Infinity);p={key,value:0,target:c.mechanic==='weekly'?weekTarget(Number(c.target),end-d+1):Number(c.target),closed:now>end};periods.push(p);}p.value+=value;p.met=p.value>=p.target;
+   }
+   // The achievement day is included in full; later days cannot inflate an open-ended amount goal.
+   if(c.kind!=='duel'&&c.kind!=='team'&&!c.ends_on&&reached&&['total','once'].includes(c.mechanic))break;
+  }
+  const periodType=['daily','progressive','weekly','monthly'].includes(c.mechanic);
+  const score=c.mechanic==='best'?best:c.mechanic==='once'?Number(!!reached):periodType?periods.filter(p=>p.met).length:total;
+  const finished=now>scheduledEnd||!!broken||!!m?.left_on&&m.left_on<=asOf||!!m?.continue_through&&asOf>m.continue_through||!c.ends_on&&c.kind!=='duel'&&(c.kind==='team'?!!teamReached:!!reached);
+  const success=c.kind==='team'?!!teamReached:periodType?periods.length>0&&!broken&&periods.every(p=>p.met||!p.closed&&!finished):c.mechanic==='best'?best>=c.target:!!reached;
+  const finishedOn=broken||(m?.left_on&&m.left_on<=asOf?m.left_on:null)||(m?.continue_through&&asOf>m.continue_through?m.continue_through:null)||(now>scheduledEnd?iso(scheduledEnd):!c.ends_on?(c.kind==='team'?teamReached:reached):null);
+  return {person,active:m?.status==='active'||m?.status==='withdrawn'&&m.left_on>asOf,automatic:!m?.joined_on,withdrawn:m?.status==='withdrawn'&&m.left_on<=asOf,first:iso(first),total,best,score,periods,series,streak,longest,broken,reached,success,finished,finishedOn};
+ });
+ const closed=now>scheduledEnd||(c.kind==='team'&&!c.ends_on&&!!teamReached)||(rows.length>0&&rows.every(r=>r.finished));
+ if(c.kind==='duel'){
+  const ranked=rows.filter(r=>!r.withdrawn).sort((a,b)=>b.score-a.score);
+  ranked.forEach((r,i)=>{r.rank=i&&r.score===ranked[i-1].score?ranked[i-1].rank:i+1;r.winner=closed&&r.rank===1&&r.score>0;});
+ }
  const teamTotal=sum(rows.map(r=>r.total));
- return {rows,closed:closed||c.kind==='team'&&c.mechanic==='total'&&teamTotal>=c.target||c.kind==='personal'&&rows.some(r=>r.finished)||c.kind==='join'&&c.mechanic==='total'&&rows.length>0&&rows.every(r=>r.finished||r.withdrawn),teamTotal,teamSuccess:teamTotal>=c.target};
+ if(c.kind==='team')for(const r of rows)r.success=teamTotal>=c.target;
+ const finishedOn=now>scheduledEnd?iso(scheduledEnd):c.kind==='team'?teamReached:closed?rows.map(r=>r.finishedOn).filter(Boolean).sort().at(-1):null;
+ return {rows,closed,finishedOn,teamTotal,teamSuccess:teamTotal>=c.target,teamReached};
 }
-export function canJoin(c,m,asOf=today()){
- return !c.ended_on&&(!c.ends_on||asOf<=c.ends_on)&&c.kind!=='personal'&&m?.status!=='withdrawn'&&m?.status!=='declined'&&m?.status!=='active'&&(!c.invitation_only||m?.status==='invited')&&(!m?.invite_expires_at||Date.parse(m.invite_expires_at)>Date.now());
+export function canJoin(c,m,asOf=today(),now=new Date()){
+ return !c.ended_on&&(!c.ends_on||asOf<=c.ends_on)&&c.kind!=='personal'&&!['withdrawn','declined','active'].includes(m?.status)&&(!c.invitation_only||m?.status==='invited')&&(!m?.invite_expires_at||Date.parse(m.invite_expires_at)>+now)&&!(c.kind==='duel'&&c.metric==='manual'&&asOf>c.starts_on);
 }
-export function canEdit(c,members,person){return c.creator===person&&!c.ended_on&&!members.some(m=>m.person!==person&&m.joined_on);}
+export function canEdit(c,members,person,asOf=today()){
+ return c.creator===person&&!c.ended_on&&(!c.ends_on||asOf<=c.ends_on)&&!members.some(m=>m.challenge_id===c.id&&m.person!==person&&m.joined_on)&&!(c.auto_score&&asOf>=c.starts_on);
+}
+export function archiveFilter(items,{year='',person='',kind='',own=false,actor=''}={}){
+ return items.filter(x=>x.result.closed&&(!year||x.result.finishedOn?.startsWith(year))&&(!kind||x.challenge.kind===kind)&&(!person||x.result.rows.some(r=>r.person===person))&&(!own||x.members.some(m=>m.person===actor&&m.joined_on))).sort((a,b)=>(b.result.finishedOn||'').localeCompare(a.result.finishedOn||''));
+}
+export function statistics(items,person,reactions=[],period=''){
+ const relevant=items.filter(x=>!period||(x.result.finishedOn||x.challenge.starts_on).startsWith(period));
+ const own=relevant.flatMap(x=>{const r=x.result.rows.find(r=>r.person===person);return r?[{...r,c:x.challenge,result:x.result,joined:x.members.some(m=>m.person===person&&m.joined_on)}]:[];});
+ const completed=own.filter(r=>r.joined&&r.finished),wins=own.filter(r=>r.winner);
+ return {created:relevant.filter(x=>x.challenge.creator===person).length,participations:own.filter(r=>r.joined).length,successful:completed.filter(r=>r.success).length,wins:wins.length,sharedWins:wins.filter(r=>r.result.rows.filter(x=>x.winner).length>1).length,successRate:completed.length?Math.round(100*completed.filter(r=>r.success).length/completed.length):null,longest:Math.max(0,...own.map(r=>r.longest)),received:reactions.filter(r=>r.recipient===person&&(!period||r.created_at.startsWith(period))).length,given:reactions.filter(r=>r.sender===person&&(!period||r.created_at.startsWith(period))).length,types:Object.fromEntries(['duel','join','personal','team'].map(k=>[k,own.filter(r=>r.joined&&r.c.kind===k).length])),contributions:own.filter(r=>r.c.kind==='team').map(r=>({title:r.c.title,value:r.total,unit:r.c.unit})),awards:own.flatMap(r=>awards(r.c,r.result).filter(a=>a.person===person))};
+}
+export function awards(c,result){
+ const out=[];for(const r of result.rows){
+  if(r.longest>=30)out.push({person:r.person,code:'unstoppable',title:'🔥 Unaufhaltsam',date:r.finishedOn||r.periods.find((p,i)=>i>=29&&p.met)?.key});
+  if(r.winner&&result.rows.filter(p=>p.winner).length>1)out.push({person:r.person,code:'shared',title:'👑 Doppelte Krone',date:result.finishedOn});
+  if(r.winner&&c.previous_id)out.push({person:r.person,code:'rematch',title:'⚔️ Revanche geglückt',date:result.finishedOn});
+  if(r.winner&&/wandsitz/i.test(c.title))out.push({person:r.person,code:'wall',title:'🧱 Die menschliche Mauer',date:result.finishedOn});
+  if(c.kind==='team'&&result.closed&&result.teamSuccess&&r.total>0&&r.total===Math.max(...result.rows.map(x=>x.total)))out.push({person:r.person,code:'motor',title:'🤝 Team-Motor',date:result.finishedOn});
+ }return out;
+}
+
+export function insightFacts(snapshot,through=today()){
+ if(!snapshot?.challenges)return [];
+ return snapshot.challenges.filter(c=>c.starts_on<=through).flatMap(c=>{
+  const members=snapshot.members.filter(m=>m.challenge_id===c.id&&(!m.joined_on||m.joined_on<=through));
+  const result=evaluate(c,members,snapshot.results,snapshot.activity,through);
+  return result.rows.filter(r=>r.finished&&r.success&&r.finishedOn&&r.finishedOn<=through&&members.some(m=>m.person===r.person&&m.joined_on)).map(r=>({id:'arena:'+c.id,player:r.person,value:1,unit:'erreichte Arena-Ziele',label:'Dein Ziel. Geschafft.',text:c.title+' · '+r.finishedOn, date:r.finishedOn,from:c.starts_on,through:r.finishedOn,occasions:['birthday','christmas','personal-wrapped','team-wrapped','honor','message']}));
+ });
+}

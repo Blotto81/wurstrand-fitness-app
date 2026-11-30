@@ -71,6 +71,7 @@
       try { await syncMonthGoals(); } catch (error) { console.warn(error); toast("Monatsziele konnten nicht aktualisiert werden"); }
       try { await wrcSyncLost(); } catch(error) { console.warn("Fundbüro sync",error); }
       renderAll();
+      window.dispatchEvent(new Event("wrc:entries-loaded"));
       WRCMemberBirthdays.onEntriesLoaded();
       WRCHolidays.onEntriesLoaded();
       if (typeof WRCPost !== "undefined") {
