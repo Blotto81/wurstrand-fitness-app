@@ -6,3 +6,17 @@
 @media(min-width:800px){.wr-dialog[data-kind=journey] .wr-number{align-self:flex-end;transform:rotate(-3deg);padding-right:20px}.wr-dialog[data-kind=journey] h2{font-size:48px}.wr-dialog[data-kind=fire] .wr-number strong{background:linear-gradient(#ffe1a9,#e08754);color:transparent;background-clip:text}}
 @media(max-width:600px){.wr-dialog{width:100%;height:100dvh;max-height:100dvh;border:0;border-radius:0}.wr-top{padding:10px 13px;gap:8px}.wr-top>span{font-size:9px;letter-spacing:.6px}.wr-top button{padding:7px 10px}.wr-scene{padding:28px 22px;justify-content:center}.wr-eyebrow{font-size:9px;letter-spacing:1.5px;margin-bottom:19px}.wr-scene h2{font-size:clamp(34px,9.4vw,56px);letter-spacing:-1.6px}.wr-number strong{font-size:clamp(52px,16vw,84px);letter-spacing:-2.4px}.wr-number span{font-size:14px}.wr-scene p{font-size:14px;margin-top:20px}.wr-tiles{gap:16px;margin-top:22px}.wr-tiles>div{min-width:100px}.wr-tiles strong{font-size:30px}.wr-bottom{padding:10px 14px max(12px,env(safe-area-inset-bottom))}.wr-nav{gap:12px}.wr-dateline{font-size:9px;margin-top:9px}.wr-orbit{width:64px;height:64px;font-size:20px;top:22px;right:20px}.wr-orbit span{font-size:5px}.wr-dialog[data-kind=intro] .wr-scene{padding-top:95px}.wr-dialog[data-kind=intro] h2{padding-right:0}.wr-cast{gap:9px}.wr-cast .wr-portrait{width:60px;height:79px}.wr-cast figcaption{font-size:11px}.wr-revealed .wr-portrait{width:100px;margin-left:12px}.wr-revealed h3{font-size:22px}.wr-revealed .wr-number{clear:both;padding-top:8px}.wr-revealed .wr-number strong{font-size:50px}.wr-revealed .wr-winner{font-size:42px}.wr-patches>div{min-width:110px;padding:12px}.wr-library{padding:20px;border-radius:22px}.wr-choices{grid-template-columns:1fr}.wr-choices button{padding:16px}.wr-choices strong{margin:9px 0}.wr-library-bar{margin-bottom:24px}.wr-launch{padding:20px}.wr-signature{font-size:18px}}
 @media(prefers-reduced-motion:reduce){.wr-dialog *,.wr-library *{animation:none!important;transition:none!important;scroll-behavior:auto!important}.wr-confetti{display:none!important}}
+
+/* Annual story polish, shared across editions. */
+.wr-chapter-rail{display:flex;gap:4px;width:100%;margin-top:30px}
+.wr-chapter-rail i{flex:1;height:3px;border-radius:4px;background:#ffffff20}
+.wr-chapter-rail i.done{background:var(--wr-accent);opacity:.55}
+.wr-chapter-rail i.current{background:var(--wr-accent);box-shadow:0 0 12px var(--wr-accent)}
+.wr-stage::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:-1;background:repeating-linear-gradient(120deg,transparent 0 38px,#ffffff03 39px 40px);mask-image:linear-gradient(transparent,#000)}
+.wr-scene .wr-number{animation:wr-number-in .75s cubic-bezier(.16,1,.3,1) both}
+.wr-tiles>div{border:1px solid #ffffff25;border-radius:16px;padding:14px;background:linear-gradient(145deg,#ffffff0d,#ffffff03);animation:wr-number-in .65s both}
+.wr-tiles>div:nth-child(2){animation-delay:.12s}.wr-tiles>div:nth-child(3){animation-delay:.24s}.wr-tiles>div:nth-child(4){animation-delay:.36s}
+.wr-patches>div{animation:wr-number-in .7s both}.wr-patches>div:nth-child(2){animation-delay:.15s}.wr-patches>div:nth-child(3){animation-delay:.3s}
+@keyframes wr-number-in{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}
+@media(max-width:600px){.wr-chapter-rail{margin-top:22px;gap:3px}.wr-tiles{gap:9px}.wr-tiles>div{padding:10px;min-width:105px}.wr-tiles strong{font-size:clamp(23px,7vw,34px)}}
+@media(prefers-reduced-motion:reduce){.wr-scene .wr-number,.wr-tiles>div,.wr-patches>div{animation:none!important}}
