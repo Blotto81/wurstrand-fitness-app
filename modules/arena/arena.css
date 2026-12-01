@@ -99,3 +99,15 @@
 .arena-join-option strong{font-size:23px;color:#f3ce74}
 .arena-join-option span{font-size:13px;font-weight:400;line-height:1.45}
 .arena-dialog button.arena-join-option:hover{border-color:#f3ce74!important}
+
+.arena-trend-legend{font-size:11px;color:#b4c1d3;margin:6px 0}
+.arena-chart-scroll{overflow-x:auto}
+.arena-chart-columns{display:flex;gap:8px;align-items:end;min-width:max-content}
+.arena-chart-col{width:44px;display:grid;gap:4px;text-align:center;justify-items:center}
+.arena-chart-col strong{font-size:12px}
+.arena-chart-col small{font-size:10px;white-space:nowrap}
+.arena-chart-track{height:80px;width:28px;background:#142236;border-radius:4px;position:relative}
+.arena-chart-track i{position:absolute;bottom:0;left:0;width:100%;background:#e8c66c;border-radius:4px}
+.arena-chart-track i.met{background:#65bd91}
+.arena-chart-track i.missed{background:#d77d80}
+.arena-chart-track b{position:absolute;left:-4px;right:-4px;border-top:2px solid #eef3fa}
