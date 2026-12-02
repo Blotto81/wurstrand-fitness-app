@@ -5094,7 +5094,21 @@ background:#0f172a
       const historical=new Map();
       for(const e of playerEntries){const m=e.date?.slice(0,7);if(!m||m>=month||m>=currentMonthKey())continue;const t=historical.get(m)||{points:0,steps:0,bike:0,squats:0,pushups:0};t.points+=calcPoints(e).total;for(const k of ["steps","bike","squats","pushups"])t[k]+=Number(e[k])||0;historical.set(m,t)}
       for(const [m,t] of historical)t.points+=WRCBonusPoints.points({person:player,key:m});
-      const challenges=[["⭐ Punkte","points",1,""],["👣 Schritte","steps",0,""],["🚴 Radkilometer","bike",1," km"],["🦵 Kniebeugen","squats",0,""],["💪 Liegestütze","pushups",0,""]].map(([label,k,dec,unit])=>({label,dec,unit,value:totals[k],target:Math.max(0,...[...historical.values()].map(t=>t[k]))})).sort((a,b)=>(b.target?b.value/b.target:-1)-(a.target?a.value/a.target:-1));
+      const challenges=[["⭐ Punkte","points",1,""],["👣 Schritte","steps",0,""],["🚴 Radkilometer","bike",1," km"],["🦵 Kniebeugen","squats",0,""],["💪 Liegestütze","pushups",0,""]].map(([label,k,dec,unit])=>({label,k,dec,unit,value:totals[k],target:Math.max(0,...[...historical.values()].map(t=>t[k]))}));
+      const todayKey=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Berlin"}).format(new Date());
+      const recentStart=new Date(todayKey+"T12:00:00Z");recentStart.setUTCDate(recentStart.getUTCDate()-6);
+      const recentKey=recentStart.toISOString().slice(0,10);
+      const recentEntries=playerEntries.filter(e=>e.date>=recentKey&&e.date<=todayKey);
+      const elapsed=month===currentMonthKey()?Math.max(1,Number(todayKey.slice(8))):new Date(Number(month.slice(0,4)),Number(month.slice(5,7)),0).getDate();
+      for(const c of challenges){
+        const scale=10**c.dec;
+        const remaining=(Math.round(c.target*scale)-Math.round(c.value*scale)+1)/scale;
+        const recentRate=recentEntries.reduce((sum,e)=>sum+(c.k==="points"?calcPoints(e).total:Number(e[c.k])||0),0)/7;
+        const rate=month===currentMonthKey()?0.6*recentRate+0.4*c.value/elapsed:c.value/elapsed;
+        c.eta=!c.target?Infinity:remaining<=0?Infinity:rate>0?remaining/rate:Infinity;
+        c.beaten=c.target>0&&remaining<=0;
+      }
+      challenges.sort((a,b)=>Number(a.beaten)-Number(b.beaten)||(a.eta===b.eta?0:a.eta<b.eta?-1:1)||(b.target?b.value/b.target:-1)-(a.target?a.value/a.target:-1));
       for(const c of challenges){const el=document.createElement("div");el.style.cssText="padding:10px 0;border-bottom:1px solid #475569";const v=fmt(c.value,c.dec)+c.unit;el.innerHTML='<strong>'+c.label+'</strong><small style="display:block">Aktuell: '+v+' · Rekord: '+(c.target?fmt(c.target,c.dec)+c.unit:"–")+'</small>'+(c.target?'<div style="height:7px;background:#334155;border-radius:8px;margin:8px 0"><div style="height:100%;border-radius:8px;background:#d4b66b;width:'+Math.min(100,c.value/c.target*100)+'%"></div></div><small>'+(Math.round(c.value*10**c.dec)>Math.round(c.target*10**c.dec)?"Neuer Rekord! 🏆":Math.round(c.value*10**c.dec)===Math.round(c.target*10**c.dec)?"Rekord eingestellt! Noch "+fmt(10**(-c.dec),c.dec)+c.unit+" zum neuen Rekord":"Noch "+fmt((Math.round(c.target*10**c.dec)-Math.round(c.value*10**c.dec)+1)/10**c.dec,c.dec)+c.unit+" zum neuen Rekord")+'</small>':'<small>Noch kein früherer Monatsrekord</small>');challengeBody.append(el)}
       challenge.append(challengeBody);
       const series=document.createElement("div");series.className="wrc-player-motivation-item";series.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:center";
