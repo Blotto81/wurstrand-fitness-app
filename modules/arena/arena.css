@@ -130,3 +130,21 @@
 .arena-dash-mini{height:4px;border-radius:5px;background:#35445a;overflow:hidden;display:block}
 .arena-dash-mini i{height:100%;display:block;background:#d9b967;border-radius:5px}
 .arena-dash-mini.met i{background:#65b88a}
+
+/* Clear creator, current player and cumulative goal hierarchy */
+.arena-creator,.arena-own-label{display:flex;align-items:center;gap:7px;min-width:0;text-align:left;font-size:12px;color:#b4c1d3}
+.arena-creator .arena-avatar{width:24px;height:24px;flex:0 0 24px}
+.arena-creator strong{color:#e6c77e;font-size:inherit!important}
+.arena-own-label{border-top:1px solid #ffffff20;padding-top:9px}
+.arena-own-label .arena-avatar{width:30px;height:30px;flex:0 0 30px}
+.arena-own-label strong{color:#f0f4fa}
+.arena-own-label small{margin-left:auto}
+.arena-dash-peer-copy>.arena-peer-goals{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.arena-peer-goals strong{font-size:12px!important;color:#e6c77e;font-variant-numeric:tabular-nums}
+.arena-dash-peer{padding:7px 0;align-items:center}
+.arena-dash-peer+.arena-dash-peer{border-top:1px solid #ffffff15}
+.arena-dash-peer-copy>span:first-child small{white-space:nowrap;font-variant-numeric:tabular-nums}
+.arena-detail .arena-results section.arena-not-joined{background:#19283b;border:1px dashed #40516b}
+.arena-not-joined .arena-avatar{filter:grayscale(1);opacity:.65}
+.arena-detail .arena-not-joined h3{color:#a7b3c5}
+.arena-detail .arena-not-joined p{color:#a7b3c5}
