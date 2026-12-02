@@ -37,3 +37,15 @@
 .wr-collectible small{font-size:10px;letter-spacing:2px;color:#d9bd79}.wr-collectible .wr-number{margin:0}.wr-collectible .wr-number strong{font-size:clamp(28px,8vw,48px)}
 @keyframes wr-pack{50%{transform:rotate(2deg) translateY(-4px);filter:brightness(1.12)}}@keyframes wr-card-turn{from{transform:rotateY(75deg);opacity:.2}to{transform:none;opacity:1}}
 @media(prefers-reduced-motion:reduce){.wr-foil-pack,.wr-card-front,.wr-card-back{animation:none!important}}
+
+/* WRC 2026: stadium edition, not a streaming-service aesthetic. */
+.wr-dialog[data-palette="1"] .wr-stage{background:radial-gradient(ellipse at 50% -20%,#c6a15c44,transparent 58%),linear-gradient(145deg,#222c3b,#10151e 65%)}
+.wr-dialog .wr-stage:after{background:repeating-linear-gradient(125deg,transparent 0 48px,#ffffff06 49px 51px);mask-image:none}
+.wr-dialog .wr-scene h2{font-weight:950;letter-spacing:-.045em}
+.wr-dialog .wr-number strong{font-weight:950;font-stretch:condensed;text-shadow:0 6px 30px #0005}
+.wr-dialog .wr-foil-pack{background:linear-gradient(125deg,#151e2c 10%,#364353 48%,#151e2c 49%,#242e3b 80%);color:#f4d28c;border:2px solid #c6a15c;border-block:8px double #c6a15c;clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}
+.wr-dialog .wr-collectible{border:2px solid #d5b66e;border-right:7px solid #d5b66e;border-radius:12px;background:linear-gradient(145deg,#354356,#151c27 55%,#332c20);box-shadow:5px 5px #8d7447,10px 10px #263447,0 20px 35px #0008}
+.wr-collectible .wr-card-front .wr-portrait{border-radius:8px;width:145px;height:165px;border:2px solid #d5b66e}
+.wr-dialog[data-kind=record] .wr-stage{background:radial-gradient(ellipse at center,#7e623944,transparent 65%),#121923}
+.wr-dialog[data-kind=journey] .wr-stage:before{animation:wr-track 5s ease-in-out infinite alternate}
+@keyframes wr-track{to{transform:translateX(7%) rotate(-30deg)}}
