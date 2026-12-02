@@ -24,7 +24,7 @@
     for(const f of extras)scenes.push({kind:'number',theme:'sky',eyebrow:'AUCH DAS WAR DEIN WRC-JAHR',title:f.label||'Dein Moment.',value:f.value,unit:f.unit,text:f.text||'Aus den gespeicherten Jahresdaten.'});
     scenes.push({kind:'award',theme:'violet',eyebrow:'DIE WRC-JURY HAT ENTSCHIEDEN',title:award.title,name,value:award.value,unit:award.unit,text:award.joke,reveal:'title'},
       {kind:'finale',theme:'heart',eyebrow:`DAS WAR DEIN WRC-JAHR ${r.year}`,title:`Danke,\n${name}.`,names:[name],tiles:[[n(p.points,1),'WRC-Punkte'],[n(p.activeDays),'aktive Archivtage']],text:`${p.giftPoints?n(p.giftPoints)+' Geschenkpunkte sind in deiner Summe enthalten. ':''}Du bist mehr als deine Zahlen. Danke fürs Wiederkommen, Mitmachen und für deinen Platz in dieser bekloppten Runde. Auf dein nächstes WRC-Jahr.`,signature:'Wursti & Bertha 🌭❤️'});
-    return scenes;
+    return curate(scenes,r.year);
   }
   function team(r){const t=r.team;
     const scenes=[{kind:'intro',theme:'violet',eyebrow:'UNSER WRC WRAPPED · '+r.year,title:'Die Truppe.\nDie Zahlen.\nDie Eskalation.',text:'Die große Wurstrand-Gala. Ohne roten Teppich. Dafür mit erstaunlich viel Bewegung.',names:r.players.map(p=>p.name)},
@@ -38,7 +38,19 @@
     const eggs=r.facts.filter(f=>f.provider==='spring-easter'&&f.occasions?.includes('team-wrapped'));if(eggs.length)scenes.push({kind:'split',theme:'lime',eyebrow:'OSTERN · GEMEINSAM GESUCHT',title:'Acht Eier.\nVier Wurstrandler.',tiles:eggs.map(f=>[n(f.value),f.player+' · eigene Eier']),text:'Bestätigte Funde aus der gemeinsamen Eiersuche. Jedes eigene Ei brachte genau einen Feiertagspunkt.'});
     const extras=r.facts.filter(f=>f.provider!=='arena'&&f.provider!=='spring-easter'&&f.provider!=='halloween'&&f.provider&&f.occasions?.includes('team-wrapped'));if(extras.length)scenes.push({kind:'split',theme:'sky',eyebrow:'MEHR ALS FITNESS',title:'Auch am\nSpieltisch.',tiles:extras.slice(0,4).map(f=>[n(f.value),`${f.player} · ${f.unit}`]),text:'Gespeicherte Partien im selben Jahreszeitraum. Keine geschätzten Siege.'});
     const arena=r.facts.filter(f=>f.provider==='arena'&&f.occasions?.includes('team-wrapped'));if(arena.length)scenes.push({kind:'split',theme:'gold',eyebrow:'DIE CHALLENGE-ARENA',title:'Gemeinsam anfangen.\nZiele erreichen.',tiles:r.players.map(p=>[n(arena.filter(f=>f.player===p.name).length),p.name+' · erreichte Ziele']),text:'Bewusste Teilnahmen mit belegtem Abschluss bis zum Jahresstichtag. Ohne zusätzliche WRC-Punkte.'});
-    scenes.push({kind:'finale',theme:'heart',eyebrow:`DAS WAR UNSER WRC-JAHR ${r.year}`,title:'Völlig bekloppt.\nZiemlich großartig.',names:r.players.map(p=>p.name),text:'Verrückte Zahlen. Große und kleine Momente. Und eine Truppe, die immer wieder zusammenkommt. Wir feiern euch alle. Auf das nächste Kapitel – und auf uns.',signature:'Wursti & Bertha 🌭❤️'});return scenes;
+    scenes.push({kind:'finale',theme:'heart',eyebrow:`DAS WAR UNSER WRC-JAHR ${r.year}`,title:'Völlig bekloppt.\nZiemlich großartig.',names:r.players.map(p=>p.name),text:'Verrückte Zahlen. Große und kleine Momente. Und eine Truppe, die immer wieder zusammenkommt. Wir feiern euch alle. Auf das nächste Kapitel – und auf uns.',signature:'Wursti & Bertha 🌭❤️'});return curate(scenes,r.year);
+  }
+  function curate(scenes,year){
+    const out=[];
+    for(const scene of scenes){
+      if(['number','journey'].includes(scene.kind)&&!(Number(scene.value)>0))continue;
+      if(scene.kind==='award'){out.push({...scene,collectible:true,edition:year});continue;}
+      if(scene.tiles&&scene.tiles.length>2){
+        const tiles=scene.tiles.filter(([v])=>v!=='0');
+        for(let i=0;i<tiles.length;i+=2)out.push({...scene,tiles:tiles.slice(i,i+2),text:i===0?scene.text:'',eyebrow:i===0?scene.eyebrow:scene.eyebrow+' · WEITER'});
+      }else out.push(scene);
+    }
+    return out;
   }
   root.WRCWrappedStory=Object.freeze({personal,team});
 })(typeof window==='undefined'?globalThis:window);
