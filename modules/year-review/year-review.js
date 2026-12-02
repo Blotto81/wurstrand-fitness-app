@@ -15,7 +15,7 @@
   function confetti(){if(reduced())return;const stage=dialog.querySelector('.wr-stage');const burst=document.createElement('div');burst.className='wr-confetti';burst.setAttribute('aria-hidden','true');burst.innerHTML=Array.from({length:22},(_,i)=>`<i style="--x:${i*37%100}%;--delay:${i%6*40}ms;--spin:${i*39}deg"></i>`).join('');stage.append(burst);}
   function render(){
     cancelAnimationFrame(frame);stopSound();const s=scenes[index];revealed=!s.reveal;
-    dialog.dataset.theme=s.theme;dialog.dataset.kind=s.kind;
+    dialog.dataset.theme=s.theme;dialog.dataset.kind=s.kind;dialog.dataset.edition=String(s.edition||currentYear);dialog.dataset.palette=String((s.edition||currentYear)%3);
     const tiles=s.tiles?`<div class="wr-tiles">${s.tiles.map(([v,label])=>`<div><strong>${esc(v)}</strong><span>${esc(label)}</span></div>`).join('')}</div>`:'';
     const number=s.value!==undefined&&s.value!==null?`<div class="wr-number"><strong data-wr-value>${format(s.value,s.decimals||0)}</strong><span>${esc(s.unit)}</span></div>`:'';
     const names=s.names?`<div class="wr-cast">${s.names.map(name=>`<figure>${portrait(name)}<figcaption>${esc(name)}</figcaption></figure>`).join('')}</div>`:'';
@@ -24,8 +24,12 @@
       const teaser=s.reveal==='stat'?`${number}<h2 id="wrSceneTitle" tabindex="-1">Wer steckt dahinter?</h2>`:s.reveal==='envelope'?`<div class="wr-envelope" aria-hidden="true">WRC<br><small>STRENG FEIERLICH</small></div><h2 id="wrSceneTitle" tabindex="-1">Eine Würdigung.<br>Nur für einen von euch.</h2>`:`<span class="wr-award-mark" aria-hidden="true">✦</span><h2 id="wrSceneTitle" tabindex="-1">${esc(s.title)}</h2>`;
       content=`<div class="wr-teaser">${teaser}<button class="wr-reveal" type="button" data-wr-reveal>Jetzt enthüllen <span aria-hidden="true">↗</span></button></div><div class="wr-revealed" hidden>${portrait(s.name)}<h2 class="wr-winner">${esc(s.name)}</h2><h3>${esc(s.title)}</h3>${number}<p>${esc(s.text)}</p></div>`;
     }else content=`${s.kind==='intro'?'<div class="wr-orbit" aria-hidden="true">WRC<span>WRAPPED</span></div>':''}<h2 id="wrSceneTitle" tabindex="-1">${esc(s.title).replaceAll('\n','<br>')}</h2>${number}${tiles}${s.patches?`<div class="wr-patches">${s.patches.map(p=>`<div><span aria-hidden="true">✦</span><strong>${esc(p.name)}</strong><small>${esc(p.date)}</small></div>`).join('')}</div>`:''}${names}<p>${esc(s.text)}</p>${s.signature?`<div class="wr-signature">${esc(s.signature)}</div>`:''}`;
+    if(s.collectible){
+      content=`<div class="wr-teaser"><div class="wr-foil-pack" aria-hidden="true"><small>WRC · ${esc(s.edition)}</small><b>LEGENDEN<br>EDITION.</b><span>✦</span></div><h2 id="wrSceneTitle" tabindex="-1">Deine Sammelkarte</h2><button class="wr-reveal" data-wr-reveal type="button">Pack öffnen ↗</button></div><div class="wr-revealed" hidden><button type="button" class="wr-collectible" aria-label="Sammelkarte umdrehen" aria-pressed="false"><span class="wr-card-front">${portrait(s.name)}<strong class="wr-winner">${esc(s.name)}</strong><span>${esc(s.title)}</span><small>WRC · ${esc(s.edition)} · ✦</small></span><span class="wr-card-back" hidden><strong>${esc(s.title)}</strong>${number}<span>${esc(s.text)}</span><small>WRC · ${esc(s.edition)}</small></span></button><p>Tippe auf die Karte, um sie umzudrehen.</p></div>`;
+    }
     const chapterRail='<div class="wr-chapter-rail" aria-hidden="true">'+scenes.map((_,i)=>'<i class="'+(i<index?'done':i===index?'current':'')+'"></i>').join('')+'</div>';
     const stage=dialog.querySelector('.wr-stage');stage.innerHTML=`<article class="wr-scene"><span class="wr-eyebrow">${esc(s.eyebrow)}</span>${content}${chapterRail}</article>`;stage.scrollTop=0;
+    const collectible=stage.querySelector('.wr-collectible');if(collectible)collectible.addEventListener('click',()=>{const flipped=collectible.getAttribute('aria-pressed')==='true';collectible.setAttribute('aria-pressed',String(!flipped));collectible.querySelector('.wr-card-front').hidden=!flipped;collectible.querySelector('.wr-card-back').hidden=flipped;});
     dialog.querySelector('[data-wr-count]').textContent=`${index+1} / ${scenes.length}`;
     const progress=dialog.querySelector('progress');progress.max=scenes.length;progress.value=index+1;progress.setAttribute('aria-valuetext',`Szene ${index+1} von ${scenes.length}`);
     dialog.querySelector('[data-wr-prev]').disabled=index===0;
@@ -35,7 +39,7 @@
     if(!s.reveal)animateNumber(s);
     if(s.kind==='finale'){confetti();cue('finale');}
   }
-  function animateNumber(s){const el=dialog.querySelector('.wr-scene [data-wr-value]');if(!el||reduced())return;const began=performance.now(),target=s.value;function tick(now){if(!dialog?.open)return;const p=Math.min(1,(now-began)/650);el.textContent=format(target*(1-Math.pow(1-p,3)),s.decimals||0);if(p<1)frame=requestAnimationFrame(tick);}frame=requestAnimationFrame(tick);}
+  function animateNumber(s){const el=dialog.querySelector('.wr-scene [data-wr-value]');if(!el||reduced())return;const began=performance.now(),target=s.value;function tick(now){if(!dialog?.open)return;const p=Math.min(1,(now-began)/1800);el.textContent=format(target*(1-Math.pow(1-p,3)),s.decimals||0);if(p<1)frame=requestAnimationFrame(tick);}frame=requestAnimationFrame(tick);}
   function reveal(){if(revealed)return;revealed=true;const stage=dialog.querySelector('.wr-stage');stage.querySelector('.wr-teaser').hidden=true;stage.querySelector('.wr-revealed').hidden=false;const winner=stage.querySelector('.wr-winner');winner.id='wrSceneTitle';stage.querySelector('.wr-teaser h2').removeAttribute('id');winner.tabIndex=-1;winner.focus({preventScroll:true});dialog.querySelector('[data-wr-next]').textContent='Weiter →';stage.scrollTop=0;confetti();cue('award');}
   function next(){if(!revealed){reveal();return;}if(index===scenes.length-1){close();return;}index++;render();}
   function prev(){if(index){index--;render();}}
