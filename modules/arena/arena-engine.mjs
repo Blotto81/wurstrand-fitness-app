@@ -17,7 +17,22 @@ export function participantStart(c,m){
  // Public automatic competition has an identical scoring window, independent of opting in.
  return Math.max(day(c.starts_on),c.kind==='duel'||c.auto_score&&m?.start_mode!=='individual'?day(c.starts_on):m?.joined_on?day(m.joined_on):day(c.starts_on));
 }
+export function evaluateChase(c,members,results,asOf=today()){
+ const roster=members.filter(m=>m.challenge_id===c.id),opponent=roster.find(m=>m.person!==c.creator);
+ const accepted=!!opponent?.joined_on,attempts=results.filter(a=>a.challenge_id===c.id&&a.chase_seq!=null&&a.day<=asOf).sort((a,b)=>a.chase_seq-b.chase_seq);
+ let leader=null,high=0,highSeq=0,records=[];
+ for(const a of attempts){if(Number(a.value)>high){high=Number(a.value);leader=a.person;highSeq=a.chase_seq;records.push(a);}}
+ const withdrawn=roster.find(m=>m.status==='withdrawn'&&m.left_on<=asOf),goal=accepted&&c.chase_goal!=null&&high>=Number(c.chase_goal);
+ const closed=asOf>c.ends_on||opponent?.status==='declined'||!!withdrawn||goal||!!(c.ended_on&&c.ended_on<=asOf);
+ const finishedOn=closed?(goal?records.at(-1)?.day:withdrawn?.left_on|| (opponent?.status==='declined'?today(new Date(opponent.updated_at)):c.ended_on||c.ends_on)):null;
+ const winner=closed&&accepted?(withdrawn?roster.find(m=>m.person!==withdrawn.person)?.person:leader):null;
+ const turn=accepted&&!closed?roster.find(m=>m.person!==leader)?.person:null;
+ const used=attempts.filter(a=>a.person===turn&&a.chase_seq>highSeq&&a.day===asOf).length;
+ const rows=roster.map(m=>{const own=attempts.filter(a=>a.person===m.person),best=Math.max(0,...own.map(a=>Number(a.value)));return {person:m.person,active:m.status==='active',automatic:false,withdrawn:m.status==='withdrawn',first:m.joined_on||c.starts_on,total:best,best,score:best,periods:[],series:own.map(a=>({day:a.day,value:Number(a.value),total:Number(a.value)})),streak:0,longest:0,broken:null,reached:null,success:winner===m.person,finished:closed,finishedOn,rank:accepted?(winner===m.person||!closed&&leader===m.person?1:2):null,winner:winner===m.person};});
+ return {rows,closed,finishedOn,teamTotal:0,teamSuccess:false,teamReached:null,chase:{opponent:opponent?.person,accepted,leader,high,turn,used,remaining:Math.max(0,c.chase_attempts-used),attempts,records,seq:attempts.at(-1)?.chase_seq||0,winner,goal,withdrawn:withdrawn?.person,cancelled:closed&&!accepted}};
+}
 export function evaluate(c,members=[],results=[],activity=[],asOf=today()){
+ if(c.chase_attempts>0)return evaluateChase(c,members,results,asOf);
  members=members.filter(m=>m.challenge_id===c.id);
  const start=day(c.starts_on),now=day(asOf),scheduledEnd=Math.min(c.ends_on?day(c.ends_on):Infinity,c.ended_on?day(c.ended_on):Infinity);
  const preliminary=PEOPLE.filter(person=>eligible(c,members.find(m=>m.person===person),person)).map(person=>{
@@ -73,7 +88,7 @@ export function evaluate(c,members=[],results=[],activity=[],asOf=today()){
  return {rows,closed,finishedOn,teamTotal,teamSuccess:teamTotal>=c.target,teamReached};
 }
 export function canJoin(c,m,asOf=today(),now=new Date()){
- return !c.ended_on&&(!c.ends_on||asOf<=c.ends_on)&&c.kind!=='personal'&&!['withdrawn','declined','active'].includes(m?.status)&&(!c.invitation_only||m?.status==='invited')&&(!m?.invite_expires_at||Date.parse(m.invite_expires_at)>+now)&&!(c.kind==='duel'&&c.metric==='manual'&&asOf>c.starts_on);
+ return !c.ended_on&&(!c.ends_on||asOf<=c.ends_on)&&c.kind!=='personal'&&!['withdrawn','declined','active'].includes(m?.status)&&(!c.invitation_only||m?.status==='invited')&&(!m?.invite_expires_at||Date.parse(m.invite_expires_at)>+now)&&!(c.kind==='duel'&&c.metric==='manual'&&!c.chase_attempts&&asOf>c.starts_on);
 }
 export function canEdit(c,members,person,asOf=today()){
  return c.creator===person&&!c.ended_on&&(!c.ends_on||asOf<=c.ends_on)&&!members.some(m=>m.challenge_id===c.id&&m.person!==person&&m.joined_on)&&!(c.auto_score&&asOf>=c.starts_on);
