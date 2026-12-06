@@ -27,7 +27,7 @@
   function receipt(type, player, year) { return rows.find(r => r.event_type === type && r.player === player && r.event_year === year) || null; }
   function matching(scope = {}) {
     const legacy = rows.filter(r => r.points && (!scope.person || r.player === scope.person) && (!scope.key || r.event_date.startsWith(scope.key)) && (!scope.date || r.event_date === scope.date) && (!scope.from || r.event_date >= scope.from) && (!scope.through || r.event_date <= scope.through))
-      .map(r => ({ recipient: r.player, gift_date: r.event_date, points: r.points, event_type: r.event_type, label: r.event_type === "easter" ? "WRC-Osterei gefunden" : r.event_type === "halloween" ? "Legendäre Halloween-Goldwurst" : r.event_type === "nikolaus" ? (r.choice === 0 ? "Nikolausschuh · Keks" : "Nikolausschuh · Mandarine") : "Weihnachtsgeschenk von Wursti" }));
+      .map(r => ({ recipient: r.player, gift_date: r.event_date, points: r.points, event_type: r.event_type, label: r.event_type === "easter" ? "WRC-Osterei gefunden" : r.event_type === "halloween" ? "Legendäre Halloween-Goldwurst" : r.event_type === "nikolaus" ? (r.nikolaus_version === 2 ? "Nikolausschuh · " + C.nikolausChoices(r.event_year)[r.choice].label : "Nikolausschuh") : "Weihnachtsgeschenk von Wursti" }));
     return [...legacy, ...(typeof WRCSpringData === "undefined" ? [] : WRCSpringData.matching(scope))];
   }
   async function load() {
@@ -57,7 +57,7 @@
     if (preview) rows = clean(read());
     const existing = receipt(type, player, event.year);
     if (existing) return existing;
-    if (type === "nikolaus" && (event.year < 2026 || ![0, 1].includes(options.choice))) throw new Error("Bitte Keks oder Mandarine auswählen.");
+    if (type === "nikolaus" && (event.year < 2026 || ![0, 1].includes(options.choice))) throw new Error("Bitte eine der beiden Nikolaus-Überraschungen auswählen.");
     let saved;
     if (preview) {
       saved = { event_type: type, event_year: event.year, player, event_date: event.date, points: ["easter", "christmas"].includes(type) ? 5 : 0, choice: null, result: null };
