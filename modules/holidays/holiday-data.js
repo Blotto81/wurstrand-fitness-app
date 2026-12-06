@@ -61,7 +61,7 @@
     let saved;
     if (preview) {
       saved = { event_type: type, event_year: event.year, player, event_date: event.date, points: ["easter", "christmas"].includes(type) ? 5 : 0, choice: null, result: null };
-      if (type === "nikolaus") Object.assign(saved, { choice: options.choice, points: options.choice === 0 ? -1 : 1, nikolaus_version: 2 });
+      if (type === "nikolaus") { const outcome = event.year >= 2027 ? (options.choice + Math.floor(Math.random()*2)) % 2 : options.choice; Object.assign(saved, { choice: outcome, points: outcome === 0 ? -1 : 1, nikolaus_version: 2 }); }
     } else {
       const { data, error } = await supabaseClient.rpc("claim_wrc_holiday", { p_event: type, p_player: player, p_choice: options.choice ?? null, p_egg_slot: options.slot ?? null });
       if (error) { await load(); throw new Error("Nicht bestätigt. Bitte Verbindung prüfen und erneut versuchen. Bereits gespeicherte Geschenke gehen nicht verloren."); }
