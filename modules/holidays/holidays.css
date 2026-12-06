@@ -45,3 +45,13 @@ body.wrc-member-birthday-active .wh-burst,body.wrc-year-review-active .wh-burst{
 @keyframes wh-wurst{from{transform:translateY(28px);opacity:0}to{transform:translateY(0);opacity:1}}
 @media(max-width:700px){.wh-advent-pizza{width:66px;flex-basis:66px}.wh-gift-scene{width:190px}}
 @media(prefers-reduced-motion:reduce){.wh-advent-pizza *, .wh-gift-scene *, .wh-shoe>*{animation:none!important;transition:none!important}.wh-opening .wh-gift-light,.wh-opening .wh-gift-wurst{opacity:1}.wh-opening .wh-gift-lid{opacity:0}}
+
+/* Nikolaus: compact team reveal after the player's own decision. */
+.wh-nikolaus .wh-nikolaus-own{margin:14px 0 8px;padding:3px 0 3px 12px}
+.wh-nikolaus .wh-nikolaus-own h3{margin:0;font-size:clamp(16px,4.4vw,22px);line-height:1.35}
+.wh-nikolaus-team{margin-top:12px;padding-top:10px;border-top:1px solid #debd7733}
+.wh-nikolaus-team h4{margin:0 0 7px;font-size:13px;font-weight:700;color:#e0e5e3}
+.wh-nikolaus-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 12px}
+.wh-nikolaus-member{display:grid;gap:2px;min-width:0;font-size:12px;line-height:1.35}
+.wh-nikolaus-member strong{font-size:13px;color:#f1f3ef}
+.wh-nikolaus-member span{color:#c6d3ce;overflow-wrap:anywhere}
