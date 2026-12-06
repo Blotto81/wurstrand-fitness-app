@@ -806,7 +806,7 @@ body{padding-bottom:calc(77px + env(safe-area-inset-bottom))!important}
 
           <div class="wrc-dashboard-month">
             <label for="monthSelect">Monat / Archiv</label>
-            <select id="monthSelect"></select>
+            <select id="monthSelect" autocomplete="off"></select>
           </div>
 
         </div>
@@ -1769,7 +1769,7 @@ background:#0f172a
     }
 
     function selectedMonth() {
-      return document.getElementById("monthSelect")?.value || currentMonthKey();
+      return dashboardArchiveMonth || currentMonthKey();
     }
 
     function monthEntries() {
@@ -2294,7 +2294,7 @@ background:#0f172a
       const monthSelect = document.getElementById("monthSelect");
 
       if (monthSelect && [...monthSelect.options].some(option => option.value === month)) {
-        monthSelect.value = month;
+        setDashboardMonth(month);
         renderAll();
       }
 
@@ -2331,7 +2331,7 @@ background:#0f172a
     async function syncMonthGoals() {
       const {data,error} = await supabaseClient.rpc("wrc_month_goals_current");
       if (error || !data || !data[currentMonthKey()]) throw new Error("Monatsziele konnten nicht geladen werden");
-      const previous = document.getElementById("monthSelect")?.value;
+      const previous = dashboardArchiveMonth;
       const oldCurrent = currentMonthKey();
       const changed = Object.keys(data).some(k=>monthGoals[k]!==data[k]);
       Object.assign(monthGoals,data);
@@ -2339,10 +2339,11 @@ background:#0f172a
         initMonths();
         initPlayerFilters();
         initChartMonthFilter();
-        if (monthArchiveChosen && previous && previous!==oldCurrent && monthGoals[previous]) document.getElementById("monthSelect").value=previous;
+        if (monthArchiveChosen && previous && previous!==oldCurrent && monthGoals[previous]) setDashboardMonth(previous);
       }
     }
 
+    let dashboardArchiveMonth = null;
     let monthArchiveChosen = false;
     let openedMonthKey = currentMonthKey();
     function initMonths() {
@@ -2361,8 +2362,25 @@ background:#0f172a
         select.appendChild(o);
       });
 
-      select.value = currentMonthKey();
-      select.onchange = () => { monthArchiveChosen = true; renderAll(); };
+      select.value = dashboardArchiveMonth || currentMonthKey();
+      select.onchange = () => { setDashboardMonth(select.value); renderAll(); };
+    }
+    function setDashboardMonth(key) {
+      const select = document.getElementById("monthSelect");
+      if (!select || ![...select.options].some(o => o.value === key)) return;
+      dashboardArchiveMonth = key === currentMonthKey() ? null : key;
+      monthArchiveChosen = !!dashboardArchiveMonth;
+      select.value = key;
+    }
+    function ensureDashboardMonth() {
+      const select = document.getElementById("monthSelect");
+      if (!select) return false;
+      const key = selectedMonth();
+      if (![...select.options].some(o => o.value === key)) {
+        initMonths(); return true;
+      }
+      if (select.value !== key) { select.value = key; return true; }
+      return false;
     }
     function initPlayerFilters() {
       const playerSelect = document.getElementById("playerSelect");
@@ -2613,7 +2631,7 @@ background:#0f172a
       const monthSelect = document.getElementById("monthSelect");
 
       if (monthSelect && [...monthSelect.options].some(o => o.value === key)) {
-        monthSelect.value = key;
+        setDashboardMonth(key);
         renderAll();
       }
 
@@ -2664,6 +2682,7 @@ background:#0f172a
     }
 
     function renderAll() {
+      ensureDashboardMonth();
       wrcRenderFundbuero();
       renderDashboard();
       renderMonthlyOverview();
@@ -3044,7 +3063,7 @@ background:#0f172a
     function selectDashboardMonth(key) {
       const select = document.getElementById("monthSelect");
       if (!select || ![...select.options].some(option => option.value === key)) return;
-      select.value = key;
+      setDashboardMonth(key);
       renderAll();
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -5531,7 +5550,7 @@ background:#0f172a
 
     window.addEventListener("pageshow", event => {
       if (event.persisted) {
-        monthArchiveChosen = false;
+        monthArchiveChosen = false; dashboardArchiveMonth = null;
         initMonths(); initPlayerFilters(); initChartMonthFilter(); renderAll();
         applyingWrcHistory = true;
         showTab("dashboard", menuLinkForPanel("dashboard"), { history: false });
@@ -5542,12 +5561,16 @@ background:#0f172a
         }, "", "#dashboard");
         applyingWrcHistory = false;
       }
+      // Browsers may restore a stale native select value after initial render.
+      if (ensureDashboardMonth()) renderAll();
       window.scrollTo(0, 0);
     });
+    window.addEventListener("focus", () => { if (ensureDashboardMonth()) renderAll(); });
 
     document.addEventListener("visibilitychange", () => {
-      if(document.hidden || openedMonthKey === currentMonthKey()) return;
-      openedMonthKey = currentMonthKey(); monthArchiveChosen = false;
+      if(document.hidden) return;
+      if(openedMonthKey === currentMonthKey()) { if(ensureDashboardMonth()) renderAll(); return; }
+      openedMonthKey = currentMonthKey(); monthArchiveChosen = false; dashboardArchiveMonth = null;
       initMonths(); initPlayerFilters(); initChartMonthFilter();
       syncMonthGoals().catch(console.warn).finally(renderAll);
     });
