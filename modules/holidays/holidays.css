@@ -59,8 +59,9 @@ body.wrc-member-birthday-active .wh-burst,body.wrc-year-review-active .wh-burst{
 /* Hidden Nikolaus shoes from 2027: only the chosen receipt reveals the food. */
 .wh-hidden-shoes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
 .wh-hidden-shoes .wh-button{display:grid;justify-items:center;gap:6px;padding:12px 4px;min-width:0;background:#ffffff09;color:#f1eee5;border:1px solid #e6d3ac55}
-.wh-mystery-shoe{font-size:52px;line-height:1.15;display:block;padding:8px 12px;border-radius:12px}
-.wh-mystery-shoe.red{background:#a64d493d;filter:hue-rotate(335deg)}
-.wh-mystery-shoe.green{background:#32875b45;filter:hue-rotate(75deg)}
+.wh-mystery-shoe{display:block;width:100%;max-width:164px;line-height:0;padding:0 2px}
+.wh-mystery-shoe svg{display:block;width:100%;height:auto;overflow:visible}
+.wh-hidden-shoes .wh-button{padding:7px 4px 10px;gap:3px}
+.wh-hidden-shoes .wh-button strong{font-size:14px}
 .wh-eating-cookie .wh-hidden-shoes button:first-child .wh-mystery-shoe,.wh-eating-mandarin .wh-hidden-shoes button:last-child .wh-mystery-shoe{animation:wh-wiggle .6s ease both}
 @media(prefers-reduced-motion:reduce){.wh-hidden-shoes .wh-mystery-shoe{animation:none!important}}
