@@ -91,7 +91,7 @@
       } else if (saved) {
         body += '<p class="wh-note">Deine frühere Nikolaus-Bescheinigung für ' + event.year + ' bleibt gespeichert. Damals wurden keine Punkte vergeben.</p>';
       } else if (event.year >= 2027) {
-        body += '<p>In einem Schuh steckt eine Mandarine, im anderen ein Keks. Welchen öffnest du?</p><div class="wh-hidden-shoes">' + button('<span class="wh-mystery-shoe red" aria-hidden="true">🥾</span><strong>Schuh 1</strong>', 'cookie', disabled) + button('<span class="wh-mystery-shoe green" aria-hidden="true">🥾</span><strong>Schuh 2</strong>', 'mandarin', disabled) + '</div>';
+        body += '<p>In einem Schuh steckt eine Mandarine, im anderen ein Keks. Welchen öffnest du?</p><div class="wh-hidden-shoes">' + button(WRCChristmasSeason.hiddenShoe(0) + '<strong>Schuh 1</strong>', 'cookie', disabled) + button(WRCChristmasSeason.hiddenShoe(1) + '<strong>Schuh 2</strong>', 'mandarin', disabled) + '</div>';
       } else {
         body += '<p>In deinem Schuh liegen zwei Überraschungen. Du darfst nur eine davon wählen.</p>' + WRCChristmasSeason.shoe(choices) + '<div class="wh-shoe-choices">' + button(choices[0].emoji + ' ' + esc(choices[0].label), 'cookie', disabled) + button(choices[1].emoji + ' ' + esc(choices[1].label), 'mandarin', disabled) + '</div>';
       }
