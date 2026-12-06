@@ -79,13 +79,19 @@
       }
     } else if (event.type === "nikolaus") {
       body = '<span class="wh-eyebrow">6. DEZEMBER · DER SCHUH DER VERSUCHUNG</span><h2>Der Nikolaus war da!</h2>';
+      const choices = C.nikolausChoices(event.year);
       if (saved?.nikolaus_version === 2) {
-        const cookie = saved.choice === 0;
-        body += '<div class="wh-reveal"><h3>' + (cookie ? '🍪 −1 WRC-Punkt' : '🍊 +1 WRC-Punkt') + '</h3><p>' + (cookie ? 'Sehr lecker. Leider hat der Nikolaus die Kalorienabrechnung bereits eingereicht.' : 'Der Nikolaus ist begeistert. Wursti wollte eigentlich den Keks.') + '</p><small>Deine Entscheidung für ' + event.year + ' ist gespeichert.</small></div>';
+        const chosen = choices[saved.choice];
+        body += '<div class="wh-reveal wh-nikolaus-own"><h3>' + chosen.emoji + ' ' + esc(chosen.label) + ' · ' + (saved.points > 0 ? '+' : '−') + Math.abs(saved.points) + ' WRC-Punkt</h3></div>';
+        const team = C.members.map(name => {
+          const receipt = D.receipt("nikolaus", name, event.year), option = receipt?.nikolaus_version === 2 ? choices[receipt.choice] : null;
+          return '<div class="wh-nikolaus-member"><strong>' + esc(name) + '</strong><span>' + (option ? option.emoji + ' ' + esc(option.label) : '– ' + (receipt ? 'Entschieden' : D.ready ? 'Offen' : 'Nicht bestätigt')) + '</span></div>';
+        }).join('');
+        body += '<div class="wh-nikolaus-team" aria-label="Nikolaus-Entscheidungen im Team"><h4>So hat das Team gewählt</h4><div class="wh-nikolaus-grid">' + team + '</div></div>';
       } else if (saved) {
         body += '<p class="wh-note">Deine frühere Nikolaus-Bescheinigung für ' + event.year + ' bleibt gespeichert. Damals wurden keine Punkte vergeben.</p>';
       } else {
-        body += '<p>In deinem Schuh liegen ein Keks und eine Mandarine. Aber du darfst nur eines davon essen.</p>' + WRCChristmasSeason.shoe() + '<div class="wh-shoe-choices">' + button('🍪 Keks essen', 'cookie', disabled) + button('🍊 Mandarine essen', 'mandarin', disabled) + '</div>';
+        body += '<p>In deinem Schuh liegen zwei Überraschungen. Du darfst nur eine davon wählen.</p>' + WRCChristmasSeason.shoe(choices) + '<div class="wh-shoe-choices">' + button(choices[0].emoji + ' ' + esc(choices[0].label), 'cookie', disabled) + button(choices[1].emoji + ' ' + esc(choices[1].label), 'mandarin', disabled) + '</div>';
       }
     } else if (event.type === "christmas") {
       body = `<div class="wh-tree" aria-hidden="true">🎄</div><span class="wh-eyebrow">24.–26. DEZEMBER · VON WURSTI</span><h2>Da liegt etwas für dich.</h2><p class="wh-gift-label">Von: Wursti 🌭<br>An: <strong>${p}</strong></p>`;
