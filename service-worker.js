@@ -1,4 +1,4 @@
-const CACHE_NAME = "wrc-app-v78";
+const CACHE_NAME = "wrc-app-v79";
 const APP_SHELL = [
   "./modules/arena/arena-engine.mjs",
   "./modules/arena/arena-commands.mjs",
@@ -180,7 +180,7 @@ self.addEventListener("fetch", event => {
   }
 
   const isCodeAsset = ["script", "style"].includes(request.destination)
-    || /\.(?:js|css)$/.test(requestUrl.pathname);
+    || /\.(?:m?js|css)$/.test(requestUrl.pathname);
 
   if (isCodeAsset) {
     event.respondWith(
