@@ -46,24 +46,9 @@
   }
   // Four stable slots, rotated every year. SQL uses precisely the same mapping.
   function eggOwner(year, slot) { return Number.isInteger(slot) && slot >= 0 && slot < 4 ? members[(year + slot) % 4] : null; }
-  // Append-only annual Nikolaus menu. Choice 0 always -1; choice 1 always +1.
-  const nikolausMenus = [
-    [["🍪","Keks"],["🍊","Mandarine"]],
-    [["🍫","Schoko-Nikolaus"],["🍎","Roter Apfel"]],
-    [["🍞","Christstollen"],["🌰","Walnüsse"]],
-    [["🍪","Zimtstern"],["🍐","Winterbirne"]],
-    [["🍫","Schoko-Lebkuchen"],["🌰","Haselnüsse"]],
-    [["🍬","Marzipankartoffeln"],["🍊","Blutorange"]],
-    [["🍪","Vanillekipferl"],["🍎","Bratapfel ohne Zucker"]],
-    [["🍫","Weihnachtsschokolade"],["🌰","Maronen"]],
-    [["🍪","Spekulatius"],["🍊","Clementine"]],
-    [["🍬","Zuckerstange"],["🍐","Ofenbirne ohne Zucker"]],
-    [["🍪","Pfeffernüsse"],["🥜","Ungesalzene Mandeln"]],
-    [["🍫","Schoko-Weihnachtskugel"],["🍎","Winterapfel"]]
-  ];
+  // Receipts store the actual food, not the shoe position.
   function nikolausChoices(year) {
-    const index = Math.max(0, Number(year) - 2026);
-    return nikolausMenus[index % nikolausMenus.length].map(([emoji,label],choice)=>({emoji,label,choice,points:choice===0?-1:1}));
+    return [["🍪","Keks"],["🍊","Mandarine"]].map(([emoji,label],choice)=>({emoji,label,choice,points:choice===0?-1:1}));
   }
   const params = new URLSearchParams(location.search);
   const preview = ["localhost", "127.0.0.1"].includes(location.hostname) && validDate(params.get("holiday"));
