@@ -4540,6 +4540,7 @@ background:#0f172a
     }
 
     async function renderPlayerOverview() {
+      window.WRCArena?.renderPersonal();
 
       const player = document.getElementById("playerSelect").value;
       const month = document.getElementById("playerMonthSelect").value;
