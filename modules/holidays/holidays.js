@@ -11,7 +11,7 @@
     ["🕯️ DIE GEISTERPRÜFUNG", "Ein Geist hat deine Ausreden kontrolliert. Er möchte sie in seine Sammlung aufnehmen.", "Selten so lebendige Fantasie bei lebenden Menschen gesehen."]
   ]);
   const busy = new Set(), notices = new Map(), eating = new Map();
-  let previewPlayer = C.previewPlayer, archive = null, archiveYear = null, archiveTask = null;
+  let previewPlayer = C.previewPlayer;
   let lastDate = D.today(), syncTask = null, initialized = false;
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const num = (n, digits = 0) => Number(n).toLocaleString("de-DE", { maximumFractionDigits: digits });
@@ -26,27 +26,6 @@
     let node = document.getElementById(id);
     if (!node && parent) { node = document.createElement(tag); node.id = id; parent.append(node); }
     return node;
-  }
-  function stats(year, p = null) {
-    if (!archive || archiveYear !== year) return null;
-    const history = p ? HISTORIC_PLAYER_TOTALS[p] : HISTORIC_TOTALS;
-    return D.yearStats(archive, year, p, D.today(), history);
-  }
-  function numbers(value, team = false) {
-    if (!value?.available) return '<p class="wh-note">Für dieses Jahr liegen noch keine verlässlich zugeordneten Werte vor.</p>';
-    const list = team ? [[num(value.steps), "gemeinsame Schritte"], [num(value.bike, 1) + " km", "gemeinsam auf dem Rad"], [num(value.points, 1), "echte WRC-Punkte"], [num(value.days), "dokumentierte Kalendertage"]]
-      : [[num(value.points, 1), "WRC-Punkte"], [num(value.steps), "Schritte"], [num(value.bike, 1) + " km", "auf dem Fahrrad"]];
-    return `<div class="wh-facts">${list.map(([v, title]) => `<div><strong>${v}</strong><span>${title}</span></div>`).join("")}</div><p class="wh-source">${value.historical ? "Inklusive vorhandener Jahreshistorie. " : ""}${team ? "Dokumentierte Tage zählen gemeinsame Kalendertage, keine geschätzten Trainingstage. " : ""}${value.bonus ? `Darin ${num(value.bonus)} einmalige Geschenkpunkte, getrennt vom Training.` : "Aus den gespeicherten WRC-Einträgen."}</p>`;
-  }
-  function titles(year) {
-    const players = C.members.map(p => ({ name: p, values: stats(year, p) }));
-    if (players.some(p => !p.values?.available)) return "";
-    return `<div class="wh-titles">${[["steps", "🏃 Schritte-Maschine des Jahres"], ["bike", "🚴 Wurstrand-Radler des Jahres"]].map(([metric, title]) => {
-      const best = Math.max(...players.map(p => p.values[metric]));
-      if (best <= 0) return "";
-      const winners = players.filter(p => p.values[metric] === best).map(p => p.name).join(" · ");
-      return `<p><span>${title}</span><strong>${winners}</strong><small>${num(best, metric === "bike" ? 1 : 0)} ${metric === "bike" ? "km" : "Schritte"}${players.filter(p => p.values[metric] === best).length > 1 ? " · geteilter Titel" : ""}</small></p>`;
-    }).join("")}</div>`;
   }
   function button(text, action, disabled = false, extra = "") { return `<button type="button" class="wh-button ${extra}" data-wh-action="${action}" ${disabled ? "disabled" : ""}>${text}</button>`; }
   function render() {
@@ -101,14 +80,9 @@
       if (saved) body += '<div class="wh-reveal"><h3>🎄 Frohe Weihnachten!</h3><p>Wursti hat heute ausnahmsweise nicht nur an sich selbst gedacht.</p><strong class="wh-five">+5 WRC-Punkte</strong><p class="wh-note">Dein Geschenk ist ausgepackt und dauerhaft gespeichert.</p></div>';
       else body += `${WRCChristmasSeason.gift()}${button("🎁 Wurstis Geschenk öffnen", "open", disabled)}<p class="wh-note">Bis zum 26. Dezember, 23:59 Uhr, wartet es auf dich.</p>`;
       if (saved && typeof WRCOccasions !== "undefined" && typeof allEntries !== "undefined") body += `<p class="wh-note">${esc(WRCOccasions.occasion(p, allEntries, D.today(), 'christmas'))}</p>`;
-    } else {
-      body = `<span class="wh-eyebrow">31. DEZEMBER · WIR VIER</span><h2>Das war unser WRC-Jahr ${event.year}.</h2><div class="wh-team">${C.members.map(name => `<figure><img src="${esc(playerProfiles[name].image)}" alt="WRC-Playerkarte von ${name}"><figcaption>${name}</figcaption></figure>`).join("")}</div>${archive ? numbers(stats(event.year), true) + titles(event.year) : '<p class="wh-note">Das gemeinsame Jahresarchiv wird geladen …</p>'}`;
-      body += saved ? `<div class="wh-year-ending"><p>Punkte gesammelt.<br>Grenzen verschoben.<br>Würste gerandet.</p><strong>Auf uns vier. Auf ${event.year + 1}. 🌭❤️</strong></div>` : button("🎆 Auf uns vier!", "open", disabled || !archive);
-      body += '<p class="wh-note">Unser gemeinsamer Abschluss. Dein persönlicher Year Review bleibt separat in der WRC-Jahrespost.</p>';
     }
     host.innerHTML = body + `<div class="wh-status" role="status">${esc(notices.get(key) || (pending ? "Wursti kümmert sich …" : !D.ready ? "Verbindung wird geprüft. Geschenke erst nach Bestätigung verfügbar." : ""))}</div>${D.preview ? '<p class="wh-preview-label">Lokale Vorschau · keine echten Feiertags- oder Geburtstagspunkte</p>' : ""}`;
     if (pending) { host.classList.add("wh-opening"); if (eating.has(key)) host.classList.add("wh-eating-" + eating.get(key)); }
-    if (event.type === "newyear" && typeof WRCYearReview !== "undefined") { const show = document.createElement("button"); show.className = "wh-button"; show.textContent = "WRC Wrapped: Jahresarchiv öffnen"; show.addEventListener("click", WRCYearReview.openLibrary); host.append(show); }
     host.querySelectorAll("[data-wh-action]").forEach(node => node.addEventListener("click", () => act(event, p, node.dataset.whAction)));
   }
   function renderEggs(event, p) {
@@ -144,7 +118,6 @@
       if (event.type === "easter") notices.set(`${key}:egg:${slot}`, `🥚 GEFUNDEN! Das ist tatsächlich dein Ei, ${p}! +5 Punkte sind gespeichert. Wursti gratuliert. Bertha behauptet, sie hätte es besser versteckt.`);
       busy.delete(key); eating.delete(key); renderAll(); render();
       if (saved.points && event.type !== "nikolaus" && player() === p && C.resolve(D.today())?.type === event.type) burst(event.type);
-      if (event.type === "newyear" && player() === p) burst("newyear");
     } catch (error) { busy.delete(key); eating.delete(key); notices.set(key, error.message); if (slot !== undefined) notices.set(`${key}:egg:${slot}`, error.message); render(); }
   }
   function burst(type) {
@@ -154,32 +127,12 @@
     for (let i = 0; i < 20; i++) { const dot = document.createElement("i"); dot.style.setProperty("--x", `${(i * 37) % 100}%`); dot.style.setProperty("--r", `${i * 41}deg`); dot.style.setProperty("--d", `${i % 4 * 60}ms`); layer.append(dot); }
     host.append(layer); setTimeout(() => layer.remove(), 1600);
   }
-  async function loadArchive(event) {
-    // The new Silvester ritual replaces the redundant annual statistics card.
-    return;
-    if (event?.type !== "newyear") return;
-    if (archiveTask) return archiveTask;
-    const requestedYear = event.year;
-    archiveTask = (async () => {
-      try {
-        const rows = [];
-        for (let offset = 0; ; offset += 1000) {
-          const { data, error } = await supabaseClient.from("entries").select("*").gte("date", `${requestedYear}-01-01`).lte("date", D.today()).order("date").order("person").range(offset, offset + 999);
-          if (error) throw error;
-          rows.push(...data); if (data.length < 1000) break;
-        }
-        archive = cleanLoadedEntries(rows); archiveYear = requestedYear;
-      } catch { notices.set(actionKey(event, player()), "Das Jahresarchiv ist gerade nicht erreichbar. Bitte später erneut laden."); }
-      finally { archiveTask = null; render(); }
-    })();
-    return archiveTask;
-  }
-  async function onEntriesLoaded() { initialized = true; render(); await WRCHalloweenData.load(); render(); await loadArchive(C.resolve(D.today())); }
+  async function onEntriesLoaded() { initialized = true; render(); await WRCHalloweenData.load(); render(); }
   async function refresh() {
     if (document.hidden) return;
-    if (lastDate !== D.today()) { lastDate = D.today(); archive = null; archiveYear = null; render(); }
+    if (lastDate !== D.today()) { lastDate = D.today(); render(); }
     if (!initialized || syncTask) return;
-    syncTask = (async () => { await D.load(); if (typeof WRCSpringData !== "undefined") await WRCSpringData.load(); await WRCHalloweenData.load(); await loadArchive(C.resolve(D.today())); renderAll(); })();
+    syncTask = (async () => { await D.load(); if (typeof WRCSpringData !== "undefined") await WRCSpringData.load(); await WRCHalloweenData.load(); renderAll(); })();
     try { await syncTask; } finally { syncTask = null; }
   }
   document.addEventListener("DOMContentLoaded", () => {

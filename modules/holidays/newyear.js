@@ -29,46 +29,168 @@ const figures=[
 ["Das Kleeblatt","Vier gewinnt","Vier Wurstrandler, vier eigene Wege. Zusammen wird daraus etwas Besonderes.","M60 49Q30 9 13 35 2 62 42 64 12 86 37 105 60 117 64 76 84 110 107 86 119 62 79 62 111 35 86 15 60 49ZM58 67 65 114 75 112 65 65Z"],
 ["Der Kreis","Ein neuer Anfang","Du musst nichts beweisen. Das neue Jahr ist eine Einladung, kein Vertrag.","M60 8a52 52 0 1 1 0 104 52 52 0 0 1 0-104Zm0 17a35 35 0 1 0 0 70 35 35 0 0 0 0-70Z"]
 ];
-const date=()=>D.today(), person=()=>D.preview?(C.previewPlayer||"Thorsten"):(typeof wrcDevicePlayer==="function"?wrcDevicePlayer():"");
-function context(day=date()){const y=Number(day.slice(0,4)),md=day.slice(5);return {day,y,writing:md==="12-31"||md==="01-01",target:y+(md==="12-31"?1:0),phase:md>="12-30"?"end":md>="07-01"?"mid":null};}
-const prefix=()=>D.preview?"wrcFuturePreview:":"wrcFuture:";
-const keyName=(p,y)=>prefix()+p+":"+y;
+function scene(){return '<svg class="ny-ritual" viewBox="0 0 320 230" aria-hidden="true"><defs><linearGradient id="nyMetal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f8fcff"/><stop offset=".35" stop-color="#adb9cd"/><stop offset=".7" stop-color="#64748a"/><stop offset="1" stop-color="#f0f3f5"/></linearGradient><radialGradient id="nyWater"><stop stop-color="#76d4cb" stop-opacity=".85"/><stop offset="1" stop-color="#233d60"/></radialGradient><radialGradient id="nyGlow"><stop stop-color="#d8eaff" stop-opacity=".4"/><stop offset="1" stop-color="#c5daff" stop-opacity="0"/></radialGradient></defs><circle cx="160" cy="126" r="95" fill="url(#nyGlow)"/>'+Array.from({length:18},(_,i)=>'<circle class="ny-spark" cx="'+(23+(i*47)%274)+'" cy="'+(15+(i*29)%170)+'" r="'+(i%3===0?2:1)+'" style="--d:'+(i%6*.2)+'s" fill="#e8d8ae"/>').join("")+'<g class="ny-basin"><ellipse cx="160" cy="191" rx="115" ry="15" fill="#000" opacity=".3"/><path d="M47 148Q60 202 160 204 260 202 273 148" fill="#53637f" stroke="#adb9cb" stroke-width="2"/><ellipse cx="160" cy="148" rx="113" ry="35" fill="url(#nyWater)" stroke="#d4e5e9" stroke-width="2"/><ellipse class="ny-ripple" cx="160" cy="148" rx="38" ry="13" fill="none" stroke="#e9fcff" stroke-width="2"/></g><g class="ny-ladle"><path d="M23 28 125 76" stroke="#596b84" stroke-width="12" stroke-linecap="round"/><path d="M23 26 125 74" stroke="#d7dee6" stroke-width="5" stroke-linecap="round"/><ellipse cx="149" cy="86" rx="30" ry="16" fill="url(#nyMetal)" transform="rotate(24 149 86)"/><ellipse cx="149" cy="82" rx="23" ry="9" fill="#eef5fc" transform="rotate(24 149 82)"/></g><path class="ny-stream" d="M166 99Q176 121 160 145" fill="none" stroke="#ecf8ff" stroke-width="6" stroke-linecap="round"/><g class="ny-splash" fill="#b9ecec"><circle cx="134" cy="130" r="4"/><circle cx="183" cy="126" r="3"/><circle cx="159" cy="117" r="4"/></g></svg>';}
+function figureView(f,y){const [name,theme,meaning,path]=figures[f];return '<div class="ny-reveal"><small>DEIN ZEICHEN FÜR '+y+'</small><div class="ny-medallion"><svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="nySilver" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#faffff"/><stop offset=".27" stop-color="#a8bdd1"/><stop offset=".52" stop-color="#edf6fb"/><stop offset=".8" stop-color="#8393ab"/><stop offset="1" stop-color="#e7edf5"/></linearGradient></defs><path d="'+path+'" fill="url(#nySilver)" stroke="#d9e8ef" stroke-width="1" fill-rule="evenodd"/></svg></div><h2>'+esc(name)+'</h2><strong>'+esc(theme)+'</strong><p>'+esc(meaning)+'</p><small>Ein spielerischer Blick nach vorne. Keine Punkte, keine Pflicht.</small><button type="button" data-ny-close>Mitnehmen ins neue Jahr</button></div>';}
+const localPreview = ['localhost','127.0.0.1'].includes(location.hostname) && D.preview;
+const person=()=>localPreview?(C.previewPlayer||'Thorsten'):(typeof wrcDevicePlayer==='function'?wrcDevicePlayer():'');
 const get=k=>{try{return localStorage.getItem(k);}catch{return null;}};
-const set=(k,v)=>{localStorage.setItem(k,v);};
-const hex=b=>Array.from(b,v=>v.toString(16).padStart(2,"0")).join("");
+const set=(k,v)=>localStorage.setItem(k,v);
+const prefix=localPreview?'wrcFuturePreview:':'wrcFuture:';
+const name=(p,y)=>prefix+p+':'+y;
+const meta=(p,y)=>name(p,y)+':receipt';
+const hex=b=>Array.from(b,v=>v.toString(16).padStart(2,'0')).join('');
 const unhex=s=>Uint8Array.from(s.match(/../g)||[],v=>parseInt(v,16));
 const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
 const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-const code=(key,y)=>"WRC-"+y+"-"+key;
-async function cryptoInfo(raw){if(!crypto?.subtle)throw Error("Verschlüsselung ist auf diesem Gerät nicht verfügbar.");const bytes=unhex(raw);return {id:hex(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes))),key:await crypto.subtle.importKey("raw",bytes,"AES-GCM",false,["encrypt","decrypt"])};}
-async function letter(p,y,raw,text){const info=await cryptoInfo(raw);let payload={p_id:info.id,p_year:y};
- if(text!==undefined){const iv=crypto.getRandomValues(new Uint8Array(12));const encrypted=await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:new TextEncoder().encode(String(y))},info.key,new TextEncoder().encode(text));Object.assign(payload,{p_ciphertext:b64(encrypted),p_iv:b64(iv)});}
- let data;if(D.preview){const k=prefix()+"envelope:"+info.id+":"+y;if(text!==undefined&&!get(k))set(k,JSON.stringify(payload));const saved=JSON.parse(get(k)||"null");data={exists:!!saved,ciphertext:date()>=y+"-07-01"?saved?.p_ciphertext:null,iv:date()>=y+"-07-01"?saved?.p_iv:null};}else{const r=await supabaseClient.rpc("wrc_future_letter",payload);if(r.error)throw Error("Der Briefserver ist gerade nicht erreichbar. Bitte erneut versuchen.");data=r.data;}
- if(data?.ciphertext){const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(data.iv),additionalData:new TextEncoder().encode(String(y))},info.key,unb64(data.ciphertext));return {...data,text:new TextDecoder().decode(plain)};}return data;
+const code=(raw,y)=>'WRC-'+y+'-'+raw;
+let clock=null,clockAt=0,clockJob=null,dialog,epoch=0,busy=false,expiryTimer,animationTimer,finishAnimation;
+let unlocked=null,activePerson='',activeDate='',stamp='',writingDraft=null;
+function context(day=clock?.today||''){
+ const y=Number(day.slice(0,4)),md=day.slice(5);
+ return {day,y,writing:day>='2026-12-31'&&(md==='12-31'||md==='01-01'),target:y+(md==='12-31'?1:0),phase:y>=2027?(md==='07-01'?'mid':md==='12-30'||md==='12-31'?'end':md==='07-02'?'collect':null):null};
 }
-async function oracle(p,y,draw=false){if(D.preview){const k=prefix()+"oracle:"+p+":"+y;let f=get(k);if(f===null&&draw){f=String(Math.floor(Math.random()*figures.length));set(k,f);}return f===null?null:Number(f);}const {data,error}=await supabaseClient.rpc("wrc_oracle",{p_player:p,p_year:y,p_draw:draw});if(error)throw Error("Das Orakel ist gerade nicht erreichbar. Bitte erneut versuchen.");return data?.figure??null;}
-let dialog,epoch=0,stamp="",busy=false;
-function close(){epoch++;busy=false;if(dialog?.open)dialog.close();}
-function open(title,html){if(!dialog){dialog=document.createElement("dialog");dialog.className="wrc-ny-dialog";document.body.append(dialog);dialog.addEventListener("cancel",()=>{epoch++;busy=false;});dialog.addEventListener("click",e=>{if(e.target.closest("[data-ny-close]"))close();});}dialog.setAttribute("aria-label",title);dialog.innerHTML='<header><span>'+esc(title)+'</span><button type="button" data-ny-close aria-label="Schließen">×</button></header><div class="ny-body">'+html+'<p class="ny-status" role="status"></p></div>';if(!dialog.open)dialog.showModal();}
-function status(s){const n=dialog?.querySelector(".ny-status");if(n)n.textContent=s;}
-function scene(){return '<svg class="ny-ritual" viewBox="0 0 320 230" aria-hidden="true"><defs><linearGradient id="nyMetal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f8fcff"/><stop offset=".35" stop-color="#adb9cd"/><stop offset=".7" stop-color="#64748a"/><stop offset="1" stop-color="#f0f3f5"/></linearGradient><radialGradient id="nyWater"><stop stop-color="#76d4cb" stop-opacity=".85"/><stop offset="1" stop-color="#233d60"/></radialGradient><radialGradient id="nyGlow"><stop stop-color="#d8eaff" stop-opacity=".4"/><stop offset="1" stop-color="#c5daff" stop-opacity="0"/></radialGradient></defs><circle cx="160" cy="126" r="95" fill="url(#nyGlow)"/>'+Array.from({length:18},(_,i)=>'<circle class="ny-spark" cx="'+(23+(i*47)%274)+'" cy="'+(15+(i*29)%170)+'" r="'+(i%3===0?2:1)+'" style="--d:'+(i%6*.2)+'s" fill="#e8d8ae"/>').join("")+'<g class="ny-basin"><ellipse cx="160" cy="191" rx="115" ry="15" fill="#000" opacity=".3"/><path d="M47 148Q60 202 160 204 260 202 273 148" fill="#53637f" stroke="#adb9cb" stroke-width="2"/><ellipse cx="160" cy="148" rx="113" ry="35" fill="url(#nyWater)" stroke="#d4e5e9" stroke-width="2"/><ellipse class="ny-ripple" cx="160" cy="148" rx="38" ry="13" fill="none" stroke="#e9fcff" stroke-width="2"/></g><g class="ny-ladle"><path d="M23 28 125 76" stroke="#596b84" stroke-width="12" stroke-linecap="round"/><path d="M23 26 125 74" stroke="#d7dee6" stroke-width="5" stroke-linecap="round"/><ellipse cx="149" cy="86" rx="30" ry="16" fill="url(#nyMetal)" transform="rotate(24 149 86)"/><ellipse cx="149" cy="82" rx="23" ry="9" fill="#eef5fc" transform="rotate(24 149 82)"/></g><path class="ny-stream" d="M166 99Q176 121 160 145" fill="none" stroke="#ecf8ff" stroke-width="6" stroke-linecap="round"/><g class="ny-splash" fill="#b9ecec"><circle cx="134" cy="130" r="4"/><circle cx="183" cy="126" r="3"/><circle cx="159" cy="117" r="4"/></g></svg>';}
-function figureView(f,y){const [name,theme,meaning,path]=figures[f];return '<div class="ny-reveal"><small>DEIN ZEICHEN FÜR '+y+'</small><div class="ny-medallion"><svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="nySilver" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#faffff"/><stop offset=".27" stop-color="#a8bdd1"/><stop offset=".52" stop-color="#edf6fb"/><stop offset=".8" stop-color="#8393ab"/><stop offset="1" stop-color="#e7edf5"/></linearGradient></defs><path d="'+path+'" fill="url(#nySilver)" stroke="#d9e8ef" stroke-width="1" fill-rule="evenodd"/></svg></div><h2>'+esc(name)+'</h2><strong>'+esc(theme)+'</strong><p>'+esc(meaning)+'</p><small>Ein spielerischer Blick nach vorne. Keine Punkte, keine Pflicht.</small><button type="button" data-ny-close>Mitnehmen ins neue Jahr</button></div>';}
-async function showOracle(p,y){const ticket=++epoch;open("WRC · Silvester-Orakel",'<div class="ny-oracle"><small>MIT WURSTI & BERTHA</small><h2>Ein Blick ins neue Jahr.</h2><p>Eine Figur. Eine Botschaft. Ein Moment nur für dich.</p>'+scene()+'<button type="button" id="nyDraw" disabled>Orakel wird vorbereitet …</button></div>');try{const f=await oracle(p,y);if(ticket!==epoch||person()!==p)return;if(f!==null){open("WRC · Silvester-Orakel",figureView(f,y));return;}const b=dialog.querySelector("#nyDraw");b.disabled=false;b.textContent="✦ Jetzt gießen";b.onclick=async()=>{if(busy)return;busy=true;b.disabled=true;b.textContent="Das Metall nimmt Form an …";dialog.querySelector(".ny-oracle")?.classList.add("pour");try{const [f]=await Promise.all([oracle(p,y,true),new Promise(r=>setTimeout(r,matchMedia("(prefers-reduced-motion: reduce)").matches?0:2800))]);if(ticket!==epoch||person()!==p)return;if(!Number.isInteger(f)||!figures[f])throw Error("Keine Figur bestätigt.");open("WRC · Silvester-Orakel",figureView(f,y));}catch(e){if(ticket===epoch){status(e.message);b.disabled=false;b.textContent="Erneut versuchen";dialog.querySelector(".ny-oracle")?.classList.remove("pour");}}finally{if(ticket===epoch)busy=false;}};}catch(e){if(ticket===epoch)status(e.message);}}
-function recoveryBox(raw,y,expanded=false){return '<details class="ny-recovery" '+(expanded?"open":"")+'><summary>Wiederherstellungscode sichern</summary><p>Der Code ist der Schlüssel zu deinem Brief. Bewahre ihn privat auf, falls du das Handy wechselst.</p><input readonly aria-label="Wiederherstellungscode" value="'+esc(code(raw,y))+'"><button type="button" id="nyCopy">Code kopieren</button></details>';}
-function bindCopy(raw,y){const b=dialog.querySelector("#nyCopy");if(b)b.onclick=async()=>{try{await navigator.clipboard.writeText(code(raw,y));status("Code kopiert.");}catch{dialog.querySelector(".ny-recovery input")?.select();status("Bitte den markierten Code manuell kopieren.");}};}
-function sealed(raw,y){open("Brief ans zukünftige Ich",'<div class="ny-letter"><div class="ny-envelope sealed" aria-hidden="true">✦</div><h2>Dein Brief ist versiegelt.</h2><p>Wursti bewahrt deinen Umschlag auf. Am 1. Juli '+y+' und am 30. Dezember '+y+' darfst du ihn wieder öffnen.</p>'+recoveryBox(raw,y,true)+'<button type="button" data-ny-close>Bis bald, Zukunfts-Ich</button></div>');bindCopy(raw,y);}
-async function writeLetter(p,y){const ticket=++epoch;open("Brief ans zukünftige Ich",'<div class="ny-letter"><h2>Ein Brief an dich selbst.</h2><p>Was wünschst du dir für '+y+'? Nicht nur für die WRC. Was möchtest du dir selbst mit auf den Weg geben?</p><label for="nyText">Deine Worte</label><textarea id="nyText" maxlength="1800" rows="6" placeholder="Liebes Zukunfts-Ich …"></textarea><small>Freiwillig. Ohne Punkte. Nur du hast den Schlüssel. Maximal 1.800 Zeichen.</small><button id="nySeal" type="button" disabled>✉ Brief versiegeln</button><button type="button" id="nyRestore" class="ny-link">Vorhandenen Brief wiederherstellen</button></div>');const b=dialog.querySelector("#nySeal"),t=dialog.querySelector("#nyText");dialog.querySelector("#nyRestore").onclick=()=>restore(p,y);
- let raw=get(keyName(p,y));if(raw){try{const r=await letter(p,y,raw);if(ticket!==epoch||person()!==p)return;if(r.exists){sealed(raw,y);return;}}catch(e){if(ticket===epoch)status(e.message);return;}}if(ticket!==epoch)return;
- t.oninput=()=>{b.disabled=!t.value.trim();};t.oninput();b.onclick=async()=>{if(busy||!t.value.trim())return;busy=true;b.disabled=true;t.readOnly=true;try{if(!raw){raw=hex(crypto.getRandomValues(new Uint8Array(32)));set(keyName(p,y),raw);}const r=await letter(p,y,raw,t.value.trim());if(!r?.exists)throw Error("Speicherung nicht bestätigt.");if(ticket!==epoch||person()!==p)return;sealed(raw,y);render(true);}catch(e){if(ticket===epoch){status(e.message);b.disabled=false;t.readOnly=false;}}finally{if(ticket===epoch)busy=false;}};
+function acceptClock(data,started=performance.now()){
+ if(!data?.today||!data.server_now||!data.valid_until)throw Error('Die Serverzeit konnte nicht bestätigt werden.');
+ clock=data;clockAt=performance.now();
+ clearTimeout(expiryTimer);
+ const remaining=Math.max(0,Date.parse(data.valid_until)-Date.parse(data.server_now)-(performance.now()-started));
+ expiryTimer=setTimeout(()=>{lock();clock=null;render(true);sync();},Math.min(remaining,2147483647));
 }
-function restore(p,y){const ticket=++epoch;open("Brief wiederherstellen",'<div class="ny-letter"><h2>Dein privater Schlüssel</h2><p>Füge den Wiederherstellungscode deines Briefes ein.</p><input id="nyCode" autocomplete="off" spellcheck="false" placeholder="WRC-'+y+'-…"><button type="button" id="nyRecover">Brief finden</button></div>');dialog.querySelector("#nyRecover").onclick=async()=>{if(busy)return;const m=dialog.querySelector("#nyCode").value.trim().match(/^WRC-(\d{4})-([0-9a-f]{64})$/i);if(!m||Number(m[1])!==y){status("Bitte den vollständigen Code für "+y+" eingeben.");return;}busy=true;try{const raw=m[2].toLowerCase(),r=await letter(p,y,raw);if(!r.exists)throw Error("Zu diesem Code wurde kein Brief gefunden.");if(ticket!==epoch||person()!==p)return;set(keyName(p,y),raw);if(r.text!==undefined)readLetter(p,y,context().phase||"mid");else sealed(raw,y);render(true);}catch(e){if(ticket===epoch)status(e.message);}finally{busy=false;}};}
-async function readLetter(p,y,phase){const raw=get(keyName(p,y));if(!raw)return restore(p,y);const ticket=++epoch;open("Post von deinem früheren Ich",'<div class="ny-letter"><div class="ny-envelope" aria-hidden="true">✦</div><h2>'+(phase==="end"?"Dein Jahr geht zu Ende.":"Ein Moment zur Jahresmitte.")+'</h2><p>Deine eigenen Worte warten auf dich.</p><button id="nyRead" type="button">Umschlag öffnen</button>'+recoveryBox(raw,y)+'</div>');bindCopy(raw,y);dialog.querySelector("#nyRead").onclick=async()=>{if(busy)return;busy=true;try{const r=await letter(p,y,raw);if(!r.exists||r.text===undefined)throw Error("Der Brief ist noch nicht verfügbar.");if(ticket!==epoch||person()!==p)return;set(keyName(p,y)+":"+phase,"1");open("Post von deinem früheren Ich",'<div class="ny-letter"><small>DEINE WORTE ZUM JAHRESWECHSEL '+(y-1)+' / '+y+'</small><h2>'+(phase==="end"?"Schau, wie weit du gekommen bist.":"Wie geht es dir heute?")+'</h2><div class="ny-paper">'+esc(r.text)+'</div><p>Du musst nichts abhaken. Dieser Brief gehört dir.</p>'+recoveryBox(raw,y)+'<button type="button" data-ny-close>Brief schließen</button></div>');bindCopy(raw,y);render(true);}catch(e){if(ticket===epoch)status(e.message);}finally{if(ticket===epoch)busy=false;}};}
-function render(force=false){const parent=document.getElementById("dashboard");if(!parent)return;let host=document.getElementById("wrcNewYearMoment");const p=person(),c=context(),raw=C.members.includes(p)?get(keyName(p,c.y)):null,seen=raw&&c.phase&&get(keyName(p,c.y)+":"+c.phase),exact=c.day.endsWith("-07-01")||c.day.endsWith("-12-30"),recall=c.y>=2027&&c.phase&&(raw&&(!seen||exact)||exact);
- const active=C.members.includes(p)&&(c.writing||recall);const sig=[p,c.day,!!raw,!!seen,!!get(keyName(p,c.target)),active].join("|");if(!force&&sig===stamp)return;stamp=sig;
- if(!active){host?.remove();return;}if(!host){host=document.createElement("section");host.id="wrcNewYearMoment";host.className="ny-card";const holiday=document.getElementById("wrcHolidayEvent");if(holiday)holiday.after(host);else parent.prepend(host);}
- host.innerHTML=(c.writing?'<div class="ny-topline">✦ WRC · JAHRESWECHSEL</div><h2>Auf uns vier.<br>Auf '+c.target+'.</h2><p>Danke für jeden gemeinsamen Schritt. Jetzt beginnt ein neues Kapitel.</p><button type="button" class="ny-entry" data-ny="oracle"><span aria-hidden="true">✧</span><span><strong>Das WRC-Orakel</strong><small>Gieße dein Zeichen fürs neue Jahr.</small></span><b>›</b></button><button type="button" class="ny-entry" data-ny="write"><span aria-hidden="true">✉</span><span><strong>Brief ans zukünftige Ich</strong><small>'+ (get(keyName(p,c.target))?"Dein Umschlag":"Deine Wünsche für "+c.target)+'</small></span><b>›</b></button>':'')+(recall?'<button type="button" class="ny-entry" data-ny="read"><span aria-hidden="true">✉</span><span><strong>'+(raw?'Post von deinem früheren Ich':'Brief wiederherstellen')+'</strong><small>'+(raw?(c.phase==="end"?"Dein Jahresabschluss":"Dein Halbjahresmoment"):"Brief mit Wiederherstellungscode öffnen")+'</small></span><b>›</b></button>':'');
- host.querySelectorAll("[data-ny]").forEach(b=>b.onclick=()=>{if(person()!==p)return;if(b.dataset.ny==="oracle")showOracle(p,c.target);else if(b.dataset.ny==="write")writeLetter(p,c.target);else readLetter(p,c.y,c.phase);});
+async function sync(){
+ if(clockJob)return clockJob;
+ clockJob=(async()=>{try{
+  const start=performance.now();
+  if(localPreview){const day=D.today();acceptClock({today:day,server_now:day+'T12:00:00Z',valid_until:day+'T23:00:00Z'},start);}
+  else{const r=await supabaseClient.rpc('wrc_newyear_clock');if(r.error)throw r.error;acceptClock(r.data,start);}
+  if(activeDate&&activeDate!==clock.today)lock();activeDate=clock.today;render(true);
+ }catch{clock=null;lock();render(true);}finally{clockJob=null;}})();return clockJob;
 }
+async function rpc(method,payload){const r=await supabaseClient.rpc(method,payload);if(r.error)throw Error('Nicht bestätigt. Bitte Verbindung prüfen und erneut versuchen.');return r.data;}
+async function cryptoInfo(raw){
+ if(!/^[a-f0-9]{64}$/.test(raw)||!crypto?.subtle)throw Error('Bitte einen gültigen privaten Code verwenden.');
+ const bytes=unhex(raw);return {id:hex(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))),key:await crypto.subtle.importKey('raw',bytes,'AES-GCM',false,['encrypt','decrypt'])};
+}
+async function encrypt(raw,y,text){const info=await cryptoInfo(raw),iv=crypto.getRandomValues(new Uint8Array(12));return {p_id:info.id,p_year:y,p_iv:b64(iv),p_ciphertext:b64(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:new TextEncoder().encode(String(y))},info.key,new TextEncoder().encode(text)))};}
+async function decrypt(raw,y,data){const info=await cryptoInfo(raw);return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(data.iv),additionalData:new TextEncoder().encode(String(y))},info.key,unb64(data.ciphertext)));}
+async function letter(y,raw,payload){
+ const info=await cryptoInfo(raw),args=payload||{p_id:info.id,p_year:y},started=performance.now();let data;
+ if(localPreview){const k=prefix+'envelope:'+info.id+':'+y;
+  if(payload&&!get(k))set(k,JSON.stringify(payload));const saved=JSON.parse(get(k)||'null'),c=context(D.today());
+  const readable=c.y===y&&['mid','end'].includes(c.phase);
+  data={...clock,exists:!!saved,readable,ciphertext:readable?saved?.p_ciphertext:null,iv:readable?saved?.p_iv:null};
+ }else data=await rpc('wrc_future_letter',args);
+ acceptClock(data,started);return data;
+}
+function close(){epoch++;busy=false;clearTimeout(animationTimer);finishAnimation?.();finishAnimation=null;if(dialog?.open)dialog.close();dialog?.replaceChildren();}
+function lock(){close();unlocked=null;writingDraft=null;}
+function open(title,html){
+ if(!dialog){dialog=document.createElement('dialog');dialog.className='wrc-ny-dialog';document.body.append(dialog);dialog.addEventListener('cancel',e=>{e.preventDefault();close();});dialog.addEventListener('click',e=>{if(e.target.closest('[data-ny-close]'))close();});}
+ dialog.setAttribute('aria-label',title);dialog.innerHTML='<header><span>'+esc(title)+'</span><button type="button" data-ny-close aria-label="Schließen">×</button></header><div class="ny-body">'+html+'<p class="ny-status" role="status" aria-live="polite"></p></div>';
+ if(!dialog.open)dialog.showModal();
+}
+function status(s){const n=dialog?.querySelector('.ny-status');if(n)n.textContent=s;}
+const valid=(ticket,p)=>ticket===epoch&&person()===p;
+function recovery(raw,y){return '<details class="ny-recovery" open><summary>Privaten Code sichern</summary><p>Bewahre diesen Code außerhalb der WRC auf. Du brauchst ihn auf jedem Gerät zum Öffnen. Ohne Code ist der Brief nicht wiederherstellbar.</p><input readonly aria-label="Wiederherstellungscode" value="'+code(raw,y)+'"><button type="button" id="nyCopy">Code kopieren</button></details>';}
+function bindCopy(raw,y){const b=dialog.querySelector('#nyCopy');if(b)b.onclick=async()=>{try{await navigator.clipboard.writeText(code(raw,y));status('Code kopiert. Bitte privat aufbewahren.');}catch{dialog.querySelector('.ny-recovery input')?.select();status('Bitte den markierten Code kopieren.');}};}
+function postman(){return '<div class="ny-postman" aria-hidden="true"><img src="wursti-wave.png" alt=""><svg class="ny-cap" viewBox="0 0 100 50"><path d="M8 31Q5 0 50 4 91 2 94 31Z" fill="#294d64" stroke="#e9c98f" stroke-width="2"/><path d="M11 30H94Q77 50 29 38Z" fill="#162c42"/><rect x="41" y="13" width="19" height="12" rx="2" fill="#f1d29a"/><path d="m42 14 9 6 8-6" fill="none" stroke="#294d64"/></svg><span class="ny-strap"></span><span class="ny-bag"><i></i></span></div>';}
+function mailbox(){return '<div class="ny-mailbox" aria-hidden="true"><span class="ny-box-roof"></span><span class="ny-box-slot"></span><span class="ny-box-flap"></span><span class="ny-box-flag"></span><b>WRC</b><span class="ny-box-leg"></span></div>';}
+function postalScene(kind){return '<div class="ny-postal ny-'+kind+'" aria-hidden="true"><div class="ny-floor"></div>'+mailbox()+postman()+'<div class="ny-moving-letter"><span></span></div><div class="ny-folding-paper"><i></i><i></i><i></i></div></div>';}
+async function animate(kind,p,y){
+ const ticket=epoch;if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ open('Wurstis Briefpost · '+y,postalScene(kind)+'<p class="ny-animation-caption">'+({pickup:'Wursti nimmt deinen Brief mit.',deliver:'Post von deinem früheren Ich.',collect:'Ich passe weiter auf deinen Brief auf. Bis Dezember!',unfold:'Deine Worte kommen zurück.'}[kind])+'</p><button id="nySkip" type="button">Animation überspringen</button>');
+ await new Promise(resolve=>{finishAnimation=resolve;dialog.querySelector('#nySkip').onclick=resolve;animationTimer=setTimeout(resolve,kind==='pickup'?8500:6500);});
+ clearTimeout(animationTimer);finishAnimation=null;return valid(ticket,p);
+}
+async function oracle(p,y,draw=false){
+ if(localPreview){const k=prefix+'oracle:'+p+':'+y;let f=get(k);if(f===null&&draw){f=String(crypto.getRandomValues(new Uint32Array(1))[0]%figures.length);set(k,f);}return f===null?null:Number(f);}
+ const data=await rpc('wrc_oracle',{p_player:p,p_year:y,p_draw:draw});acceptClock(data);return data.figure;
+}
+async function showOracle(p,y){
+ const ticket=++epoch;open('WRC · Silvester-Orakel','<div class="ny-oracle"><small>MIT WURSTI & BERTHA</small><h2>Ein Blick ins neue Jahr.</h2><p>Eine Figur. Eine Botschaft. Ein Moment nur für dich.</p>'+scene()+'<button id="nyDraw" type="button" disabled>Orakel wird vorbereitet …</button></div>');
+ try{const f=await oracle(p,y);if(!valid(ticket,p))return;if(f!==null){open('WRC · Silvester-Orakel',figureView(f,y));return;}
+ const b=dialog.querySelector('#nyDraw');b.disabled=false;b.textContent='Jetzt gießen';b.onclick=async()=>{
+  if(busy)return;busy=true;b.disabled=true;
+  try{const result=await oracle(p,y,true);if(!valid(ticket,p))return;if(!Number.isInteger(result)||!figures[result])throw Error('Keine Figur bestätigt.');
+   const wrap=dialog.querySelector('.ny-oracle');wrap.insertAdjacentHTML('beforeend','<div class="ny-forming">'+figureView(result,y)+'</div>');wrap.classList.add('pour');b.textContent='Enthüllung überspringen';b.disabled=false;
+   await new Promise(resolve=>{finishAnimation=resolve;b.onclick=resolve;animationTimer=setTimeout(resolve,matchMedia('(prefers-reduced-motion: reduce)').matches?0:5200);});clearTimeout(animationTimer);finishAnimation=null;
+   if(valid(ticket,p))open('WRC · Silvester-Orakel',figureView(result,y));
+  }catch(e){if(valid(ticket,p)){status(e.message);b.disabled=false;b.textContent='Bitte erneut öffnen';b.onclick=()=>showOracle(p,y);}}finally{busy=false;}
+ };}catch(e){if(valid(ticket,p))status(e.message);}
+}
+function sealed(p,y,raw){
+ open('Brief für '+y,'<div class="ny-letter">'+postalScene('rest')+'<h2>Dein Brief ist unterwegs in die Zukunft.</h2><p>Wursti bringt ihn am 1. Juli und am 30. Dezember '+y+' zurück.</p>'+recovery(raw,y)+'<button id="nyDelete" class="ny-link" type="button">Meinen Brief löschen</button><button type="button" data-ny-close>Bis bald, Zukunfts-Ich</button></div>');bindCopy(raw,y);bindDelete(p,y,raw);
+}
+function bindDelete(p,y,raw){dialog.querySelector('#nyDelete').onclick=()=>{
+ const ticket=++epoch;open('Brief bewusst löschen','<div class="ny-letter"><h2>Brief für '+y+' löschen?</h2><p>Dieser Brief wird endgültig entfernt. Andere Jahresbriefe bleiben erhalten.</p><button id="nyConfirmDelete" type="button">Diesen Brief endgültig löschen</button><button type="button" data-ny-close>Abbrechen</button></div>');
+ dialog.querySelector('#nyConfirmDelete').onclick=async()=>{if(busy)return;busy=true;try{const info=await cryptoInfo(raw);if(localPreview)localStorage.removeItem(prefix+'envelope:'+info.id+':'+y);else await rpc('wrc_future_letter_delete',{p_id:info.id,p_year:y});if(!valid(ticket,p))return;localStorage.removeItem(meta(p,y));localStorage.removeItem(name(p,y)+':draft');unlocked=null;open('Brief gelöscht','<p>Dein Brief für '+y+' wurde gelöscht.</p><button data-ny-close>Schließen</button>');render(true);}catch(e){status(e.message);}finally{busy=false;}};
+ };}
+async function writeLetter(p,y,raw=null,draft=''){
+ if(!raw&&(get(meta(p,y))||get(name(p,y)+':draft')||get(name(p,y))))return restore(p,y,true);
+ raw=raw||hex(crypto.getRandomValues(new Uint8Array(32)));unlocked={p,y,raw};const ticket=++epoch;
+ open('Brief für '+y,'<div class="ny-letter"><h2>Ein Brief an dich selbst.</h2><p>Schreib dir selbst ein paar Gedanken für das kommende Jahr auf – Wünsche, Hoffnungen, Ziele oder einfach Dinge, die dir wichtig sind.</p>'+recovery(raw,y)+'<label class="ny-code-check"><input id="nyCodeSaved" type="checkbox"> Ich habe meinen privaten Code gesichert.</label><label for="nyText">Deine Worte für '+y+'</label><textarea id="nyText" maxlength="1800" rows="7" placeholder="Liebes Zukunfts-Ich …">'+esc(draft)+'</textarea><small id="nyCount">'+draft.length+' / 1.800 Zeichen · freiwillig · keine Punkte</small><button id="nySeal" type="button" disabled>Brief versiegeln</button><button id="nyRestore" class="ny-link" type="button">Vorhandenen Brief wiederherstellen</button></div>');
+ bindCopy(raw,y);const t=dialog.querySelector('#nyText'),b=dialog.querySelector('#nySeal'),check=dialog.querySelector('#nyCodeSaved');
+ writingDraft={p,y,raw};let revision=0,pendingPayload=null,pendingText='';
+ const saveDraft=async()=>{const v=t.value,version=++revision;const payload=await encrypt(raw,y,v);if(version===revision&&valid(ticket,p))set(name(p,y)+':draft',JSON.stringify(payload));};
+ t.oninput=()=>{b.disabled=!t.value.trim()||!check.checked;dialog.querySelector('#nyCount').textContent=t.value.length+' / 1.800 Zeichen · freiwillig · keine Punkte';saveDraft().catch(()=>status('Entwurf kann auf diesem Gerät nicht gesichert werden. Bitte lasse die Ansicht geöffnet.'));};check.onchange=()=>{b.disabled=!t.value.trim()||!check.checked;};
+ dialog.querySelector('#nyRestore').onclick=()=>restore(p,y,true);
+ b.onclick=async()=>{if(busy||!check.checked||!t.value.trim())return;busy=true;b.disabled=true;t.readOnly=true;
+  try{if(!pendingPayload||pendingText!==t.value){pendingText=t.value;pendingPayload=await encrypt(raw,y,t.value);}const payload=pendingPayload;set(name(p,y)+':draft',JSON.stringify(payload));const r=await letter(y,raw,payload);if(r?.exists&&r.matches===false)throw Error('Ein früherer Brief wurde bereits gespeichert und nicht überschrieben. Öffne ihn mit deinem Code.');if(!r?.exists)throw Error('Speicherung nicht bestätigt.');if(!valid(ticket,p))return;
+   set(meta(p,y),'1');localStorage.removeItem(name(p,y)+':draft');writingDraft=null;t.value='';await animate('pickup',p,y);if(valid(ticket,p))sealed(p,y,raw);render(true);
+  }catch(e){if(valid(ticket,p)){status(e.message+' Dein Entwurf bleibt erhalten.');b.disabled=false;t.readOnly=false;}}finally{busy=false;}
+ };
+}
+function restore(p,y,writing=false){
+ const ticket=++epoch;open('Brief für '+y+' entsperren','<div class="ny-letter"><h2>Dein privater Schlüssel</h2><p>Ein Spielerwechsel öffnet keine Briefe. Gib deinen privat gesicherten Code für '+y+' ein.</p><label for="nyCode">Wiederherstellungscode</label><input id="nyCode" autocomplete="off" spellcheck="false" placeholder="WRC-'+y+'-…"><button type="button" id="nyRecover">Brief entsperren</button></div>');
+ dialog.querySelector('#nyRecover').onclick=async()=>{if(busy)return;const m=dialog.querySelector('#nyCode').value.trim().match(/^WRC-(\d{4})-([0-9a-f]{64})$/i);if(!m||Number(m[1])!==y){status('Bitte den vollständigen Code für '+y+' eingeben.');return;}busy=true;
+ try{const raw=m[2].toLowerCase(),r=await letter(y,raw);if(!valid(ticket,p))return;unlocked={p,y,raw};
+  if(!r.exists)localStorage.removeItem(meta(p,y));if(r.exists){set(meta(p,y),'1');if(r.readable)await readLetter(p,y,raw);else sealed(p,y,raw);}
+  else if(writing){const saved=JSON.parse(get(name(p,y)+':draft')||'null');if(!saved)throw Error('Kein gespeicherter Brief oder Entwurf zu diesem Code gefunden.');const text=await decrypt(raw,y,{ciphertext:saved.p_ciphertext,iv:saved.p_iv});if(valid(ticket,p))writeLetter(p,y,raw,text);}
+  else throw Error('Zu diesem Code wurde kein Brief gefunden.');render(true);
+ }catch(e){if(valid(ticket,p))status(e.message);}finally{busy=false;}};
+}
+async function readLetter(p,y,raw=unlocked?.p===p&&unlocked?.y===y?unlocked.raw:null){
+ if(!raw)return restore(p,y);const ticket=++epoch;
+ open('Post von deinem früheren Ich','<p>Wursti prüft deinen Umschlag …</p>');
+ try{let r=await letter(y,raw);if(!valid(ticket,p))return;if(!r.exists||!r.readable||!r.ciphertext)throw Error('Dein Brief ist versiegelt. Lesetage: 1. Juli sowie 30. und 31. Dezember.');
+ const phase=context().phase,key=name(p,y)+':animation:'+phase;
+ if(!get(key)){set(key,'1');await animate('deliver',p,y);if(!valid(ticket,p))return;}
+ open('Post von deinem früheren Ich','<div class="ny-letter"><h2>'+ (phase==='end'?'Das waren deine Wünsche für dieses Jahr.':'Post von deinem früheren Ich.')+'</h2><button class="ny-mailbox-button" id="nyRead" aria-label="Briefkasten öffnen und Brief für '+y+' lesen">'+mailbox()+'<span>Brief für '+y+' öffnen</span></button></div>');
+ dialog.querySelector('#nyRead').onclick=async()=>{if(busy)return;busy=true;try{
+  // Recheck the server immediately before decrypting, also after the animation.
+  await animate('unfold',p,y);if(!valid(ticket,p))return;r=await letter(y,raw);if(!r.readable||!r.ciphertext)throw Error('Der Lesetag ist vorbei. Wursti bewahrt deinen Brief weiter auf.');
+  const text=await decrypt(raw,y,r);if(!valid(ticket,p)||document.hidden)return;
+  open('Dein Brief für '+y,'<div class="ny-letter"><small>DEINE WORTE FÜR '+y+'</small><div class="ny-paper">'+esc(text)+'</div><p>Dieser Moment gehört dir.</p><button id="nyDelete" class="ny-link" type="button">Meinen Brief löschen</button><button type="button" data-ny-close>Brief schließen</button></div>');bindDelete(p,y,raw);
+ }catch(e){if(valid(ticket,p)){open('Dein Brief ist versiegelt','<p>'+esc(e.message)+'</p><button data-ny-close>Schließen</button>');}}finally{busy=false;}};
+ }catch(e){if(valid(ticket,p))status(e.message);}
+}
+function render(force=false){
+ const parent=document.getElementById('dashboard');if(!parent)return;let host=document.getElementById('wrcNewYearMoment');const p=person(),c=context(),has=!!get(meta(p,c.y));
+ if(activePerson&&activePerson!==p)lock();activePerson=p;
+ const relevant=C.members.includes(p)&&clock&&(c.writing||c.phase&&has);
+ const sig=[p,c.day,has,!!get(meta(p,c.target)),relevant].join('|');if(!force&&sig===stamp)return;stamp=sig;
+ if(!relevant){host?.remove();return;}
+ if(!host){host=document.createElement('section');host.id='wrcNewYearMoment';host.className='ny-card';const holiday=document.getElementById('wrcHolidayEvent');if(holiday)holiday.after(host);else parent.prepend(host);}
+ host.innerHTML=(c.writing?'<div class="ny-topline">WRC · JAHRESWECHSEL</div><h2>Auf uns vier. Auf '+c.target+'.</h2><button class="ny-entry" data-ny="oracle"><span>✧</span><span><strong>Das WRC-Orakel</strong><small>Dein Zeichen für '+c.target+'</small></span><b>›</b></button><button class="ny-entry" data-ny="write"><span>✉</span><span><strong>'+(get(meta(p,c.target))?'Dein versiegelter Brief':'Brief ans zukünftige Ich')+'</strong><small>Für '+c.target+'</small></span><b>›</b></button>':'')+(c.phase&&has?'<button class="ny-entry" data-ny="'+(c.phase==='collect'?'collect':'read')+'"><span class="ny-mailbox-mini">'+mailbox()+'</span><span><strong>'+(c.phase==='collect'?'Wursti holt deinen Brief ab':'Post von deinem früheren Ich')+'</strong><small>Dein Brief für '+c.y+'</small></span><b>›</b></button>':'');
+ const eventKey=name(p,c.y)+':animation:'+c.phase;
+ if(c.phase&&has&&!get(eventKey)&&!document.hidden){
+  set(eventKey,'1');const delivery=document.createElement('div');delivery.className='ny-dashboard-delivery';
+  delivery.innerHTML=postalScene(c.phase==='collect'?'collect':'deliver')+'<p>'+(c.phase==='collect'?'Ich passe weiter auf deinen Brief auf. Bis Dezember!':'Post von deinem früheren Ich.')+'</p><button class="ny-link" type="button">Animation überspringen</button>';
+  host.prepend(delivery);const stop=()=>delivery.remove();delivery.querySelector('button').onclick=stop;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)stop();else setTimeout(stop,6500);
+ }
+ host.querySelectorAll('[data-ny]').forEach(b=>b.onclick=async()=>{if(person()!==p)return;await sync();if(person()!==p||context().day!==c.day)return;
+  if(b.dataset.ny==='oracle')showOracle(p,c.target);else if(b.dataset.ny==='write')writeLetter(p,c.target);else if(b.dataset.ny==='read')readLetter(p,c.y);else{
+   const ticket=++epoch,k=name(p,c.y)+':animation:collect';if(!get(k)){set(k,'1');await animate('collect',p,c.y);}if(valid(ticket,p))open('Bis Dezember!','<p>Ich passe weiter auf deinen Brief auf. Bis Dezember!</p><button data-ny-close>Schließen</button>');}
+ });
+}
+// Recovery stays reachable on a new device without showing an empty mailbox.
+function recoveryAccess(){const panel=document.getElementById('datenschutz')||document.getElementById('settings')||document.getElementById('spieler');if(!panel||document.getElementById('nyRecoveryAccess'))return;const b=document.createElement('button');b.id='nyRecoveryAccess';b.className='ny-recovery-access';b.textContent='Privaten Zukunftsbrief wiederherstellen';b.onclick=async()=>{await sync();const p=person();if(!C.members.includes(p)||!clock)return;open('Privaten Zukunftsbrief wiederherstellen','<label for="nyYear">Jahr deines Briefes</label><input id="nyYear" type="number" min="2027" max="'+(context().y+1)+'" value="'+Math.max(2027,context().y)+'"><button id="nyYearGo">Code eingeben</button>');dialog.querySelector('#nyYearGo').onclick=()=>{const y=Number(dialog.querySelector('#nyYear').value);if(Number.isInteger(y)&&y>=2027&&y<=context().y+1)restore(p,y,context().writing&&y===context().target);};};panel.append(b);}
 window.WRCNewYear=Object.freeze({render,context});
-document.addEventListener("DOMContentLoaded",()=>render(true));window.addEventListener("wrc:identity",()=>{close();render(true);});document.addEventListener("visibilitychange",()=>{if(!document.hidden)render();});setInterval(()=>{if(!document.hidden)render();},60000);
+document.addEventListener('DOMContentLoaded',()=>{recoveryAccess();sync();});
+window.addEventListener('wrc:identity',()=>{lock();render(true);});
+window.addEventListener('storage',e=>{if(e.key==='wrcDevicePlayerV1'){lock();render(true);}});
+window.addEventListener('pagehide',lock);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)lock();else sync();});
+window.addEventListener('pageshow',()=>sync());window.addEventListener('online',sync);
+setInterval(()=>{if(!document.hidden){if(activePerson!==person())lock();if(!clock||performance.now()-clockAt>(dialog?.open||context().writing||context().phase?60000:900000))sync();}},1000);
 })();

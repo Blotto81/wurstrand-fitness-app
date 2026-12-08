@@ -4,7 +4,7 @@ import {createArenaStore} from './arena-store.mjs';
 const host=document.getElementById('arenaPanel');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Stable player identity colours throughout the Arena, independent of role or device.
-const PLAYER_COLORS=Object.freeze({Thorsten:'#c39bfa',Basti:'#42d9c8',Fabi:'#ff8a84',Marian:'#72a8ff'});
+const PLAYER_COLORS=Object.freeze({Thorsten:'#c39bfa',Basti:'#42d9c8',Fabi:'#ff8a84',Marian:'#9ed36a'});
 const arenaColor=person=>Object.hasOwn(PLAYER_COLORS,person)?PLAYER_COLORS[person]:'#b8c5d5';
 const arenaTone=person=>' style="--arena-player:'+arenaColor(person)+'"';
 const labels={duel:'⚔️ Duell',join:'🔥 Mach mit',personal:'🎯 Mein Ziel',team:'🤝 Gemeinsam'};
@@ -252,7 +252,7 @@ async function action(e){const b=e.target.closest('[data-arena]');if(!b)return;c
 for(const root of [host,dialog,document.getElementById('arenaDashboard'),document.getElementById('arenaPersonal')])root.addEventListener('click',action);
 host.addEventListener('change',e=>{if(e.target.dataset.filter){filters[e.target.dataset.filter]=e.target.type==='checkbox'?e.target.checked:e.target.value;limit=20;render();}if(e.target.id==='arenaStatPeriod'){filters.period=e.target.value;render();}});
 let timer;function schedule(){clearTimeout(timer);timer=setTimeout(()=>store.refresh(),300);}
-window.addEventListener('online',schedule);window.addEventListener('focus',schedule);window.addEventListener('wrc:entries-loaded',schedule);window.addEventListener('wrc:identity',()=>{message=null;detailId=null;if(dialog.open)dialog.close();render();schedule();});window.addEventListener('storage',e=>{if(e.key==='wrcDevicePlayerV1'){message=null;render();schedule();}});document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule();});setInterval(()=>{if(!document.hidden&&navigator.onLine)store.refresh();},30000);
+window.addEventListener('online',schedule);window.addEventListener('focus',schedule);window.addEventListener('wrc:entries-loaded',schedule);window.addEventListener('wrc:identity',()=>{message=null;detailId=null;if(dialog.open)dialog.close();render();schedule();});window.addEventListener('storage',e=>{if(e.key==='wrcDevicePlayerV1'){message=null;detailId=null;detailPerspective=null;if(dialog.open)dialog.close();render();schedule();}});document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule();});setInterval(()=>{if(!document.hidden&&navigator.onLine)store.refresh();},30000);
 window.WRCArena={refresh:schedule,renderPersonal:()=>renderPersonal(),items:()=>store.items(),snapshot:()=>store.snapshot};
 if(window.WRCInsights)WRCInsights.register('arena',({options,result,inYear})=>(options.arena||[]).filter(f=>inYear(f.date)&&result.players.some(p=>p.name===f.player)));
 window.WRCArena.facts=()=>insightFacts(store.snapshot,date());

@@ -1,4 +1,4 @@
-const CACHE_NAME = "wrc-app-v82";
+const CACHE_NAME = "wrc-app-v83";
 const APP_SHELL = [
   "./modules/arena/arena-engine.mjs",
   "./modules/arena/arena-commands.mjs",
@@ -172,11 +172,12 @@ self.addEventListener("fetch", event => {
     event.respondWith(
       fetch(request)
         .then(response => {
+          if (!response.ok) throw new Error("Navigation unavailable");
           const copy = response.clone();
           caches.open(CACHE_NAME).then(cache => cache.put("./index.html", copy));
           return response;
         })
-        .catch(() => caches.match("./index.html"))
+        .catch(() => caches.open(CACHE_NAME).then(cache => cache.match("./index.html")))
     );
     return;
   }
@@ -188,19 +189,21 @@ self.addEventListener("fetch", event => {
     event.respondWith(
       fetch(request)
         .then(response => {
+          if (!response.ok) throw new Error("Asset unavailable");
           if (response.ok) {
             const copy = response.clone();
             caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
           }
           return response;
         })
-        .catch(() => caches.match(request))
+        .catch(() => caches.open(CACHE_NAME).then(cache => cache.match(request)))
     );
     return;
   }
 
   event.respondWith(
-    caches.match(request).then(cachedResponse => {
+    caches.open(CACHE_NAME).then(cache => cache.match(request)).then(cachedResponse => {
+      if (cachedResponse) return cachedResponse;
       const networkResponse = fetch(request)
         .then(response => {
           if (response.ok) {

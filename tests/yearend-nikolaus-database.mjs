@@ -1,0 +1,8 @@
+const {PGlite}=await import(process.env.PGLITE_PATH||'@electric-sql/pglite');import fs from'node:fs';import assert from'node:assert/strict';
+const db=new PGlite(),root=new URL('../',import.meta.url);
+await db.exec(`create table public.wrc_holiday_events(event_type text,event_year int,player text,event_date date,points int,choice int,result int,nikolaus_version int,primary key(event_type,event_year,player));create table public.test_clock(d date);insert into test_clock values('2026-12-06');create function public.test_date()returns date language sql as $$select d from public.test_clock$$;`);
+await db.exec(fs.readFileSync(new URL('supabase/migrations/20261206_nikolaus_hidden_shoes.sql',root),'utf8').replaceAll("(current_timestamp at time zone 'Europe/Berlin')::date",'public.test_date()'));
+async function claim(p,n){return(await db.query("select * from public.claim_wrc_holiday_pre_spring('nikolaus',$1,$2)",[p,n])).rows[0];}
+const old=await claim('Thorsten',0);assert.equal(old.points,-1);assert.deepEqual(await claim('Thorsten',1),old);
+for(let y=2027;y<=2050;y++){await db.query('update public.test_clock set d=$1',[y+'-12-06']);for(const p of ['Thorsten','Basti','Fabi','Marian']){const r=await claim(p,0);assert.ok([-1,1].includes(r.points));assert.equal(r.points,r.choice===0?-1:1);assert.deepEqual(await claim(p,1),r);}}
+assert.equal((await db.query('select points from wrc_holiday_events where event_year=2026')).rows[0].points,-1);await db.exec("update public.test_clock set d='2027-12-07'");await assert.rejects(claim('Basti',0));await db.close();console.log('PASS isolated Nikolaus SQL: 2026 unchanged, 24 yearly cycles, hidden outcome mapping, exactly one receipt, duplicates and date gate');
