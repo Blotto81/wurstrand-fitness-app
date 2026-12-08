@@ -56,7 +56,8 @@
     const host = make("wrcHolidayEvent", dashboard, "section");
     const birthday = document.getElementById("memberBirthdayHero");
     if (birthday && birthday.nextElementSibling !== host) birthday.after(host);
-    host.hidden = !event || !C.members.includes(p);
+    host.hidden = !event || !C.members.includes(p) || event.type === "newyear";
+    window.WRCNewYear?.render();
     if (typeof WRCSpringUI !== "undefined") WRCSpringUI.sync(event, p);
     renderEggs(event, p);
     renderLedger();
@@ -154,6 +155,8 @@
     host.append(layer); setTimeout(() => layer.remove(), 1600);
   }
   async function loadArchive(event) {
+    // The new Silvester ritual replaces the redundant annual statistics card.
+    return;
     if (event?.type !== "newyear") return;
     if (archiveTask) return archiveTask;
     const requestedYear = event.year;
