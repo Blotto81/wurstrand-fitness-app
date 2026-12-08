@@ -5570,13 +5570,16 @@ background:#0f172a
     });
     window.addEventListener("focus", () => { if (ensureDashboardMonth()) renderAll(); });
 
-    document.addEventListener("visibilitychange", () => {
+    function refreshCalendarMonth() {
       if(document.hidden) return;
       if(openedMonthKey === currentMonthKey()) { if(ensureDashboardMonth()) renderAll(); return; }
       openedMonthKey = currentMonthKey(); monthArchiveChosen = false; dashboardArchiveMonth = null;
       initMonths(); initPlayerFilters(); initChartMonthFilter();
       syncMonthGoals().catch(console.warn).finally(renderAll);
-    });
+    }
+    document.addEventListener("visibilitychange", refreshCalendarMonth);
+    window.addEventListener("focus", refreshCalendarMonth);
+    setInterval(refreshCalendarMonth, 60000);
 
     function toggleDrawerGroup(submenuId, arrowId) {
       const submenu = document.getElementById(submenuId);
