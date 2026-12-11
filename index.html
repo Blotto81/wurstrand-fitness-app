@@ -1799,62 +1799,67 @@ background:#0f172a
       return entries.map(e => e.date).sort().reverse()[0];
     }
 
-    function getWeeklyTrend(entries, anchorDate, metric = "points", person = null) {
-      if (!anchorDate) {
-        return { current: 0, previous: 0, percent: null, direction: "neutral" };
-      }
-
-      const anchor = new Date(anchorDate + "T12:00:00");
-      const daysSinceMonday = (anchor.getDay() + 6) % 7;
-      const currentStart = new Date(anchor);
-      currentStart.setDate(anchor.getDate() - daysSinceMonday);
-
-      const previousStart = new Date(currentStart);
-      previousStart.setDate(currentStart.getDate() - 7);
-
-      const previousEnd = new Date(anchor);
-      previousEnd.setDate(anchor.getDate() - 7);
-
-      const dateKey = date => [
-        date.getFullYear(),
-        String(date.getMonth() + 1).padStart(2, "0"),
-        String(date.getDate()).padStart(2, "0")
-      ].join("-");
-
-      const value = entry => {
-        if (metric === "points") return calcPoints(entry).total;
-        if (metric === "exercises") return entry.exercise ? 1 : 0;
-        return Number(entry[metric]) || 0;
+    function weekComparisonPeriods(anchorDate) {
+      if (!anchorDate) return null;
+      const anchor = new Date(anchorDate + "T12:00:00Z");
+      if (!Number.isFinite(anchor.getTime())) return null;
+      const offset = (anchor.getUTCDay() + 6) % 7;
+      const shift = days => {
+        const d = new Date(anchor);
+        d.setUTCDate(d.getUTCDate() + days);
+        return d.toISOString().slice(0, 10);
       };
+      return { from: shift(-offset), through: shift(0), previousFrom: shift(-offset - 7), previousThrough: shift(-7) };
+    }
 
-      const sumRange = (start, end) => entries
-        .filter(entry => entry.date >= dateKey(start) && entry.date <= dateKey(end))
-        .reduce((sum, entry) => sum + value(entry), metric === "points" ? WRCBonusPoints.points({ person, from: dateKey(start), through: dateKey(end) }) : 0);
+    function weekComparisonLabel(periods) {
+      if (!periods) return "Noch keine erfasste Woche";
+      const short = date => Number(date.slice(8, 10)) + "." + Number(date.slice(5, 7)) + ".";
+      const range = (from, through) => (from === through ? short(through) : short(from) + "–" + short(through)) + (from.slice(0, 4) !== through.slice(0, 4) ? " " + from.slice(0, 4) + "/" + through.slice(0, 4) : " " + through.slice(0, 4));
+      return range(periods.from, periods.through) + " · Vorwoche " + range(periods.previousFrom, periods.previousThrough);
+    }
 
-      const current = sumRange(currentStart, anchor);
-      const previous = sumRange(previousStart, previousEnd);
-      const percent = previous > 0 ? ((current - previous) / previous) * 100 : null;
-      const direction = percent === null
-        ? current > 0 ? "up" : "neutral"
-        : percent >= 5 ? "up" : percent <= -5 ? "down" : "neutral";
+    function weeklyComparisonAnchor(entries) {
+      const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+      return getLastEntryDate(entries.filter(e => e.date && e.date <= today));
+    }
 
-      return { current, previous, percent, direction };
+    function getWeeklyTrend(entries, anchorDate, metric = "points", person = null) {
+      const periods = weekComparisonPeriods(anchorDate);
+      if (!periods) return { current: 0, previous: 0, percent: null, direction: "neutral", comparable: false, periods };
+      const value = entry => metric === "points" ? calcPoints(entry).total : metric === "exercises" ? (entry.exercise ? 1 : 0) : Number(entry[metric]) || 0;
+      const range = (from, through) => {
+        const rows = entries.filter(entry => (!person || entry.person === person) && entry.date >= from && entry.date <= through);
+        return { count: rows.length, total: rows.reduce((sum, entry) => sum + value(entry), metric === "points" ? WRCBonusPoints.points({ person, from, through }) : 0) };
+      };
+      const now = range(periods.from, periods.through);
+      const before = range(periods.previousFrom, periods.previousThrough);
+      const current = now.total, previous = before.total;
+      const comparable = periods.previousFrom >= "2026-05-01" && now.count > 0 && before.count > 0;
+      const percent = comparable && previous > 0 ? (current - previous) / previous * 100 : comparable && previous === 0 && current === 0 ? 0 : null;
+      const delta = Number((current - previous).toFixed(metric === "points" || metric === "bike" ? 1 : 0));
+      const direction = !comparable ? "neutral" : delta > 0 ? "up" : delta < 0 ? "down" : "neutral";
+      return { current, previous, percent, direction, comparable, periods };
     }
 
     function trendMarkup(trend, options = {}) {
       const decimals = options.decimals || 0;
       const suffix = options.suffix || "";
       const icon = trend.direction === "up" ? "↑" : trend.direction === "down" ? "↓" : "→";
-      const className = `trend-${trend.direction}`;
-
-      let comparison = "Noch keine Vorwoche";
+      const className = "trend-" + trend.direction;
+      let comparison = "Kein Vergleich";
       if (trend.percent !== null) {
-        comparison = `${trend.percent >= 0 ? "+" : ""}${fmt(trend.percent, 1)}%`;
-      } else if (trend.current > 0) {
+        const rounded = Number(trend.percent.toFixed(1));
+        comparison = (rounded > 0 ? "+" : "") + fmt(rounded === 0 ? 0 : rounded, 1) + "%";
+      } else if (trend.comparable && trend.previous === 0 && trend.current > 0) {
         comparison = "Neu";
+      } else if (trend.comparable) {
+        const delta = trend.current - trend.previous;
+        comparison = (delta > 0 ? "+" : "") + fmt(delta, decimals) + suffix;
       }
-
-      return `<span class="trend-indicator ${className}">${icon} ${comparison} <small>zur Vorwoche · ${fmt(trend.current, decimals)}${suffix}</small></span>`;
+      const values = options.details && trend.comparable ? `${fmt(trend.current, decimals)}${suffix} · Vorwoche: ${fmt(trend.previous, decimals)}${suffix}` : fmt(trend.current, decimals) + suffix;
+      const periodTitle = weekComparisonLabel(trend.periods);
+      return `<span class="trend-indicator ${className}" title="${periodTitle}">${icon} ${comparison} <small>${options.details ? values : "zur Vorwoche · " + values}</small></span>`;
     }
 
     function toast(msg) {
@@ -4085,7 +4090,11 @@ background:#0f172a
       if (!box || !select) return;
 
       const player = people.includes(select.value) ? select.value : people[0];
-      const key = monthKeyForAnalysis();
+      renderPersonalComparisonInto(box, player, monthKeyForAnalysis(), true);
+    }
+
+    function renderPersonalComparisonInto(box, player, key, showProfileLink = false) {
+      if (!box || !people.includes(player)) return;
       const periods = personalComparisonPeriods(key);
       if (!periods) {
         box.innerHTML = '<p class="sub">Für diesen Monat gibt es noch keinen Vergleich.</p>';
@@ -4142,8 +4151,8 @@ background:#0f172a
             `;
           }).join("")}
         </div>
-        <button class="personal-comparison-link" type="button"
-          onclick="openPlayerDetails('${player}', '${key}')">${player} in der Spielerübersicht öffnen →</button>
+        ${showProfileLink ? `<button class="personal-comparison-link" type="button"
+          onclick="openPlayerDetails('${player}', '${key}')">${player} in der Spielerübersicht öffnen →</button>` : ""}
       `;
     }
 
@@ -4160,7 +4169,7 @@ background:#0f172a
       const goal = monthGoals[key] || 1700;
       const dailyTarget = goal / lastDay;
 
-      const anchorDate = getLastEntryDate(entries);
+      const anchorDate = weeklyComparisonAnchor(entries);
       const pointsTrend = getWeeklyTrend(allEntries, anchorDate, "points");
       const stepsTrend = getWeeklyTrend(allEntries, anchorDate, "steps");
       const bikeTrend = getWeeklyTrend(allEntries, anchorDate, "bike");
@@ -4199,10 +4208,8 @@ background:#0f172a
       }
 
       let bestMonth = { key: null, total: 0 };
-      Object.keys(monthGoals).forEach(mKey => {
-        const total = WRCBonusPoints.points({ key: mKey }) + allEntries
-          .filter(e => (e.date || "").startsWith(mKey))
-          .reduce((s, e) => s + calcPoints(e).total, 0);
+      Object.keys(monthGoals).filter(mKey => mKey <= currentMonthKey()).forEach(mKey => {
+        const total = monthTotalPoints(mKey);
         if (total > bestMonth.total) {
           bestMonth = { key: mKey, total };
         }
@@ -4210,23 +4217,24 @@ background:#0f172a
 
       box.innerHTML = `
     <div class="analysis-card">
-      <div class="label">Wochenentwicklung</div>
+      <div class="label">Wochenentwicklung · Team</div>
+      <div class="note" style="margin-top:7px;line-height:1.5">${weekComparisonLabel(pointsTrend.periods)}<br>Gleiche Wochentage · erfasste Werte</div>
       <div class="analysis-trend-list">
-        <div><b>⭐ Punkte</b>${trendMarkup(pointsTrend, { decimals: 1 })}</div>
-        <div><b>👣 Schritte</b>${trendMarkup(stepsTrend)}</div>
-        <div><b>🚴 Fahrrad</b>${trendMarkup(bikeTrend, { decimals: 1, suffix: " km" })}</div>
-        <div><b>🏋️ Übungen</b>${trendMarkup(exerciseTrend)}</div>
+        <div><b>⭐ Punkte</b>${trendMarkup(pointsTrend, { decimals: 1, details: true })}</div>
+        <div><b>👣 Schritte</b>${trendMarkup(stepsTrend, { details: true })}</div>
+        <div><b>🚴 Fahrrad</b>${trendMarkup(bikeTrend, { decimals: 1, suffix: " km", details: true })}</div>
+        <div><b>🏋️ Übungen</b>${trendMarkup(exerciseTrend, { details: true })}</div>
       </div>
     </div>
     <div class="analysis-card">
       <div class="label">Stärkster Wochentag</div>
       <div class="big">⭐ ${bestWeekday}</div>
-      <div class="note">Ø ${fmt(bestWeekdayAvg, 1)} Punkte an aktiven ${bestWeekday}-Tagen.</div>
+      <div class="note">Ø ${fmt(bestWeekdayAvg, 1)} Aktivitätspunkte an aktiven ${bestWeekday}-Tagen.</div>
     </div>
     <div class="analysis-card">
       <div class="label">Längste Zielkurs-Serie</div>
       <div class="big">🔥 ${longest} Tage</div>
-      <div class="note">Tage in Folge mit mindestens ca. ${fmt(dailyTarget, 1)} Punkten.</div>
+      <div class="note">Tage in Folge mit mindestens ca. ${fmt(dailyTarget, 1)} Aktivitätspunkten.</div>
     </div>
     <button type="button" class="analysis-card analysis-card-link"
       onclick="${bestMonth.key ? `openEntriesForMonth('${bestMonth.key}')` : ""}"
@@ -4574,7 +4582,9 @@ background:#0f172a
         '<section data-player-record-mode="bestmonths" hidden><p class="wrc-record-caption">Beste abgeschlossene Monate je Disziplin</p>' + cards(completedMonths,true,false) + '</section>';
     }
 
+    let playerOverviewRenderVersion = 0;
     async function renderPlayerOverview() {
+      const renderVersion = ++playerOverviewRenderVersion;
       window.WRCArena?.renderPersonal();
 
       const player = document.getElementById("playerSelect").value;
@@ -4609,7 +4619,7 @@ background:#0f172a
       monthTeam.points += WRCBonusPoints.points({ key: month });
       const playerWeekTrend = getWeeklyTrend(
         allPlayerEntries,
-        getLastEntryDate(monthTeamEntries),
+        weeklyComparisonAnchor(monthTeamEntries),
         "points", player
       );
 
@@ -4893,6 +4903,8 @@ background:#0f172a
         `).join("")
         : "";
 
+      // Ignore stale asynchronous game queries after a player/month switch.
+      if (renderVersion !== playerOverviewRenderVersion || document.getElementById("playerSelect")?.value !== player || document.getElementById("playerMonthSelect")?.value !== month) return;
       box.innerHTML = `
       <div class="card" style="margin:16px 0;padding:16px;border:1px solid #b99858;border-radius:16px">
         <div style="padding-top:4px">
@@ -5172,7 +5184,16 @@ background:#0f172a
       if(series.children.length===1)series.style.gridTemplateColumns="1fr";
       if(nextMarkCard&&candidates.length){const progress=document.createElement("div");progress.style.cssText="height:7px;background:#334155;border-radius:8px;margin-top:8px";const fill=document.createElement("div");fill.style.cssText="height:100%;background:#d4b66b;border-radius:8px;width:"+Math.min(100,candidates[0].progress*100)+"%";progress.append(fill);nextMarkCard.append(progress)}
       overview.before(sectionLabel("MEINE LEISTUNG"));overview.after(share);
-      share.after(sectionLabel("MEINE MOTIVATION"),...(nextMarkCard?[nextMarkCard]:[]),challenge,...(series.children.length?[series]:[]),sectionLabel("MEINE STATISTIKEN"),dartAverageCard);
+      const monthComparison = document.createElement("section");
+      monthComparison.className = "wrc-player-motivation-item";
+      monthComparison.setAttribute("aria-label", "Persönlicher Monatsvergleich");
+      const comparisonHeading = document.createElement("strong");
+      comparisonHeading.textContent = "📈 Mein Monatsvergleich";
+      const comparisonBody = document.createElement("div");
+      comparisonBody.className = "wrc-profile-month-comparison";
+      monthComparison.append(comparisonHeading, comparisonBody);
+      renderPersonalComparisonInto(comparisonBody, player, month);
+      share.after(sectionLabel("MEINE MOTIVATION"),...(nextMarkCard?[nextMarkCard]:[]),monthComparison,challenge,...(series.children.length?[series]:[]),sectionLabel("MEINE STATISTIKEN"),dartAverageCard);
       motivation.remove();
       record.style.margin="0";record.style.padding="8px";record.style.border="0";
       const style=document.createElement("style");style.textContent='#playerStats .player-record-main-tabs button,#playerStats .player-record-tab{background:#334155!important;color:#e2e8f0!important;border:2px solid transparent!important;min-width:0;font-size:12px;padding:8px 5px!important}#playerStats .player-record-main-tabs button[aria-pressed="true"],#playerStats .player-record-tab[aria-pressed="true"]{background:#665324!important;color:white!important;border-color:#e8c66c!important}#playerStats button[aria-pressed="true"].player-record-tab::before,#playerStats .player-record-main-tabs button[aria-pressed="true"]::before{content:"✓ "}';box.append(style);
