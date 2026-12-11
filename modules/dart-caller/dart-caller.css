@@ -215,3 +215,33 @@
 .dart-caller-numbers button.dart-caller-hit { z-index:auto!important; box-shadow:inset 0 0 0 2px rgba(125,211,252,.6)!important; }
 .dart-caller-multipliers button,.dart-caller-actions button { touch-action:manipulation; }
 @media (max-width:640px) { .dart-caller-numbers button { min-height:52px; } }
+
+/* TV-style comparison at the end of a completed x01 game. */
+.wrc-match-stats { width:100%; min-width:0; max-width:860px; box-sizing:border-box; margin:18px 0 4px; padding:14px; border:1px solid rgba(148,163,184,.35); border-radius:16px; background:linear-gradient(145deg,#17263a,#0e1929); color:#f1f5f9; }
+.wrc-match-title { display:grid; gap:4px; padding:0 0 12px; text-align:center; }
+.wrc-match-title small { font-size:.7rem; font-weight:800; letter-spacing:.12em; color:#d4b66b; }
+.wrc-match-title h3 { margin:0; font-size:clamp(1.35rem,4vw,2.1rem); letter-spacing:.065em; color:#f8fafc; }
+.wrc-match-title span { font-size:.75rem; color:#94a3b8; }
+.wrc-match-scroll { width:100%; min-width:0; overflow-x:auto; }
+.wrc-match-table { width:100%; table-layout:fixed; border-collapse:collapse; font-variant-numeric:tabular-nums; background:transparent; color:inherit; font-size:clamp(.75rem,2.1vw,1.05rem); }
+.wrc-match-table th:first-child { width:31%; text-align:left; }
+.wrc-match-table th, .wrc-match-table td { padding:9px 4px; border-bottom:1px solid rgba(148,163,184,.22); text-align:center; vertical-align:middle; overflow-wrap:anywhere; }
+.wrc-match-table thead th { background:rgba(148,163,184,.09); border-top:3px solid var(--wrc-match-player,transparent); }
+.wrc-match-table thead th span,.wrc-match-table thead th b,.wrc-match-table thead th small { display:block; }
+.wrc-match-table thead th b { color:var(--wrc-match-player,#e2e8f0); margin:4px 0; }
+.wrc-match-table thead th small,.wrc-match-table td small { display:block; font-size:.65rem; font-weight:500; color:#aab8ca; }
+.wrc-match-table tbody th { color:#cbd5e1; font-weight:600; }
+.wrc-match-table tbody td { font-weight:750; }
+.wrc-match-table tbody tr:nth-child(even) { background:rgba(148,163,184,.045); }
+.wrc-match-table td.wrc-match-best { color:#86efac; background:rgba(74,222,128,.09); }
+.wrc-match-notes { display:grid; gap:4px; margin-top:10px; text-align:left; font-size:.68rem; line-height:1.45; color:#b5c3d5; }
+@media (max-width:640px) {
+  .dart-caller-winner:has(.wrc-match-stats) { padding:12px 6px; }
+  .wrc-match-stats { padding:8px 4px; }
+  .wrc-match-table { font-size:clamp(.68rem,2.8vw,.9rem); }
+  .wrc-match-table th,.wrc-match-table td { padding:8px 2px; }
+  .wrc-match-table th:first-child { width:30%; }
+  .wrc-match-table thead th b { font-size:clamp(.63rem,2.6vw,.83rem); }
+  .wrc-match-table thead th small,.wrc-match-table td small { font-size:.6rem; }
+  .wrc-match-table[style="--wrc-match-cols:5"], .wrc-match-table[style="--wrc-match-cols:6"] { min-width:420px; }
+}
