@@ -97,6 +97,8 @@ function undo(game,position){if(latest?.game===game&&latest.position===position)
 function badge(name){return s.active&&(s.guests||members.includes(name))?' <small style="font-size:.72em;white-space:nowrap;opacity:.85">🦵 '+sum(name,"to")+'</small>':""}
 function controls(mount,render,canEnd){
  const bar=mount.querySelector(".dart-caller-gamebar")||mount.querySelector(".dart-caller-shell");if(!bar)return;
+ const unfinished=Boolean(localStorage.getItem("wrc-dart-caller-game-v1")||localStorage.getItem("wrc-dart-cricket-game-v1"));
+ canEnd=canEnd&&!unfinished;
  const div=document.createElement("div");div.style.cssText="display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;font-size:13px;padding:10px 0";
  div.innerHTML='<label style="display:inline-flex;align-items:center;gap:7px"><input role="switch" aria-label="Kniebeugen aktivieren" type="checkbox" data-kb '+(s.active?'checked':'')+'> 🦵 Kniebeugen</label><label style="display:inline-flex;align-items:center;gap:7px"><input role="switch" aria-label="Gäste einbeziehen" type="checkbox" data-guests '+(s.guests?'checked':'')+'> Gäste einbeziehen</label>'+((s.events.length||Object.keys(s.games).length)&&canEnd?'<button type="button" data-end-kb>🏁 Dartabend beenden · '+Object.keys(s.games).length+' Partien</button>':'');
  if(bar.matches(".dart-caller-shell"))bar.prepend(div);else bar.after(div);
@@ -108,19 +110,19 @@ function controls(mount,render,canEnd){
  end?.addEventListener("click",async()=>{
  const names=[...new Set(s.events.flatMap(e=>[e.from,e.to]))];
 
- const button=div.querySelector("[data-end-kb]")||mount.querySelector("[data-end-kb]");
+ const button=end;
  const summary=summarizeSession(s.games);
- const panel=document.createElement("section");panel.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.8);display:grid;place-items:center;padding:16px";
+ const panel=document.createElement("section");panel.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.8);display:grid;place-items:center;padding:16px";panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");panel.setAttribute("aria-label","Dartabend – Abschluss");
  const allNames=[...new Set([...names,...members])];
  const total=s.events.reduce((n,e)=>n+e.count,0);
  const leader=names.slice().sort((a,b)=>sum(b,"from")-sum(a,"from"))[0];
- panel.innerHTML='<div style="background:#18181b;color:#fff;border-radius:16px;padding:20px;box-sizing:border-box;width:min(100%,620px);max-height:85vh;overflow:auto"><h2>🎯 Dartabend – Abschluss</h2>'+sessionCard(summary,s.events)+((s.active||s.events.length)?'<p>🦵 '+total+' Kniebeugen insgesamt</p>'+allNames.map(n=>'<div style="padding:12px 0;border-bottom:1px solid #444"><strong>'+esc(n)+'</strong><div style="font-size:24px">🦵 '+sum(n,"to")+' erhalten</div><small>'+sum(n,"from")+' verteilt</small></div>').join("")+(leader?'<p>😈 Meiste verteilt: '+esc(leader)+' ('+sum(leader,"from")+')</p>':'')+'<p>Bitte Kniebeugen manuell eintragen. Erst beim Speichern wird der Zähler zurückgesetzt.</p>':'')+'<button class="dart-caller-primary" data-confirm-end>Speichern &amp; Dartabend beenden</button><button class="dart-caller-secondary" data-cancel-end>Zurück</button><p data-end-error role="alert"></p></div>';
+ panel.innerHTML='<div style="background:#18181b;color:#fff;border-radius:16px;padding:20px;box-sizing:border-box;width:min(100%,620px);max-height:85vh;overflow:auto"><h2>🎯 Dartabend – Abschluss</h2>'+sessionCard(summary,[])+((s.active||s.events.length)?'<p>🦵 '+total+' Kniebeugen insgesamt</p>'+allNames.map(n=>'<div style="padding:12px 0;border-bottom:1px solid #444"><strong>'+esc(n)+'</strong><div style="font-size:24px">🦵 '+sum(n,"to")+' erhalten</div><small>'+sum(n,"from")+' verteilt</small></div>').join("")+(leader?'<p>😈 Meiste verteilt: '+esc(leader)+' ('+sum(leader,"from")+')</p>':'')+'<p>Bitte Kniebeugen manuell eintragen. Erst beim Speichern wird der Zähler zurückgesetzt.</p>':'')+'<button class="dart-caller-primary" data-confirm-end>Speichern &amp; Dartabend beenden</button><button class="dart-caller-secondary" data-cancel-end>Zurück</button><p data-end-error role="alert"></p></div>';
  document.body.append(panel);
  panel.querySelector("[data-cancel-end]").onclick=()=>panel.remove();
  panel.querySelector("[data-confirm-end]").onclick=async()=>{
  const confirmButton=panel.querySelector("[data-confirm-end]");confirmButton.disabled=true;button.disabled=true;panel.querySelector("[data-cancel-end]").disabled=true;
- let error;try{({error}=await supabaseClient.from("dart_fitness_sessions").insert({id:s.id,events:s.events,session_summary:summary}));}catch(e){error=e;}
- if(error&&error.code!=="23505"){panel.querySelector("[data-end-error]").textContent="Speichern fehlgeschlagen. Zähler bleibt erhalten.";confirmButton.disabled=false;button.disabled=false;panel.querySelector("[data-cancel-end]").disabled=false;return}
+ let error;try{({error}=await supabaseClient.from("dart_fitness_sessions").insert({id:s.id,events:s.events,session_summary:summary}));if(error?.code==="23505"){const existing=await supabaseClient.from("dart_fitness_sessions").select("session_summary,events").eq("id",s.id).single();const canonical=v=>JSON.stringify(v,(_k,x)=>x&&typeof x==="object"&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x);if(!existing.error&&canonical(existing.data?.session_summary)===canonical(summary)&&canonical(existing.data?.events)===canonical(s.events))error=null;}}catch(e){error=e;}
+ if(error){panel.querySelector("[data-end-error]").textContent="Speichern fehlgeschlagen. Zähler bleibt erhalten.";confirmButton.disabled=false;button.disabled=false;panel.querySelector("[data-cancel-end]").disabled=false;return}
  sealedGames=new Set(Object.keys(s.games));latest=null;s=fresh();save();render();window.WRCLoadDartThrowStats?.();panel.querySelector("[data-confirm-end]").remove();panel.querySelector("[data-cancel-end]").disabled=false;panel.querySelector("[data-cancel-end]").textContent="Schließen";panel.querySelector("[data-end-error]").textContent="✓ Dartabend gespeichert";
  };
  });
