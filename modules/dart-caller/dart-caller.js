@@ -350,6 +350,68 @@
     </section>`;
   }
 
+  function matchPlayerStats(player, log, mode) {
+    const legal = new Set([25,50,...Array.from({length:20},(_,i)=>i+1).flatMap(n=>[n,n*2,n*3])]);
+    const darts=log.filter(d=>d.player===player.name);
+    const visits=new Map();
+    for(const d of darts){
+      const key=Number(d.turnNumber);
+      if(!visits.has(key))visits.set(key,[]);
+      visits.get(key).push(d);
+    }
+    let rest=mode,points=0,chances=0,finishes=0,highestFinish=null,highestTurn=null,busts=0,over50=0,over75=0,over100=0;
+    for(const [,visit] of [...visits].sort((a,b)=>a[0]-b[0])){
+      const start=rest;
+      let bust=false;
+      for(const d of visit.slice().sort((a,b)=>a.dartPosition-b.dartPosition)){
+        if(legal.has(rest))chances++;
+        const next=rest-Number(d.scoredValue||0);
+        if(d.isBust||next<0){bust=true;rest=start;break;}
+        rest=next;
+        if(rest===0){finishes++;highestFinish=start;break;}
+      }
+      if(bust){busts++;continue;}
+      const scored=start-rest;
+      points+=scored;
+      highestTurn=Math.max(highestTurn??0,scored);
+      if(scored>=50)over50++;
+      if(scored>=75)over75++;
+      if(scored>=100)over100++;
+    }
+    return {name:player.name,place:player.place,rest, darts:darts.length,average:darts.length?points*3/darts.length:null,over50,over75,over100,highestTurn,highestFinish,triples:darts.filter(d=>Number(d.multiplier)===3&&Number(d.baseValue)>0).length,misses:darts.filter(d=>d.isMiss||Number(d.baseValue)===0).length,busts,chances,finishes,finishRate:chances?100*finishes/chances:null};
+  }
+
+  function matchStatsMarkup(ranking) {
+    const stats=ranking.map(p=>matchPlayerStats(p,state.throwLog||[],state.mode));
+    const color={Thorsten:"#38bdf8",Basti:"#22c55e",Marian:"#f97316",Fabi:"#a78bfa"};
+    const fmt=(n,dec=0)=>n===null?"–":n.toLocaleString("de-DE",{minimumFractionDigits:dec,maximumFractionDigits:dec});
+    const rows=[
+      ["Average","average","max",1],
+      ["50+ Aufnahmen","over50","max"],
+      ["75+ Aufnahmen","over75","max"],
+      ["100+ Aufnahmen","over100","max"],
+      ["Triple-Treffer","triples","max"],
+      ["Fehlwürfe","misses","min"],
+      ["Überwerfen","busts","min"],
+      ["Höchste Aufnahme","highestTurn","max"],
+      ["Höchstes Finish","highestFinish","max"],
+      ["Finishquote","finishRate","max",1]
+    ];
+    const renderRow=([label,key,dir,dec=0])=>{
+      const candidates=stats.filter(p=>p.darts&&p[key]!==null);
+      const rounded=p=>Number(p[key].toFixed(dec));
+      const values=candidates.map(rounded);
+      const best=values.length?(dir==="min"?Math.min(...values):Math.max(...values)):null;
+      const varying=new Set(values).size>1;
+      return `<tr><th scope="row">${label}</th>${stats.map(p=>{
+        const val=p.darts?p[key]:null;
+        const isBest=val!==null&&p.darts&&varying&&rounded(p)===best;
+        return `<td${isBest?' class="wrc-match-best"':''}>${fmt(val,dec)}${key==="finishRate"&&val!==null?"%":""}${key==="finishRate"&&val!==null?`<small>${p.finishes}/${p.chances}</small>`:""}</td>`;
+      }).join("")}</tr>`;
+    };
+    return `<section class="wrc-match-stats" aria-label="Match Stats – diese Partie"><div class="wrc-match-title"><small>WRC CALLER · ${state.mode}</small><h3>MATCH STATS</h3><span>Nur diese Partie</span></div><div class="wrc-match-scroll" tabindex="0" role="region" aria-label="Spielervergleich"><table class="wrc-match-table" style="--wrc-match-cols:${stats.length}"><thead><tr><th scope="col">Statistik</th>${stats.map(p=>`<th scope="col" style="--wrc-match-player:${color[p.name]||"#cbd5e1"}"><span>${placeMedal(p.place)}</span><b>${escapeHtml(p.name)}</b><small>${p.rest===0?"Aus":p.rest+" Rest"}</small></th>`).join("")}</tr></thead><tbody>${rows.map(renderRow).join("")}</tbody></table></div><div class="wrc-match-notes"><span>Grün = Bestwert · 50+/75+/100+ zählen ab der jeweiligen Marke (überlappend).</span><span>Finishquote = genau auf 0 / direkte Ein-Dart-Chancen. – = nicht vorhanden.</span></div></section>`;
+  }
+
   function winnerMarkup() {
     const ranking = state.players.slice().sort((a, b) => a.place - b.place);
     const awards = gameAwards();
@@ -363,6 +425,7 @@
             <div><span>${placeMedal(player.place)} ${escapeHtml(player.name)}</span><strong>Ø ${formatAverage(finalAverage(player))}</strong></div>
           `).join("")}
         </div>
+        ${matchStatsMarkup(ranking)}
         <div class="dart-caller-awards" aria-label="Partie-Fakten">
           ${awards.map(award => `<article><span>${award.icon} ${award.label}</span><strong>${escapeHtml(award.value)}</strong><small>${escapeHtml(award.detail)}</small></article>`).join("")}
         </div>
