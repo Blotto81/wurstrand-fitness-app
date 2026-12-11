@@ -536,3 +536,10 @@
     animation: none;
   }
 }
+
+/* Shared monthly comparison inside the compact personal motivation section. */
+.wrc-profile-month-comparison .personal-comparison-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr));gap:7px;margin-top:10px}
+.wrc-profile-month-comparison .personal-comparison-card{padding:10px;min-width:0}
+.wrc-profile-month-comparison .personal-comparison-card strong{font-size:clamp(16px,4vw,20px);overflow-wrap:anywhere}
+.wrc-profile-month-comparison .personal-comparison-card span{font-size:11px}
+.wrc-profile-month-comparison .personal-comparison-delta{font-size:12px;line-height:1.35}
