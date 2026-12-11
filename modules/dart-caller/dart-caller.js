@@ -433,8 +433,8 @@
           ${state.saving ? "Spiel wird gespeichert …" : state.saved ? "✓ Ergebnis gespeichert und Statistiken aktualisiert" : state.saveError || ""}
         </div>
         ${state.saveError ? `<button type="button" class="dart-caller-secondary" data-retry-save>Erneut speichern</button>` : ""}
-        <button type="button" class="dart-caller-secondary" data-undo ${state.undoStack.length ? "" : "disabled"}>↶ Letzten Dart zurück</button>
-        <button type="button" class="dart-caller-primary" data-rematch>Noch eine Runde</button>
+        <button type="button" class="dart-caller-secondary" data-undo ${state.undoStack.length && !window.WRCDartFitness?.isSealed("x01:"+state.startedAt) ? "" : "disabled"}>↶ Letzten Dart zurück</button>
+        <button type="button" class="dart-caller-primary" data-rematch ${state.saved ? "" : "disabled"}>Noch eine Runde</button>
       </section>`;
   }
 
@@ -614,7 +614,7 @@
       });
     }
     bindEvents();
-    window.WRCDartFitness?.controls(mount,render,state.screen==="setup"||state.completed);
+    window.WRCDartFitness?.controls(mount,render,state.screen==="setup"||(state.completed&&state.saved));
   }
 
   function bindEvents() {
@@ -1014,7 +1014,7 @@
     turnTimer = null;
     state.completed = true;
     state.completedAt = Date.now();
-    window.WRCDartFitness?.record("x01:"+state.startedAt,String(state.mode),state.throwLog,[state.winner?.name].filter(Boolean));
+    window.WRCDartFitness?.record("x01:"+state.startedAt,String(state.mode),state.throwLog,[state.winner?.name].filter(Boolean),{startedAt:state.startedAt,completedAt:state.completedAt,places:state.players.map(p=>({name:p.name,place:p.place}))});
     state.darts = [];
     state.lastInput = null;
     state.transition = null;
@@ -1136,6 +1136,7 @@
   }
 
   async function undoLastDart() {
+    if(window.WRCDartFitness?.isSealed("x01:"+state.startedAt))return;
     clearHighTurnHighlight();
     window.clearTimeout(turnTimer);
     turnTimer = null;
