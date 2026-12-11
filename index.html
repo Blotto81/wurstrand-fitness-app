@@ -1336,7 +1336,7 @@ background:#0f172a
           <div class="analysis-card-heading">
             <div>
               <h3>👤 Persönlicher Vergleich</h3>
-              <p class="sub">Der gewählte Monat im direkten Vergleich zum Vormonat.</p>
+              <p class="sub">Laufende Monate im gleichen Zeitraum, abgeschlossene Monate vollständig vergleichen.</p>
             </div>
             <select id="analysisPlayerSelect" onchange="renderPersonalComparison()"></select>
           </div>
@@ -4064,46 +4064,79 @@ background:#0f172a
       return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
     }
 
+    // Equal elapsed calendar days for the running month; complete months for archives.
+    function personalComparisonPeriods(key, today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date())) {
+      if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(key) || key > today.slice(0, 7)) return null;
+      const previous = previousMonthKey(key);
+      const daysIn = month => {
+        const [y, m] = month.split("-").map(Number);
+        return new Date(y, m, 0).getDate();
+      };
+      const running = key === today.slice(0, 7);
+      const elapsed = Number(today.slice(8, 10));
+      const common = Math.min(elapsed, daysIn(previous));
+      const period = (month, day) => ({ key: month, from: month + "-01", through: month + "-" + String(day).padStart(2, "0"), day });
+      return { running, limited: running && common < elapsed, current: period(key, running ? common : daysIn(key)), previous: period(previous, running ? common : daysIn(previous)) };
+    }
+
     function renderPersonalComparison() {
       const box = document.getElementById("personalComparison");
       const select = document.getElementById("analysisPlayerSelect");
       if (!box || !select) return;
 
-      const player = select.value || people[0];
+      const player = people.includes(select.value) ? select.value : people[0];
       const key = monthKeyForAnalysis();
-      const previousKey = previousMonthKey(key);
-      const total = month => {
-        const entries = allEntries.filter(entry => entry.person === player && (entry.date || "").startsWith(month));
+      const periods = personalComparisonPeriods(key);
+      if (!periods) {
+        box.innerHTML = '<p class="sub">Für diesen Monat gibt es noch keinen Vergleich.</p>';
+        return;
+      }
+      const { current: currentPeriod, previous: previousPeriod } = periods;
+      const label = period => {
+        const month = new Intl.DateTimeFormat("de-DE", { month: "short", year: "numeric" }).format(new Date(period.key + "-01T12:00:00"));
+        return "1.–" + period.day + ". " + month;
+      };
+      const title = '<p class="sub" style="margin:12px 0 0"><strong>' + label(currentPeriod) + '</strong> gegenüber <strong>' + label(previousPeriod) + '</strong></p>';
+      const note = periods.limited ? '<p class="sub" style="margin:6px 0 0">Der Vormonat ist kürzer. Beide Zeiträume enden deshalb am gleichen Kalendertag.</p>' : '';
+      // February–April 2026 have historical totals, not complete personal monthly records.
+      const hasIndividualHistory = period => period.key >= "2026-05";
+      if (!hasIndividualHistory(currentPeriod)) {
+        box.innerHTML = title + '<p class="sub">Für diesen frühen WRC-Monat fehlen vollständige persönliche Monatseinträge.</p>';
+        return;
+      }
+      const total = period => {
+        const entries = allEntries.filter(entry => entry.person === player && entry.date >= period.from && entry.date <= period.through);
         return {
-          points: WRCBonusPoints.points({ person: player, key: month }) + entries.reduce((sum, entry) => sum + calcPoints(entry).total, 0),
+          count: entries.length,
+          points: WRCBonusPoints.points({ person: player, key: period.key, from: period.from, through: period.through }) + entries.reduce((sum, entry) => sum + calcPoints(entry).total, 0),
           steps: entries.reduce((sum, entry) => sum + (+entry.steps || 0), 0),
           bike: entries.reduce((sum, entry) => sum + (+entry.bike || 0), 0),
           strength: entries.reduce((sum, entry) => sum + (+entry.squats || 0) + (+entry.pushups || 0), 0),
           exercises: entries.filter(entry => entry.exercise).length
         };
       };
-      const current = total(key);
-      const previous = total(previousKey);
-      const cards = [
-        ["Punkte", "points", 1, ""],
-        ["Schritte", "steps", 0, ""],
-        ["Rad", "bike", 1, " km"],
-        ["Kraft", "strength", 0, ""],
-        ["Übungen", "exercises", 0, "×"]
-      ];
-
-      box.innerHTML = `
+      const current = total(currentPeriod);
+      const previous = hasIndividualHistory(previousPeriod) ? total(previousPeriod) : null;
+      const cards = [["Punkte", "points", 1, ""], ["Schritte", "steps", 0, ""], ["Rad", "bike", 1, " km"], ["Kraft", "strength", 0, ""], ["Übungen", "exercises", 0, "×"]];
+      const signed = (n, decimals) => (n > 0 ? "+" : "") + fmt(n === 0 ? 0 : n, decimals);
+      const availability = !previous ? '<p class="sub" style="margin:6px 0 0">Für den Vormonat fehlen vollständige persönliche Daten.</p>' : (!previous.count || !current.count) ? '<p class="sub" style="margin:6px 0 0">Mindestens ein Zeitraum enthält keine Aktivitätseinträge. Angezeigt werden die erfassten Werte.</p>' : '';
+      box.innerHTML = title + note + availability + `
         <div class="personal-comparison-grid">
-          ${cards.map(([label, metric, decimals, suffix]) => {
-            const difference = current[metric] - previous[metric];
-            const direction = difference > 0 ? "up" : difference < 0 ? "down" : "neutral";
+          ${cards.map(([name, metric, decimals, suffix]) => {
+            const difference = previous ? Number((current[metric] - previous[metric]).toFixed(decimals)) : 0;
+            const comparable = previous && current.count > 0 && previous.count > 0;
+            const direction = !comparable ? "neutral" : difference > 0 ? "up" : difference < 0 ? "down" : "neutral";
             const arrow = difference > 0 ? "↑" : difference < 0 ? "↓" : "→";
+            const percentage = comparable && previous[metric] > 0 ? signed(Number(((current[metric] - previous[metric]) / previous[metric] * 100).toFixed(1)), 1) + "%" : comparable && previous[metric] === 0 && current[metric] === 0 ? "0,0%" : "";
+            const delta = comparable ? arrow + " " + signed(difference, decimals) + suffix : "Kein Vergleich";
+            const percentText = percentage || (comparable && previous[metric] === 0 && current[metric] > 0 ? "Neu gegenüber Vormonat" : "");
             return `
               <div class="personal-comparison-card">
-                <span>${label}</span>
+                <span>${name}</span>
                 <strong>${fmt(current[metric], decimals)}${suffix}</strong>
-                <div class="personal-comparison-delta ${direction}">
-                  ${arrow} ${difference > 0 ? "+" : ""}${fmt(difference, decimals)}${suffix}
+                <span style="display:block;margin-bottom:5px;overflow-wrap:anywhere">Vormonat: ${previous ? fmt(previous[metric], decimals) + suffix : "–"}</span>
+                <div class="personal-comparison-delta ${direction}" style="overflow-wrap:anywhere">
+                  ${delta}${percentText ? '<div style="margin-top:3px">' + percentText + '</div>' : ''}
                 </div>
               </div>
             `;
