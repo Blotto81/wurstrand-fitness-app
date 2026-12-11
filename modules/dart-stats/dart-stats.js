@@ -322,6 +322,74 @@
     return '<section class="dart-visual-insights" style="padding:12px"><h4>🎯 Treffsicherheit &amp; Busts</h4><div style="'+grid+'">'+tile("miss","Miss-Quote",total.misses+" von "+total.darts+" Pfeilen")+tile("bust","Bust-Quote",total.visits?total.busts+" von "+total.visits+" Aufnahmen":"Keine 301/501-Aufnahmen")+'</div>'+(people.length>1?'<div style="'+card+';margin-top:10px"><strong>Spielervergleich</strong><div style="display:grid;grid-template-columns:minmax(0,1.2fr) 1fr 1fr;gap:8px;margin-top:8px"><small>Spieler</small><small style="color:'+colors.miss+'">Miss</small><small style="color:'+colors.bust+'">Bust</small>'+people.map(p=>'<strong style="overflow-wrap:anywhere">'+escapeHtml(p.name)+'</strong><span>'+value(p,"miss")+'</span><span>'+value(p,"bust")+'</span>').join("")+'</div></div>':"")+chart("miss")+chart("bust")+(daily.length>1?'<h4 style="margin:14px 0 8px">Letzter Spieltag im Vergleich</h4><div style="'+grid+'">'+compare("miss")+compare("bust")+'</div>':"")+'<small style="display:block;margin-top:10px;opacity:.75">Miss: Anteil aller Pfeile · Bust: Anteil der 301/501-Aufnahmen.</small></section>';
   }
 
+  function replayFinishes(rows,games){
+    const legal=new Set([25,50,...Array.from({length:20},(_,i)=>i+1).flatMap(n=>[n,n*2,n*3])]);
+    const gameMap=new Map(games.map(g=>[String(g.id),g])), groups=new Map();
+    for(const d of rows){
+      const game=gameMap.get(String(d.game_id));
+      if(!game||!/^WRC Caller (301|501)$/i.test(String(game.mode)))continue;
+      const k=JSON.stringify([game.id,d.player]);
+      if(!groups.has(k))groups.set(k,{game,player:d.player,darts:[]});
+      groups.get(k).darts.push(d);
+    }
+    const results=[];let invalid=0;
+    for(const {game,player,darts} of groups.values()){
+      let rest=Number(game.mode.match(/\d+/)[0]),start=rest,turn=null,pos=0,ended=false,route=[],chances=0,firstHits=0,elapsed=0,finish=null,valid=true;
+      for(const d of darts.slice().sort((a,b)=>a.turn_number-b.turn_number||a.dart_position-b.dart_position)){
+        const t=Number(d.turn_number),p=Number(d.dart_position),base=Number(d.base_value),mult=Number(d.multiplier),score=Number(d.scored_value);
+        if(!Number.isInteger(t)||t<0||!Number.isInteger(p)||p<1||p>3||!Number.isInteger(score)||score!==base*mult||!(base===0&&score===0||base===25&&[1,2].includes(mult)||Number.isInteger(base)&&base>=1&&base<=20&&[1,2,3].includes(mult))||rest===0){valid=false;break;}
+        if(t!==turn){
+          if(p!==1||(turn!==null&&!ended&&pos!==3)){valid=false;break;}
+          turn=t;pos=0;ended=false;start=rest;route=[];
+        }
+        if(ended||p!==pos+1){valid=false;break;}
+        pos=p;
+        const chance=legal.has(rest);
+        if(chance)chances++;
+        if(chances)elapsed++;
+        const next=rest-score;
+        if(Boolean(d.is_bust)!==(next<0)){valid=false;break;}
+        route.push({base_value:base,multiplier:mult,is_miss:base===0});
+        if(next<0){rest=start;ended=true;continue;}
+        rest=next;
+        if(!rest){
+          if(!chance){valid=false;break;}
+          firstHits=Number(chances===1);finish={value:start,route:route.slice(),field:route.at(-1),darts:elapsed};ended=true;
+        }
+      }
+      if(!valid){invalid++;continue;}
+      results.push({player,date:String(game.game_date||game.created_at||"").slice(0,10),chances,firstChances:Number(chances>0),firstHits,finish});
+    }
+    return {results,invalid};
+  }
+
+  function summarizeFinishes(results){
+    const finishes=results.filter(r=>r.finish).map(r=>({...r.finish,player:r.player,date:r.date}));
+    const sum=k=>results.reduce((n,r)=>n+r[k],0),chances=sum("chances"),firstChances=sum("firstChances"),firstHits=sum("firstHits");
+    return {chances,firstChances,firstHits,finishes,rate:chances?100*finishes.length/chances:null,firstRate:firstChances?100*firstHits/firstChances:null,avg:finishes.length?finishes.reduce((n,f)=>n+f.darts,0)/finishes.length:null,best:finishes.slice().sort((a,b)=>b.value-a.value)[0]||null,high:finishes.filter(f=>f.value>100).length};
+  }
+
+  function finishProfile(rows,names){
+    const {results,invalid}=replayFinishes(rows,cachedGames),total=summarizeFinishes(results);
+    const players=names.map(name=>({name,...summarizeFinishes(results.filter(r=>r.player===name))}));
+    const num=n=>n===null?"–":n.toLocaleString("de-DE",{minimumFractionDigits:1,maximumFractionDigits:1}),pct=n=>n===null?"–":num(n)+" %";
+    const card="background:rgba(100,116,139,.13);border:1px solid rgba(148,163,184,.24);border-radius:12px;padding:12px;min-width:0;overflow-wrap:anywhere";
+    const grid="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px";
+    const tile=(label,value,detail)=>`<div style="${card}"><small>${label}</small><div style="font-size:clamp(20px,5vw,29px);font-weight:800;margin:5px 0">${value}</div><small>${detail}</small></div>`;
+    const route=f=>f?escapeHtml(f.route.map(fieldLabel).join(" · ")):"–";
+    const bar=(n,c)=>`<div aria-hidden="true" style="height:7px;background:rgba(148,163,184,.22);border-radius:8px;overflow:hidden;margin:5px 0"><div style="height:100%;width:${n??0}%;background:${c}"></div></div>`;
+    const ranking=fs=>{const m=new Map();for(const f of fs){const k=fieldLabel(f.field);m.set(k,(m.get(k)||0)+1);}return [...m].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"de"));};
+    const fields=ranking(total.finishes),fav=fields[0],best=total.best;
+    const months=new Map();
+    for(const r of results){if(!/^\d{4}-\d{2}/.test(r.date))continue;const m=r.date.slice(0,7);if(!months.has(m))months.set(m,[]);months.get(m).push(r);}
+    const monthly=[...months].sort((a,b)=>a[0].localeCompare(b[0])).map(([month,rr])=>({month,...summarizeFinishes(rr)})).filter(m=>m.chances);
+    const ml=m=>m.slice(5)+"/"+m.slice(2,4);
+    const plot=monthly.length>=2?`<svg viewBox="0 0 320 158" style="width:100%;display:block" role="img" aria-label="Monatliche Finishquote von 0 bis 100 Prozent">${[0,25,50,75,100].map(v=>`<line x1="37" x2="305" y1="${125-v}" y2="${125-v}" stroke="currentColor" opacity=".18"/><text x="32" y="${128-v}" fill="currentColor" text-anchor="end" font-size="9">${v}%</text>`).join("")}${monthly.map((m,i)=>{const w=268/monthly.length,x=37+i*w;return `<rect x="${x+w*.15}" y="${125-m.rate}" width="${w*.7}" height="${m.rate}" rx="2" fill="#d4b66b"><title>${m.month}: ${pct(m.rate)} (${m.finishes.length}/${m.chances})</title></rect>${monthly.length<=8||i===0||i===monthly.length-1||i%Math.ceil(monthly.length/6)===0?`<text x="${x+w/2}" y="139" text-anchor="middle" fill="currentColor" font-size="9">${ml(m.month)}</text>`:""}`;}).join("")}</svg>`:"<small>Für den Verlauf sind mindestens zwei Monate mit Chancen nötig.</small>";
+    const detail=(title,body)=>`<details style="${card};margin-top:10px"><summary style="cursor:pointer;font-weight:700">${title}</summary><div style="margin-top:10px">${body}</div></details>`;
+    const playerDetails=players.map(p=>{const f=ranking(p.finishes)[0];return `<div style="${card}"><strong style="color:${COLORS[p.name]||"#d4b66b"}">${escapeHtml(p.name)}</strong><div style="${grid};margin-top:8px"><div><small>Erste Chance</small><br><b>${pct(p.firstRate)}</b><br><small>${p.firstHits}/${p.firstChances}</small></div><div><small>Ø Darts bis Finish</small><br><b>${num(p.avg)}</b></div><div><small>Bestes Finish</small><br><b>${p.best?.value??"–"}</b><br><small>${route(p.best)}</small></div><div><small>Lieblingsfeld</small><br><b>${f?escapeHtml(f[0]):"–"}</b><br><small>${f?f[1]+"× · ":""}${p.high} über 100</small></div></div></div>`;}).join("");
+    return `<section class="dart-visual-insights" style="padding:12px"><h4>🎯 Finishes &amp; Checkout</h4><p class="dart-type-note">Straight-Out · 301 &amp; 501 · ${selectedPeriod==="month"?"Dieser Monat":selectedPeriod==="last"?"Letzte Partie":"All Time"}</p>${total.chances?`<div style="${grid}">${tile("Finishquote",pct(total.rate),total.finishes.length+" von "+total.chances+" Chancen")}${tile("Erste Finishchance",pct(total.firstRate),total.firstHits+" von "+total.firstChances+" Spieler-Partien")}${tile("Höchstes Finish",best?.value??"–",best?escapeHtml(best.player)+" · "+route(best):"Noch kein Finish")}${tile("Ø Darts bis Finish",num(total.avg),total.finishes.length+" beendete Spieler-Partien")}</div><div style="${grid};margin-top:8px">${tile("🔥 Über 100",total.high,"Finishes")}${tile("🎯 Lieblingsfeld",fav?escapeHtml(fav[0]):"–",fav?fav[1]+"×":"Noch kein Finish")}</div><h4 style="margin:15px 0 8px">Spielervergleich</h4><div style="${card}">${players.slice().sort((a,b)=>(b.rate??-1)-(a.rate??-1)||b.chances-a.chances).map(p=>`<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${escapeHtml(p.name)}</b><b>${pct(p.rate)}</b></div>${bar(p.rate,COLORS[p.name]||"#d4b66b")}<small>${p.finishes.length} Finishes / ${p.chances} Chancen</small></div>`).join("")}</div>${detail("📈 Monatsentwicklung",plot+monthly.slice(-12).reverse().map(m=>`<div style="display:flex;justify-content:space-between;gap:8px"><small>${ml(m.month)} · ${m.finishes.length}/${m.chances}</small><b>${pct(m.rate)}</b></div>`).join(""))}${detail("🎯 Beliebte Finishfelder",fields.slice(0,8).map(([label,count])=>`<div style="margin:8px 0"><div style="display:flex;justify-content:space-between"><b>${escapeHtml(label)}</b><small>${count}×</small></div>${bar(100*count/total.finishes.length,"#d4b66b")}</div>`).join("")||"<small>Noch keine Finishes.</small>")}${detail("👤 Persönliche Finish-Details",`<div style="display:grid;gap:8px">${playerDetails}</div>`)}`:`<div style="${card}">Noch keine belegten direkten Finishchancen für diese Auswahl.</div>`}${invalid?`<p class="dart-type-note">${invalid} Spieler-Partie(n) wegen widersprüchlicher Wurfdaten nicht gewertet.</p>`:""}<details style="margin-top:12px"><summary style="cursor:pointer;font-size:12px">Wie wird gerechnet?</summary><p class="dart-type-note">Eine Chance ist jeder tatsächlich geworfene Dart, dessen Restwert vor dem Wurf mit einem legalen Einzelpfeil erreichbar ist. Miss, andere Treffer und Bust zählen dann als Fehlversuch. Ein Bust setzt den Rest auf den Aufnahmestart zurück. Erste Chance: erster solcher Dart je Spieler-Partie. Ø Darts: alle tatsächlich geworfenen Pfeile ab der ersten Chance bis null, nur bei beendeten Spieler-Partien. Höchstes Finish: Restwert am Anfang der erfolgreichen Aufnahme. Nicht zu Ende gespielte Partien liefern nur echte Chancen, keine erfundenen Finishes. Cricket und manuelle Ergebnisse ohne Wurfdaten sind ausgeschlossen.</p></details></section>`;
+  }
+
   function render() {
     const mount = document.getElementById("dartThrowStats");
     if (!mount) return;
@@ -375,11 +443,12 @@
         </div>
         ${averageChart()}
         <div class="dart-throw-filters" style="margin-top:20px;border-top:1px solid rgba(128,128,128,.35);padding-top:16px"><h3>🎯 Wurfprofil &amp; Trefferstatistik</h3>
-          <p class="dart-filter-hint">Zeitraum für Wurfprofil, Misses, Busts und Auszeichnungen</p>
+          <p class="dart-filter-hint">Zeitraum für Wurfprofil, Finishes, Misses, Busts und Auszeichnungen</p>
           <div>${[["all", "Gesamt"], ["month", "Dieser Monat"], ["last", "Letzte Partie"]].map(([value, label]) => `<button type="button" class="${selectedPeriod === value ? "selected" : ""}" data-dart-period="${value}">${label}</button>`).join("")}</div>
         </div>
         ${funAwards(rows)}
         ${rows.length ? accuracyProfile(rows) : ""}
+        ${finishProfile(rows, players.filter(p => selectedPlayers === null || selectedPlayers.has(p)))}
         ${rows.length ? `
           ${` `}
           <div class="dart-board-layout">
