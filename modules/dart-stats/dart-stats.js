@@ -11,6 +11,7 @@
   let selectedPeriod = "all";
   let averageWindow = "all";
   let averageView = "trend";
+  let openingCount = 9;
   let cachedThrows = [];
   let cachedGames = [];
   let fitnessSessions = [];
@@ -181,6 +182,52 @@
     }).sort((a,b) => a.date.localeCompare(b.date) || String(a.game.created_at || "").localeCompare(String(b.game.created_at || "")));
   }
 
+  function openingMetrics(games, count){
+    let starts=0, openingPoints=0, totalPoints=0, totalDarts=0;
+    for(const g of games){
+      const darts=g.darts.slice().sort((a,b)=>Number(a.turn_number)-Number(b.turn_number)||Number(a.dart_position)-Number(b.dart_position));
+      if(darts.length<count)continue;
+      const busted=new Set(darts.filter(d=>d.is_bust).map(d=>Number(d.turn_number)));
+      const points=rows=>rows.reduce((n,d)=>n+(busted.has(Number(d.turn_number))?0:Number(d.scored_value||0)),0);
+      starts++;openingPoints+=points(darts.slice(0,count));totalPoints+=points(darts);totalDarts+=darts.length;
+    }
+    return {starts,opening:starts?openingPoints*3/(starts*count):null,overall:totalDarts?totalPoints*3/totalDarts:null};
+  }
+
+  function visitDistribution(games){
+    const values=[];
+    for(const g of games){
+      const turns=new Map();
+      for(const d of g.darts){const k=Number(d.turn_number);if(!turns.has(k))turns.set(k,[]);turns.get(k).push(d);}
+      for(const darts of turns.values()){
+        if(darts.length!==3||new Set(darts.map(d=>Number(d.dart_position))).size!==3||![1,2,3].every(p=>darts.some(d=>Number(d.dart_position)===p)))continue;
+        const score=darts.some(d=>d.is_bust)?0:darts.reduce((n,d)=>n+Number(d.scored_value||0),0);
+        if(Number.isFinite(score)&&score>=0&&score<=180)values.push(score);
+      }
+    }
+    const bins=[0,0,0,0,0,0];
+    for(const v of values)bins[v===0?0:v<25?1:v<50?2:v<75?3:v<100?4:5]++;
+    values.sort((a,b)=>a-b);
+    const quantile=q=>values.length?values[Math.floor((values.length-1)*q)]:null;
+    return {bins,count:values.length,low:quantile(.25),high:quantile(.75)};
+  }
+
+  function scoringView(series,view,count){
+    const eligible=series.map(s=>({player:s.player,games:s.games.filter(g=>/^WRC Caller (301|501)$/i.test(String(g.game.mode||"")))}));
+    const fmt=n=>n===null?"–":n.toLocaleString("de-DE",{minimumFractionDigits:1,maximumFractionDigits:1});
+    const shell="padding:10px;border:1px solid rgba(148,163,184,.22);border-radius:11px;background:rgba(100,116,139,.10);min-width:0";
+    if(view==="opening"){
+      const rows=eligible.map(s=>({player:s.player,...openingMetrics(s.games,count)}));
+      const max=Math.max(10,Math.ceil(Math.max(0,...rows.flatMap(r=>[r.opening??0,r.overall??0]))/10)*10);
+      const bar=(label,n,color)=>`<div style="display:grid;grid-template-columns:58px minmax(0,1fr) 43px;align-items:center;gap:6px;margin:6px 0"><small>${label}</small><div style="height:9px;background:rgba(148,163,184,.17);border-radius:6px;overflow:hidden"><div style="height:100%;width:${n===null?0:n/max*100}%;background:${color};border-radius:6px"></div></div><b style="font-size:13px;text-align:right">${fmt(n)}</b></div>`;
+      return `<h4 style="margin:10px 0 4px">🎯 Wie stark ist dein Spielstart?</h4><div class="dart-average-controls" aria-label="Start-Average Pfeile">${[9,12].map(n=>`<button type="button" data-opening-count="${n}" class="${count===n?"selected":""}" aria-pressed="${count===n}">Erste ${n} Darts</button>`).join("")}</div><div style="display:grid;gap:8px">${rows.map(r=>`<div style="${shell}"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="color:${COLORS[r.player]||"#facc15"}">${escapeHtml(r.player)}</b><small>${r.starts} Partien</small></div>${r.starts?bar("Start",r.opening,COLORS[r.player]||"#facc15")+bar("Gesamt",r.overall,"#94a3b8"):"<small>Noch keine Partie mit genügend Pfeilen.</small>"}</div>`).join("")}</div><p class="dart-average-trend">Start = 3-Dart-Average der ersten ${count} tatsächlich geworfenen Pfeile je Partie. Gesamt = Average derselben Partien. 301/501, nur Partien mit mindestens ${count} Darts; überworfene Aufnahmen zählen 0.</p>`;
+    }
+    const labels=["0","1–24","25–49","50–74","75–99","100+"],colors=["#64748b","#9a8b7c","#c5a45f","#76a5b8","#5bb6a0","#398e69"];
+    const rows=eligible.map(s=>({player:s.player,...visitDistribution(s.games)}));
+    const legend=labels.map((l,i)=>`<span style="display:inline-flex;align-items:center;gap:4px;font-size:12px"><i style="background:${colors[i]};width:10px;height:10px;border-radius:2px;display:inline-block"></i>${l}</span>`).join("");
+    return `<h4 style="margin:10px 0 5px">📊 Wie konstant sind deine Aufnahmen?</h4><small>Punkte pro 3-Dart-Aufnahme</small><div style="display:flex;flex-wrap:wrap;gap:6px 10px;margin:10px 0">${legend}</div><div style="display:grid;gap:8px">${rows.map(r=>`<div style="${shell}"><div style="display:flex;justify-content:space-between;gap:8px"><b style="color:${COLORS[r.player]||"#facc15"}">${escapeHtml(r.player)}</b><small>${r.count} Aufnahmen</small></div>${r.count?`<div role="img" aria-label="${escapeHtml(labels.map((l,i)=>l+" Punkte: "+r.bins[i]+" Aufnahmen").join("; "))}" style="display:flex;height:23px;border-radius:6px;overflow:hidden;margin:8px 0">${r.bins.map((n,i)=>n?`<div title="${labels[i]}: ${n} Aufnahmen (${Math.round(n/r.count*100)}%)" style="width:${n/r.count*100}%;background:${colors[i]};display:flex;align-items:center;justify-content:center;min-width:0;color:#101827;font-size:10px;font-weight:800">${n/r.count>=.17?Math.round(n/r.count*100)+"%":""}</div>`:"").join("")}</div><small>Mittlere 50 %: <b>${r.low}–${r.high} Punkte</b></small><details style="margin-top:5px"><summary style="cursor:pointer;font-size:12px">Genaue Anzahl</summary><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:5px">${labels.map((l,i)=>`<small>${l}: <b>${r.bins[i]}</b></small>`).join("")}</div></details>`:"<small>Noch keine vollständigen 3-Dart-Aufnahmen.</small>"}</div>`).join("")}</div><p class="dart-average-trend">Jeder Balken entspricht 100 % der Aufnahmen. Je enger die mittleren 50 % beieinanderliegen, desto gleichmäßiger die typische Punktzahl. Nur volle 3-Dart-Aufnahmen in 301/501; Bust mit drei Darts = 0 Punkte.</p>`;
+  }
+
   function averageChart() {
     const available = [...new Set(cachedThrows.map(d => d.player))];
     const players = selectedPlayers === null ? available : available.filter(player => selectedPlayers.has(player));
@@ -195,9 +242,10 @@
       [["10","10"],["25","25"],["50","50"],["all","All Time"]].map(([v,label]) =>
       '<button type="button" data-average-window="'+v+'" aria-pressed="'+(averageWindow===v)+'" class="'+(averageWindow===v?"selected":"")+'">'+label+'</button>').join("") +
       '</div><div class="dart-average-controls" aria-label="Average-Darstellung">' +
-      [["trend","Verlauf"],["months","Monate"],["distribution","Verteilung"]].map(([v,label]) =>
+      [["trend","Verlauf"],["months","Monate"],["distribution","Verteilung"],["opening","Start-Average"],["visits","Aufnahme-Konstanz"]].map(([v,label]) =>
       '<button type="button" data-average-view="'+v+'" aria-pressed="'+(averageView===v)+'" class="'+(averageView===v?"selected":"")+'">'+label+'</button>').join("") + '</div>';
     const series = raw.map(s => ({ ...s, games: averageWindow === "all" ? s.games : s.games.slice(-Number(averageWindow)) }));
+    if (averageView === "opening" || averageView === "visits") return '<section class="dart-average-panel"><h3>📈 Average & Langzeitentwicklung</h3>'+controls+scoringView(series,averageView,openingCount)+'</section>';
     const items = series.flatMap(s => s.games.map((g,i) => ({...g, player:s.player, index:i})));
     const monthKey = date => /^\d{4}-\d{2}/.test(date) ? date.slice(0,7) : "Unbekannt";
     const group = (list,keyFn) => {
@@ -486,6 +534,7 @@
   function bind(mount) {
     mount.querySelectorAll("[data-average-window]").forEach(button => button.addEventListener("click", () => { averageWindow = button.dataset.averageWindow; render(); }));
     mount.querySelectorAll("[data-average-view]").forEach(button => button.addEventListener("click", () => { averageView = button.dataset.averageView; render(); }));
+    mount.querySelectorAll("[data-opening-count]").forEach(button => button.addEventListener("click", () => { openingCount = Number(button.dataset.openingCount) === 12 ? 12 : 9; render(); }));
     mount.querySelectorAll("[data-dart-player]").forEach(button => button.addEventListener("click", () => {
       const player = button.dataset.dartPlayer;
       if (player === "all") selectedPlayers = null;
