@@ -52,15 +52,16 @@ function dashboardRow(x){
  return button('<span class="arena-mini-body"><span class="arena-mini-type">'+type+creator+'</span>'+title+'<span class="arena-mini-main">'+ring+'<span class="arena-mini-progress"><strong>'+(r.broken?'Serie beendet':met?amount(v)+' ✓':'Noch '+amount(remaining))+'</strong><small>'+(r.broken?'Nachtrag möglich':met?(v>t?'Ziel übertroffen':'Ziel geschafft'):daily?'Tagesziel offen':'Ziel offen')+(sub?' · '+sub:'')+'</small></span></span>'+(others?'<span class="arena-mini-peers">'+others+'</span>':'')+'</span>','details',c.id,'arena-dash-row arena-mini-card');
 }
 function priorities(items){
- const priority=x=>{const r=mine(x),m=membership(x),finished=r?.finishedOn||x.result.finishedOn;
+ const priority=x=>{
+  const r=mine(x),m=membership(x),q=x.result.chase;
+  if(x.result.closed)return Infinity;
   if(openInvite(x))return 0;
-  if(x.result.chase){const q=x.result.chase;if(!x.result.closed&&q.turn===identity())return q.remaining?0.5:4;if(!x.result.closed&&m?.joined_on)return 4;if(x.result.closed&&m?.joined_on&&finished&&day(date())-day(finished)<=2)return 2;if(!m?.joined_on&&q.accepted&&q.records.length>1&&day(date())-day(q.records.at(-1).day)<=1)return 5;return Infinity;}
-  if(r?.active&&!r.finished&&r.periods.at(-1)&&!r.periods.at(-1).met)return 1;
-  if(m?.joined_on&&finished&&day(date())-day(finished)<=2)return 2;
-  if(!x.result.closed&&x.challenge.kind!=='personal'&&!x.challenge.invitation_only&&!['declined','withdrawn','invited'].includes(m?.status)&&Date.now()-Date.parse(x.challenge.created_at)<2*86400000)return 3;
-  return r?.active&&!r.finished?4:Infinity;
+  if(x.challenge.starts_on>date()||!m?.joined_on||m.status!=='active'||!r?.active||r.finished||r.withdrawn)return Infinity;
+  if(q)return q.turn===identity()&&q.remaining>0?0.5:4;
+  if(r.periods?.at(-1)&&!r.periods.at(-1).met)return 1;
+  return 4;
  };
- return items.filter(x=>Number.isFinite(priority(x))).sort((a,b)=>priority(a)-priority(b));
+ return items.map(x=>({x,p:priority(x)})).filter(({p})=>Number.isFinite(p)).sort((a,b)=>a.p-b.p).map(({x})=>x);
 }
 // A viewed profile is never the acting device identity.
 function personalActive(items,person){
