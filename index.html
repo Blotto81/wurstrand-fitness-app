@@ -5597,7 +5597,7 @@ background:#0f172a
       history.scrollRestoration = "manual";
     }
 
-    const initialPanel = "dashboard";
+    const initialPanel = location.hash === "#arenaPanel" ? "arenaPanel" : "dashboard";
     const initialAnalysisSection = "overview";
     history.replaceState({
       wrc: true,
@@ -5605,22 +5605,21 @@ background:#0f172a
       analysisSection: initialAnalysisSection
     }, "", wrcRoute(initialPanel, { analysisSection: initialAnalysisSection }));
 
+    if (initialPanel === "arenaPanel") showTab("arenaPanel", menuLinkForPanel("arenaPanel"), { history: false });
+
     window.addEventListener("pageshow", event => {
       if (event.persisted) {
         monthArchiveChosen = false; dashboardArchiveMonth = null;
         initMonths(); initPlayerFilters(); initChartMonthFilter(); renderAll();
+        const restoredPanel = currentPanelId() === "arenaPanel" || location.hash === "#arenaPanel" ? "arenaPanel" : "dashboard";
         applyingWrcHistory = true;
-        showTab("dashboard", menuLinkForPanel("dashboard"), { history: false });
-        history.replaceState({
-          wrc: true,
-          panelId: "dashboard",
-          analysisSection: "overview"
-        }, "", "#dashboard");
+        showTab(restoredPanel, menuLinkForPanel(restoredPanel), { history: false });
+        history.replaceState({wrc: true, panelId: restoredPanel, analysisSection: "overview"}, "", wrcRoute(restoredPanel));
         applyingWrcHistory = false;
       }
       // Browsers may restore a stale native select value after initial render.
       if (ensureDashboardMonth()) renderAll();
-      window.scrollTo(0, 0);
+      if(currentPanelId() !== "arenaPanel") window.scrollTo(0, 0);
     });
     window.addEventListener("focus", () => { if (ensureDashboardMonth()) renderAll(); });
 

@@ -42,7 +42,7 @@ export function evaluate(c,members=[],results=[],activity=[],asOf=today()){
    if(r.person!==person||c.metric==='manual'&&r.challenge_id!==c.id)continue;
    const d=day(r.day??r.date),v=Math.max(0,Number(c.metric==='manual'?r.value:r[c.metric])||0);
    if(!Number.isFinite(v)||d<first||d>last)continue;
-   values.set(d,c.habit?Math.max(values.get(d)||0,Number(v>0)):c.metric!=='manual'||c.mechanic==='best'?Math.max(values.get(d)||0,v):(values.get(d)||0)+v);
+   values.set(d,(c.habit||c.metric==='manual'&&c.unit==='Erledigt')?Math.max(values.get(d)||0,Number(v>0)):c.metric!=='manual'||c.mechanic==='best'?Math.max(values.get(d)||0,v):(values.get(d)||0)+v);
   }
   return {person,m,first,last,values};
  });
