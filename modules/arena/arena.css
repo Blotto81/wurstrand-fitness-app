@@ -232,3 +232,19 @@
 .arena-trend .arena-chart-track i.missed{background:var(--arena-player);opacity:.4;outline:1px dashed var(--arena-player);outline-offset:-1px}
 .arena-trend .arena-chart-track i.met{background:var(--arena-player)}
 .arena-trend .arena-chart-track i.pending{background:var(--arena-player);opacity:.7}
+
+/* Contextual help: short hints on the choice cards, optional explanations at each field. */
+.arena-templates .arena-template-hint{font-size:.76rem;line-height:1.35;color:#b9c7d9;font-weight:400}
+.arena-help-field{position:relative;min-width:0;margin:12px 0}
+.arena-dialog .arena-help-field>label{margin:0;gap:8px;min-height:44px}
+.arena-dialog .arena-help-field>label:not(:has(input[type=checkbox])){grid-template-columns:minmax(0,1fr);padding-top:2px}
+.arena-dialog .arena-help-field>label:not(:has(input[type=checkbox]))::first-line{line-height:1.5}
+.arena-dialog .arena-help-field>label>input:not([type=checkbox]),.arena-dialog .arena-help-field>label>select,.arena-dialog .arena-help-field>label>textarea{margin-top:5px}
+.arena-dialog .arena-help-field>button.arena-help-toggle{position:absolute;top:-6px;right:0;width:36px!important;min-width:36px!important;min-height:36px!important;height:36px;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;color:#e8c978!important;border-radius:50%;font:700 15px/1 system-ui!important;display:grid;place-items:center}
+.arena-dialog .arena-help-toggle::before{content:"";position:absolute;inset:8px;border:1px solid currentColor;border-radius:50%;pointer-events:none}
+.arena-dialog .arena-help-toggle[aria-expanded=true]{background:#e8c97819!important}
+.arena-dialog .arena-help-field.arena-help-checkbox>label{padding-right:40px}
+.arena-dialog .arena-help-text{font-size:.84rem;line-height:1.5;color:#d4deed;background:#111d30;border-left:2px solid #e8c978;border-radius:0 8px 8px 0;margin-top:8px;padding:9px 10px;overflow-wrap:anywhere}
+#arenaChaseCreate .arena-help-field{margin:0}
+#arenaChaseCreate .arena-form-grid>.arena-help-field:last-child{grid-column:1/-1}
+@media(max-width:550px){.arena-templates .arena-template-hint{font-size:.72rem}.arena-dialog .arena-help-field>button.arena-help-toggle{width:40px!important;min-width:40px!important;min-height:40px!important;height:40px;top:-8px}.arena-dialog .arena-help-toggle::before{inset:10px}#arenaChaseCreate .arena-form-grid{grid-template-columns:1fr}}
