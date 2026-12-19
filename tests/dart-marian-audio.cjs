@@ -62,6 +62,19 @@ function audioContext() {
   }
   const alf = audioContext(); alf.draw([.999, 0]); await alf.WRCDartCallerAudio.playTurnScore(7, { dartCount: 3, playerName: 'Marian' });
   assert.match(alf.instances.at(-1).src, /score-7-fun-alf-/);
+  // The shortened ALF 7 has standard caller weight and retains the three-dart rule.
+  const sevenWav = fs.readFileSync(path.join(root, 'modules/dart-caller/audio/score-7-fun-alf-01.wav'));
+  assert.equal(sevenWav.readUInt32LE(40) / sevenWav.readUInt32LE(28), 3.5);
+  const sevenTest = audioContext(), sevenPool = [...sevenTest.test.turnScores[7]];
+  const sevenCounts = { voigt: 0, judith: 0, fun: 0, alf: 0 };
+  for (let i = 0; i < 335; i++) {
+    sevenTest.draw([(i + .5) / 335, 0]);
+    const source = sevenTest.test.randomSource(sevenPool);
+    sevenCounts[source.includes('-alf-') ? 'alf' : source.match(/-(voigt|judith|fun)-/)[1]]++;
+  }
+  assert.deepEqual(sevenCounts, { voigt: 100, judith: 100, fun: 35, alf: 100 });
+  sevenTest.draw([.999, 0]); await sevenTest.WRCDartCallerAudio.playTurnScore(7, { dartCount: 2, playerName: 'Marian' });
+  assert.doesNotMatch(sevenTest.instances.at(-1).src, /-alf-/);
   // ALF's 21 is an additional weighted caller, not a replacement or a special for other scores.
   const alf21 = audioContext();
   const pool21 = [...alf21.test.turnScores[21]];
@@ -82,7 +95,7 @@ function audioContext() {
   for (const dartCount of [1, 2, 3]) {
     const next = audioContext();
     next.draw([.999, 0]); await next.WRCDartCallerAudio.playTurnScore(21, { dartCount, playerName: 'Marian' });
-    assert.match(next.instances.at(-1).src, /score-21-fun-alf-01\.ogg\?v=58$/);
+    assert.match(next.instances.at(-1).src, /score-21-fun-alf-01\.ogg\?v=59$/);
     next.draw([.999, 0]); await next.WRCDartCallerAudio.playTurnScore(21, { dartCount, playerName: 'Marian' });
     assert.match(next.instances.at(-1).src, /score-21-(voigt|judith)-/);
   }

@@ -1,6 +1,6 @@
 (() => {
   const basePath = "modules/dart-caller/audio";
-  const audioVersion = "58";
+  const audioVersion = "59";
   const asset = filename => `${basePath}/${filename}?v=${audioVersion}`;
   const alfSeven = asset("score-7-fun-alf-01.wav");
   const alfTwentyOne = asset("score-21-fun-alf-01.ogg");
@@ -89,8 +89,7 @@
   const pendingPriorityCalls = [];
 
   function callerName(source) {
-    if (source === alfSeven) return "alf";
-    if (source === alfTwentyOne) return "alf-standard";
+    if (source === alfSeven || source === alfTwentyOne) return "alf";
     if (source.includes("-fun-")) return "fun";
     return source.match(/-(voigt|judith|marco|niebel|gomesch)-/)?.[1] || "wrc";
   }
@@ -111,8 +110,8 @@
     const groups = [...callerGroups.entries()].map(([caller, takes]) => ({
       caller,
       takes,
-      // ALF at 7 retains its existing higher weight; ALF at 21 has standard weight.
-      weight: caller === "alf" ? 5 / 3 : (caller === "marco" || caller === "niebel") ? 1.25 : caller === "fun" ? 0.35 : caller === "gomesch" ? 0.5 : 1
+      // ALF has the same base weight as a standard caller.
+      weight: (caller === "marco" || caller === "niebel") ? 1.25 : caller === "fun" ? 0.35 : caller === "gomesch" ? 0.5 : 1
     }));
     const totalWeight = groups.reduce((sum, group) => sum + group.weight, 0);
     let draw = Math.random() * totalWeight;
