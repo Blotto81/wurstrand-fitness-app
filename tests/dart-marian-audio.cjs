@@ -147,6 +147,31 @@ function audioContext() {
   await interrupted.WRCDartCallerAudio.playTurnScore(80,{dartCount:3});
   interrupted.draw([.125,0,0]);old.events.ended();
   assert.equal(interrupted.instances.length,2);
+  // "Ohne Plan" requires actual spatially scattered X01 darts, not merely a low score.
+  assert.ok(fs.existsSync(path.join(root,'modules/dart-caller/audio/bonus-alf-ohneplan-01.ogg')));
+  const scatterDarts = bases=>bases.map(base=>({base,multiplier:1}));
+  const weirdCases=[scatterDarts([1,3,14]),scatterDarts([20,3,0])];
+  for(const darts of weirdCases){
+    const score=darts.reduce((sum,dart)=>sum+dart.base,0), counts={normal:0,alf:0,scatter:0,none:0};
+    for(let i=0;i<1000;i++){
+      const run=audioContext();run.draw([0,0]);
+      await run.WRCDartCallerAudio.playTurnScore(score,{dartCount:3,darts,playerName:'Fabi'});
+      run.draw([(i+.5)/1000,0,0]);run.instances[0].events.ended();
+      const bonus=run.instances[1]?.src;
+      counts[!bonus?'none':bonus.includes('bonus-alf-ohneplan')?'scatter':bonus.includes('bonus-alf-yeah')?'alf':'normal']++;
+    }
+    assert.deepEqual(counts,{normal:120,alf:15,scatter:100,none:765});
+  }
+  for(const [darts,score] of [
+    [scatterDarts([20,1,5]),26], [scatterDarts([1,1,1]),3], [scatterDarts([20,1,0]),21],
+    [scatterDarts([0,0,3]),3], [scatterDarts([18,19,20]),57], [scatterDarts([1,3,14]),17],
+    [[{base:1,multiplier:3},{base:3,multiplier:1},{base:14,multiplier:1}],20], [[],18]
+  ]){
+    const run=audioContext();run.draw([0,0]);
+    await run.WRCDartCallerAudio.playTurnScore(score,{dartCount:3,darts,playerName:'Fabi'});
+    run.draw([.18,0,0]);run.instances[0].events.ended();
+    assert.equal(run.instances.length,1);
+  }
   // Exercise the actual caller's throw and finish paths; no game is saved to a backend.
   const calls = [], mount = { querySelectorAll: () => [], querySelector: () => null, addEventListener() {} };
   const game = { window: { matchMedia: () => ({ matches: true }), setTimeout: () => 1, clearTimeout() {},
