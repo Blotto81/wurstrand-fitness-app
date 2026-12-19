@@ -89,6 +89,11 @@ function gameContext(mode) {
 (async()=>{
   const s=stageContext();
   assert.equal(s.api.chooseRecording('Fabi'),null);
+  const approvedBasti = s.api.chooseRecording('Basti');
+  assert.equal(approvedBasti.mc, 'Hartmut');
+  assert.equal(approvedBasti.language, 'de');
+  assert.equal(s.ctx.WRCDartWalkOnCatalog.players.basti.nickname, 'The Young Gun');
+  assert.ok(fs.existsSync(path.join(root, approvedBasti.src)));
   const clip=(player,mc,language,take)=>({player,mc,language,src:`modules/dart-caller/walk-ons/${player}-${mc}-${language}-${take}.mp3`});
   s.ctx.WRCDartWalkOnCatalog.recordings=[
     clip('fabi','Hartmut','de',1),clip('fabi','Hartmut','en',2),clip('fabi','Alex','en',1),
