@@ -9,6 +9,8 @@ window.WRCDartWalkOnCatalog = {
   },
   recordings: [
     { player: "basti", mc: "Hartmut", language: "de",
-      src: "modules/dart-caller/walk-ons/basti-hartmut-de-mein-ding-arena-03.mp3" }
+      src: "modules/dart-caller/walk-ons/basti-hartmut-de-mein-ding-arena-03.mp3" },
+    { player: "basti", mc: "Hartmut", language: "en",
+      src: "modules/dart-caller/walk-ons/basti-hartmut-en-mein-ding-arena-01.mp3" }
   ]
 };
