@@ -89,7 +89,8 @@
   const pendingPriorityCalls = [];
 
   function callerName(source) {
-    if (source === alfSeven || source === alfTwentyOne) return "alf";
+    if (source === alfSeven) return "alf";
+    if (source === alfTwentyOne) return "alf-standard";
     if (source.includes("-fun-")) return "fun";
     return source.match(/-(voigt|judith|marco|niebel|gomesch)-/)?.[1] || "wrc";
   }
@@ -110,7 +111,7 @@
     const groups = [...callerGroups.entries()].map(([caller, takes]) => ({
       caller,
       takes,
-      // ALF gets two thirds more weight than a standard caller, not a 2/3 share.
+      // ALF at 7 retains its existing higher weight; ALF at 21 has standard weight.
       weight: caller === "alf" ? 5 / 3 : (caller === "marco" || caller === "niebel") ? 1.25 : caller === "fun" ? 0.35 : caller === "gomesch" ? 0.5 : 1
     }));
     const totalWeight = groups.reduce((sum, group) => sum + group.weight, 0);

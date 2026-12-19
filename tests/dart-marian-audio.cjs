@@ -71,6 +71,14 @@ function audioContext() {
   assert.equal(pool21.filter(s => s.includes('score-21-fun-alf-01.ogg')).length, 1);
   assert.ok(Object.entries(alf21.test.turnScores).every(([score, files]) => score === '21' || files.every(s => !s.includes('score-21-fun-alf-01.ogg'))));
   assert.ok(fs.existsSync(path.join(root, 'modules/dart-caller/audio/score-21-fun-alf-01.ogg')));
+  // Each of the three voices has equal base probability, regardless of multiple takes.
+  const counts21 = { voigt: 0, judith: 0, alf: 0 };
+  for (let i = 0; i < 600; i++) {
+    alf21.draw([(i + .5) / 600, 0]);
+    const source = alf21.test.randomSource(pool21);
+    counts21[source.match(/-(voigt|judith|alf)-/)[1]]++;
+  }
+  assert.deepEqual(counts21, { voigt: 200, judith: 200, alf: 200 });
   for (const dartCount of [1, 2, 3]) {
     const next = audioContext();
     next.draw([.999, 0]); await next.WRCDartCallerAudio.playTurnScore(21, { dartCount, playerName: 'Marian' });
