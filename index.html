@@ -425,36 +425,19 @@ body{padding-bottom:calc(77px + env(safe-area-inset-bottom))!important}
 
           const careerAverages = Object.create(null);
           try {
-            const gameModes = new Map(gameList.map(game => [String(game.id), String(game.mode || "")]));
-            const visits = new Map();
+            const eligibleGames = gameList.filter(game => /301|501/i.test(String(game.mode || "")));
+            const gameIds = new Set(eligibleGames.map(game => String(game.id)));
+            const throws = [];
             for (let from = 0; ; from += 1000) {
               const { data, error: dartError } = await supabaseClient.from("dart_throws")
-                .select("game_id,player,turn_number,scored_value,is_bust")
+                .select("game_id,player,turn_number,dart_position,scored_value,is_bust")
                 .order("id", { ascending: true }).range(from, from + 999);
               if (dartError) throw dartError;
-              (data || []).forEach(dart => {
-                if (!fixedPlayers.includes(dart.player)) return;
-                const mode = (gameModes.get(String(dart.game_id)) || "").toLowerCase();
-                if (!mode.includes("301") && !mode.includes("501")) return;
-                const key = [dart.game_id, dart.player, dart.turn_number].join(":");
-                const visit = visits.get(key) || { player: dart.player, darts: 0, points: 0, bust: false };
-                visit.darts++;
-                visit.points += Number(dart.scored_value || 0);
-                visit.bust ||= Boolean(dart.is_bust);
-                visits.set(key, visit);
-              });
+              throws.push(...(data || []).filter(dart => fixedPlayers.includes(dart.player) && gameIds.has(String(dart.game_id))));
               if (!data || data.length < 1000) break;
             }
-            const totals = Object.create(null);
-            visits.forEach(visit => {
-              const total = totals[visit.player] || { darts: 0, points: 0 };
-              total.darts += visit.darts;
-              total.points += visit.bust ? 0 : visit.points;
-              totals[visit.player] = total;
-            });
             fixedPlayers.forEach(player => {
-              const total = totals[player];
-              careerAverages[player] = total?.darts ? (total.points * 3 / total.darts).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : null;
+              careerAverages[player] = window.WRCDartAverage.summarizePlayer(player, throws, eligibleGames);
             });
           } catch (averageError) {
             console.warn("Dart career average unavailable:", averageError);
@@ -676,7 +659,7 @@ body{padding-bottom:calc(77px + env(safe-area-inset-bottom))!important}
 
                             </div>
 
-                            </details><div class="dart-career-average"><span>🎯 Karriere-Average · All Time</span><strong>${careerAverages[player.player] ?? "–"}</strong><small>3-Dart-Average · 301/501 · alle erfassten Caller-Würfe</small></div>
+                            </details><div class="dart-career-average"><span>🎯 Karriere-Average · All Time</span><strong>${window.WRCDartAverage?.formatAverage(careerAverages[player.player]?.average ?? null) ?? "–"}</strong>${window.WRCDartAverage?.renderOpeningAverages(careerAverages[player.player]) ?? ""}<small>3-Dart-Average · 301/501 · alle erfassten Caller-Würfe</small></div>
 
                             <div class="dart-player-details">
 
