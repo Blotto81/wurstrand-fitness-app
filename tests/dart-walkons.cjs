@@ -95,6 +95,15 @@ function gameContext(mode) {
   assert.equal(s.ctx.WRCDartWalkOnCatalog.players.basti.nickname, 'The Young Gun');
   assert.equal(s.ctx.WRCDartWalkOnCatalog.players.fabi.nickname, 'The Grandmaster');
   assert.ok(fs.existsSync(path.join(root, approvedBasti.src)));
+  const bastiLanguages={de:0,en:0};
+  for(let i=0;i<200;i++){
+    const draws=[.25,(i+.5)/200];
+    const record=s.api.chooseRecording('Basti',()=>draws.shift());
+    assert.equal(record.mc,'Hartmut');
+    assert.ok(fs.existsSync(path.join(root,record.src)));
+    bastiLanguages[record.language]++;
+  }
+  assert.deepEqual(bastiLanguages,{de:100,en:100});
   const clip=(player,mc,language,take)=>({player,mc,language,src:`modules/dart-caller/walk-ons/${player}-${mc}-${language}-${take}.mp3`});
   s.ctx.WRCDartWalkOnCatalog.recordings=[
     clip('fabi','Hartmut','de',1),clip('fabi','Hartmut','en',2),clip('fabi','Alex','en',1),
