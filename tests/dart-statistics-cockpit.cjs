@@ -73,6 +73,6 @@ assert.match(index,/id="dartStatsOverview" data-dart-cockpit-panel="overview"/);
 assert.match(index,/id="dartStatsAnalysis" data-dart-cockpit-panel="analysis"/);
 assert.match(index,/data-dart-focus-player=/);
 const dart=read("modules/dart/dart.js");
-assert.match(dart,/window\.WRCOpenSharedDartStatistics = \(\) => \{\s*openPanelDetails\("dartStatsPanel"\)/);
+assert.match(dart,/window\.WRCOpenSharedDartStatistics = \(player = null\) => \{[\s\S]*?openPanelDetails\("dartStatsPanel"\)/);
 assert.doesNotMatch(dart,/replaceChildren\(existingStatsPage\)/);
 console.log("Dart cockpit: all six sections, isolated content, shared player/period filters, archive and separate fitness period, canonical route passed.");

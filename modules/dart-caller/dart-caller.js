@@ -1181,6 +1181,7 @@
         await refreshHighTurnHistory();
         if (typeof window.WRCRefreshDartHistory === "function") await window.WRCRefreshDartHistory();
         if (typeof window.loadDartStatistics === "function") window.loadDartStatistics();
+        window.dispatchEvent(new CustomEvent("wrc:dart-game-saved", { detail: { deleted: true } }));
       }
     }
     window.clearTimeout(toastTimer);

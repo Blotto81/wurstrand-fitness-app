@@ -253,7 +253,9 @@ if (dartPanel) {
     resultCapture.hidden = false;
   });
 
-  window.WRCOpenSharedDartStatistics = () => {
+  window.WRCOpenSharedDartStatistics = (player = null) => {
+    window.WRCDartStatsSelectPlayer?.(player);
+    if (player) selectDartCockpit("scoring");
     openPanelDetails("dartStatsPanel");
   };
 
@@ -354,6 +356,7 @@ if (resultsDeleteError) {
     }
 
     loadHistory();
+    window.dispatchEvent(new CustomEvent("wrc:dart-game-saved", { detail: { deleted: true } }));
 });
   const placementGrids = {
     1: document.getElementById("dartWinnerGrid"),
@@ -644,6 +647,7 @@ saveButton.addEventListener("click", async () => {
 
     alert("✅ Dart-Ergebnis erfolgreich gespeichert!");
     await loadHistory();
+    window.dispatchEvent(new CustomEvent("wrc:dart-game-saved", { detail: { mode: gameMode } }));
 
     playerGrid
         .querySelectorAll(".dart-player-button")

@@ -367,21 +367,17 @@ body{padding-bottom:calc(77px + env(safe-area-inset-bottom))!important}
             '<p class="dart-stats-loading">Statistiken werden geladen …</p>';
 
 
-          const { data: games, error } = await supabaseClient
-            .from("dart_games")
-            .select(`
-                    id,
-                    mode,
-                    game_date,
-                    created_at,
-                    dart_results (
-                        player,
-                        place
-                    )
-                `)
-            .order("game_date", { ascending: false })
-            .order("created_at", { ascending: false });
-
+          const games = [];
+          let error;
+          for (let from = 0; ; from += 1000) {
+            const response = await supabaseClient.from("dart_games").select(`
+              id, mode, game_date, created_at, dart_results (player, place)
+            `).order("game_date", { ascending: false }).order("created_at", { ascending: false })
+              .order("id", { ascending: false }).range(from, from + 999);
+            if (response.error) { error = response.error; break; }
+            games.push(...(response.data || []));
+            if (!response.data || response.data.length < 1000) break;
+          }
 
           if (error) {
 
@@ -424,7 +420,7 @@ body{padding-bottom:calc(77px + env(safe-area-inset-bottom))!important}
 
           const careerAverages = Object.create(null);
           try {
-            const eligibleGames = gameList.filter(game => /301|501/i.test(String(game.mode || "")));
+            const eligibleGames = gameList.filter(game => /^WRC Caller (301|501)$/i.test(String(game.mode || "")));
             const gameIds = new Set(eligibleGames.map(game => String(game.id)));
             const throws = [];
             for (let from = 0; ; from += 1000) {
@@ -682,6 +678,9 @@ body{padding-bottom:calc(77px + env(safe-area-inset-bottom))!important}
           .addEventListener("click", loadDartStatistics);
 
 
+        window.addEventListener("wrc:dart-game-saved", () => {
+          if (document.getElementById("dartStatsPanel")?.classList.contains("active")) loadDartStatistics();
+        });
         window.addEventListener("DOMContentLoaded", () => {
           let savedTab = "overview";
           try { savedTab = sessionStorage.getItem("wrc-dart-stats-tab") || "overview"; } catch {}
@@ -4592,8 +4591,8 @@ background:#0f172a
       };
       const { data: dartResults } = await supabaseClient
         .from("dart_results")
-        .select("player, place");
-      const dartStats = [1, 2, 3, 4].map(place =>
+        .select("player, place").eq("player", player);
+      const dartStats = [1, 2, 3, 4, 5, 6].map(place =>
         (dartResults || []).filter(result =>
           result.player === player && result.place === place
         ).length
@@ -4735,6 +4734,8 @@ background:#0f172a
         <div class="player-share-main">🥈 ${dartStats[1]}</div>
         <div class="player-share-main">🥉 ${dartStats[2]}</div>
         <div class="player-share-main">4️⃣ ${dartStats[3]}</div>
+        ${dartStats[4] ? `<div class="player-share-main">5️⃣ ${dartStats[4]}</div>` : ""}
+        ${dartStats[5] ? `<div class="player-share-main">6️⃣ ${dartStats[5]}</div>` : ""}
     </div>
 </div>
 `;
@@ -5050,41 +5051,38 @@ background:#0f172a
       dartAverageCard.setAttribute("tabindex", "0");
       dartAverageCard.setAttribute("aria-label", "Dart-Statistiken und Wurfprofil öffnen");
       dartAverageCard.style.cursor = "pointer";
-      dartAverageCard.onclick = () => openPanelDetails("dartStatsPanel");
+      dartAverageCard.onclick = () => window.WRCOpenSharedDartStatistics(player);
       dartAverageCard.onkeydown = event => {
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();
-          openPanelDetails("dartStatsPanel");
+          window.WRCOpenSharedDartStatistics(player);
         }
       };
       (async () => {
         try {
-          const { data: games, error: gamesError } = await supabaseClient.from("dart_games").select("id,mode");
-          if (gamesError) throw gamesError;
-          const eligible = new Set((games || []).filter(g => /301|501/i.test(String(g.mode || ""))).map(g => String(g.id)));
-          const visits = new Map();
+          const games = [];
           for (let from = 0; ; from += 1000) {
-            const { data, error } = await supabaseClient.from("dart_throws")
-              .select("game_id,turn_number,scored_value,is_bust")
-              .eq("player", player).order("id", { ascending: true }).range(from, from + 999);
+            const { data, error } = await supabaseClient.from("dart_games")
+              .select("id,mode,game_date,created_at").in("mode", ["WRC Caller 301","WRC Caller 501"])
+              .order("id").range(from, from + 999);
             if (error) throw error;
-            (data || []).forEach(d => {
-              if (!eligible.has(String(d.game_id))) return;
-              const key = String(d.game_id) + ":" + String(d.turn_number);
-              const visit = visits.get(key) || { darts: 0, points: 0, bust: false };
-              visit.darts++;
-              visit.points += Number(d.scored_value || 0);
-              visit.bust ||= Boolean(d.is_bust);
-              visits.set(key, visit);
-            });
+            games.push(...(data || []));
             if (!data || data.length < 1000) break;
           }
-          let darts = 0, points = 0;
-          visits.forEach(v => { darts += v.darts; points += v.bust ? 0 : v.points; });
+          const throws = [];
+          for (let from = 0; ; from += 1000) {
+            const { data, error } = await supabaseClient.from("dart_throws")
+              .select("game_id,player,turn_number,dart_position,scored_value,is_bust")
+              .eq("player", player).order("id", { ascending: true }).range(from, from + 999);
+            if (error) throw error;
+            throws.push(...(data || []));
+            if (!data || data.length < 1000) break;
+          }
+          const avg = window.WRCDartAverage.summarizePlayer(player, throws, games || []);
           if (!dartAverageCard.isConnected) return;
-          dartAverageCard.innerHTML = '<strong>🎯 Dart-Karriere-Average ↗: ' +
-            (darts ? (points * 3 / darts).toLocaleString("de-DE", {minimumFractionDigits:1,maximumFractionDigits:1}) : "–") +
-            '</strong><small>All Time · 3-Dart-Average aus ' + darts.toLocaleString("de-DE") + ' Caller-Darts (301/501) · Antippen für Statistiken</small>';
+          dartAverageCard.innerHTML = '<strong>🎯 Dart-Karriere-Average ↗: ' + window.WRCDartAverage.formatAverage(avg.average) +
+            '</strong>' + window.WRCDartAverage.renderOpeningAverages(avg) +
+            '<small>All Time · 3-Dart-Average aus ' + avg.totalDarts.toLocaleString("de-DE") + ' Caller-Darts (301/501) · Antippen für Statistiken</small>';
         } catch (error) {
           console.warn("Player dart average unavailable", error);
           if (dartAverageCard.isConnected) dartAverageCard.innerHTML = '<strong>🎯 Dart-Karriere-Average</strong><small>Momentan nicht verfügbar</small>';
@@ -5147,7 +5145,7 @@ background:#0f172a
       dartLink.type = "button";
       dartLink.className = "wrc-player-detail-link";
       dartLink.textContent = "🎯 Dart-Statistik & Wurfprofil öffnen";
-      dartLink.onclick = () => openPanelDetails("dartStatsPanel");
+      dartLink.onclick = () => window.WRCOpenSharedDartStatistics(player);
       gameBody.prepend(dartLink);
     }
 
