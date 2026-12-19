@@ -254,10 +254,7 @@ if (dartPanel) {
   });
 
   window.WRCOpenSharedDartStatistics = () => {
-    modeSelection.hidden = true;
-    callerMount.hidden = true;
-    resultCapture.hidden = false;
-    document.getElementById("dartStatsTab")?.click();
+    openPanelDetails("dartStatsPanel");
   };
 
   document.getElementById("openDartStatistics").addEventListener("click", () => window.WRCOpenSharedDartStatistics());
@@ -559,35 +556,8 @@ dartGameTab.addEventListener("click", () => {
   dartStatsView.classList.remove("active");
 });
 
-dartStatsTab.addEventListener("click", () => {
-  dartStatsTab.classList.add("selected");
-  dartGameTab.classList.remove("selected");
+dartStatsTab.addEventListener("click", () => window.WRCOpenSharedDartStatistics());
 
-  dartStatsView.classList.add("active");
-  dartGameView.classList.remove("active");
-
-  const existingStatsPage = document.querySelector(
-    "#dartStatsPanel .dart-stats-page"
-  );
-
-  const dartStatsContent =
-    document.getElementById("dartStatsContent");
-
-  if (existingStatsPage && dartStatsContent) {
-    dartStatsContent.replaceChildren(existingStatsPage);
-  }
-
-  if (typeof window.loadDartStatistics === "function") {
-    window.loadDartStatistics();
-  }
-  if (typeof window.WRCLoadDartThrowStats === "function") {
-    window.WRCLoadDartThrowStats();
-  }
-});
-
-
-
-;
 saveButton.addEventListener("click", async () => {
 
     const selectedPlayers = getSelectedPlayers();

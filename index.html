@@ -113,10 +113,6 @@ body{padding-bottom:calc(77px + env(safe-area-inset-bottom))!important}
 .wrc-player-motivation-item small{display:block;opacity:.8;line-height:1.4}
 
 /* Dart cockpit: one clear view at a time, with readable mobile controls. */
-.dart-cockpit-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:14px 0 18px;position:sticky;top:0;z-index:4;background:#101827;padding:9px 0}
-.dart-cockpit-tabs button{min-height:48px;border:1px solid #53647d;border-radius:12px;background:#24334c;color:#fff;font-size:clamp(14px,3.5vw,17px);font-weight:700;padding:9px 3px}
-.dart-cockpit-tabs button[aria-pressed="true"]{background:#f5b28c;color:#172033;border-color:#f5b28c}
-[data-dart-cockpit-panel][hidden]{display:none!important}
 .dart-win-chart{display:grid;gap:12px;margin:16px 0}
 .dart-win-row{display:grid;grid-template-columns:minmax(70px,1fr) minmax(75px,2fr) 45px;align-items:center;gap:8px;font-size:15px}
 .dart-win-row>small{grid-column:2/4;color:#b9c8dc;font-size:12px;margin-top:-6px}
@@ -268,83 +264,84 @@ body{padding-bottom:calc(77px + env(safe-area-inset-bottom))!important}
     <section id="dartStatsPanel" class="panel">
 
       <div class="dart-stats-page">
-
+        <div class="dart-stats-back-row"><button type="button" class="dart-stats-back" id="dartStatsBack">← Dart-Auswahl</button></div>
         <div class="dart-stats-header">
-          <div>
-            <h2>📊 Dart Statistiken</h2>
-            <p>Alle Ergebnisse und Platzierungen auf einen Blick.</p>
-          </div>
-
-          <button type="button" id="dartStatsReload" class="dart-stats-reload" title="Statistiken neu laden">
-            ↻
-          </button>
+          <div><h2>🎯 Dart-Statistiken</h2><p>Ergebnisse, Wurfwerte und Dartabende.</p></div>
+          <button type="button" id="dartStatsReload" class="dart-stats-reload" aria-label="Statistiken neu laden" title="Statistiken neu laden">↻</button>
         </div>
 
+        <nav class="dart-cockpit-tabs" aria-label="Dart-Statistikbereiche">
+          <button type="button" data-dart-cockpit="overview" aria-pressed="true" aria-controls="dartStatsOverview">Übersicht</button>
+          <button type="button" data-dart-cockpit="players" aria-pressed="false" aria-controls="dartStatsPeople">Spieler</button>
+          <button type="button" data-dart-cockpit="scoring" aria-pressed="false" aria-controls="dartStatsAnalysis">Scoring</button>
+          <button type="button" data-dart-cockpit="hits" aria-pressed="false" aria-controls="dartStatsAnalysis">Treffer</button>
+          <button type="button" data-dart-cockpit="finishes" aria-pressed="false" aria-controls="dartStatsAnalysis">Checkouts</button>
+          <button type="button" data-dart-cockpit="sessions" aria-pressed="false" aria-controls="dartStatsAnalysis">Dartabende</button>
+        </nav>
 
-        <nav class="dart-cockpit-tabs" aria-label="Dart-Statistikbereiche"><button type="button" data-dart-cockpit="throws" aria-pressed="true">🎯 Wurfprofil</button><button type="button" data-dart-cockpit="overview" aria-pressed="false">Übersicht</button><button type="button" data-dart-cockpit="players" aria-pressed="false">Spieler</button></nav>
-        <div data-dart-cockpit-panel="overview" hidden><div id="dartStatsSummary" class="dart-stats-summary">
-          <div class="dart-stats-summary-card">
-            <span>🎯 Partien</span>
-            <strong>–</strong>
+        <div id="dartStatsOverview" data-dart-cockpit-panel="overview" class="dart-cockpit-content">
+          <h3 class="dart-content-heading">Ergebnisse im Überblick</h3>
+          <p class="dart-content-note">Alle erfassten Partien · Caller und manuelle Ergebnisse</p>
+          <div id="dartStatsSummary" class="dart-stats-summary">
+            <div class="dart-stats-summary-card"><span>Partien</span><strong>–</strong></div>
+            <div class="dart-stats-summary-card"><span>Spieler</span><strong>–</strong></div>
+            <div class="dart-stats-summary-card"><span>Häufigster Modus</span><strong>–</strong></div>
           </div>
-
-          <div class="dart-stats-summary-card">
-            <span>👥 Spieler</span>
-            <strong>–</strong>
-          </div>
-
-          <div class="dart-stats-summary-card">
-            <span>⭐ Häufigster Modus</span>
-            <strong>–</strong>
-          </div>
+          <section class="dart-stats-section">
+            <h3>Siegquoten</h3>
+            <div id="dartWinChart" class="dart-win-chart" aria-label="Siegquoten der Spieler"><p class="dart-stats-loading">Statistiken werden geladen …</p></div>
+            <details class="dart-recent-details dart-stat-disclosure"><summary>Rangliste &amp; Platzierungen</summary><div id="dartStatsRanking" class="dart-stats-ranking"><p class="dart-stats-loading">Statistiken werden geladen …</p></div></details>
+          </section>
+          <details class="dart-stats-section dart-recent-details dart-stat-disclosure"><summary>Letzte fünf Partien je Spieler</summary>
+            <div id="dartStatsRecent" class="dart-stats-recent"><p class="dart-stats-loading">Statistiken werden geladen …</p></div>
+          </details>
         </div>
 
-
-        <div class="dart-stats-section">
-          <h3>🏆 Siegquoten</h3>
-          <div id="dartWinChart" class="dart-win-chart" aria-label="Siegquoten der Spieler"></div>
-
-          <details class="dart-recent-details"><summary>Vollständige Rangliste anzeigen</summary><div id="dartStatsRanking" class="dart-stats-ranking">
-            <p class="dart-stats-loading">Statistiken werden geladen …</p>
-          </div></details>
+        <div id="dartStatsPeople" data-dart-cockpit-panel="players" class="dart-cockpit-content" hidden>
+          <h3 class="dart-content-heading">Spielervergleich</h3>
+          <p class="dart-content-note">Average aus den Caller-Partien, Platzierungen aus allen erfassten Ergebnissen.</p>
+          <div id="dartStatsPlayers" class="dart-stats-player-grid"><p class="dart-stats-loading">Statistiken werden geladen …</p></div>
         </div>
 
-
-        </div><div data-dart-cockpit-panel="players" hidden><div class="dart-stats-section">
-          <h3>👤 Spielerübersicht</h3>
-
-          <div id="dartStatsPlayers" class="dart-stats-player-grid">
-            <p class="dart-stats-loading">Statistiken werden geladen …</p>
-          </div>
+        <div id="dartStatsAnalysis" data-dart-cockpit-panel="analysis" class="dart-cockpit-content" hidden>
+          <div id="dartThrowStats"><div class="dart-throw-loading">Wurfdaten werden geladen …</div></div>
         </div>
-
-
-        <details class="dart-stats-section dart-recent-details"><summary>🔥 Letzte fünf Spiele anzeigen</summary>
-
-          <div id="dartStatsRecent" class="dart-stats-recent">
-            <p class="dart-stats-loading">Statistiken werden geladen …</p>
-          </div>
-        </details>
-
-        </div><div data-dart-cockpit-panel="throws"><div id="dartThrowStats"></div></div>
-
       </div>
-
-
-      
-
 
       <script>
 
-        function selectDartCockpit(tab) {
+        const dartAnalysisTabs = new Set(["scoring", "hits", "finishes", "sessions"]);
+        let activeDartCockpit = "overview";
+        function selectDartCockpit(tab, scroll = false) {
+          if (!["overview","players","scoring","hits","finishes","sessions"].includes(tab)) tab = "overview";
+          const changed = activeDartCockpit !== tab;
+          activeDartCockpit = tab;
+          const panelName = dartAnalysisTabs.has(tab) ? "analysis" : tab;
           document.querySelectorAll("[data-dart-cockpit]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.dartCockpit === tab)));
-          document.querySelectorAll("[data-dart-cockpit-panel]").forEach(panel => { panel.hidden = panel.dataset.dartCockpitPanel !== tab; });
+          document.querySelectorAll("[data-dart-cockpit-panel]").forEach(panel => { panel.hidden = panel.dataset.dartCockpitPanel !== panelName; });
+          if (dartAnalysisTabs.has(tab)) window.WRCDartStatsView?.(tab);
+          try { sessionStorage.setItem("wrc-dart-stats-tab", tab); } catch {}
+          if (scroll && changed) document.querySelector(".dart-cockpit-tabs")?.scrollIntoView({block:"start"});
         }
         document.addEventListener("click", event => {
           const button = event.target.closest("[data-dart-cockpit]");
-          if (button) selectDartCockpit(button.dataset.dartCockpit);
+          if (button) selectDartCockpit(button.dataset.dartCockpit, true);
+          const playerButton = event.target.closest("[data-dart-focus-player]");
+          if (playerButton) {
+            window.WRCDartStatsSelectPlayer?.(playerButton.dataset.dartFocusPlayer);
+            selectDartCockpit("scoring", true);
+          }
         });
-        async function loadDartStatistics() {
+        document.getElementById("dartStatsBack")?.addEventListener("click", () => {
+          window.WRCOpenDartSelection?.();
+          openPanelDetails("dartPanel");
+        });
+        let dartResultsPromise = null;
+        function loadDartStatistics() {
+          if (!dartResultsPromise) dartResultsPromise = fetchDartStatistics().finally(() => { dartResultsPromise = null; });
+          return dartResultsPromise;
+        }
+        async function fetchDartStatistics() {
 
           const summaryElement =
             document.getElementById("dartStatsSummary");
@@ -359,6 +356,7 @@ body{padding-bottom:calc(77px + env(safe-area-inset-bottom))!important}
             document.getElementById("dartStatsRecent");
 
 
+          document.getElementById("dartWinChart").innerHTML = '<p class="dart-stats-loading">Statistiken werden geladen …</p>';
           rankingElement.innerHTML =
             '<p class="dart-stats-loading">Statistiken werden geladen …</p>';
 
@@ -389,8 +387,9 @@ body{padding-bottom:calc(77px + env(safe-area-inset-bottom))!important}
 
             console.error("DART STATS ERROR:", error);
 
+            document.getElementById("dartWinChart").innerHTML = '<p class="dart-stats-error">Statistiken konnten nicht geladen werden. Bitte ↻ antippen.</p>';
             rankingElement.innerHTML =
-              '<p class="dart-stats-error">❌ Statistiken konnten nicht geladen werden.</p>';
+              '<p class="dart-stats-error">Statistiken konnten nicht geladen werden.</p>';
 
             playersElement.innerHTML = "";
             recentElement.innerHTML = "";
@@ -553,7 +552,7 @@ body{padding-bottom:calc(77px + env(safe-area-inset-bottom))!important}
                     <span>⭐ Häufigster Modus</span>
                     <strong>
                         ${mostPlayedMode
-              ? `${mostPlayedMode[0]} · ${mostPlayedMode[1]}×`
+              ? `${escapeHtml(mostPlayedMode[0])} · ${mostPlayedMode[1]}×`
               : "–"}
                     </strong>
                 </div>
@@ -563,6 +562,7 @@ body{padding-bottom:calc(77px + env(safe-area-inset-bottom))!important}
 
           if (!rankedPlayers.length) {
 
+            document.getElementById("dartWinChart").innerHTML = '<p class="dart-stats-empty">Noch keine Dart-Ergebnisse vorhanden.</p>';
             rankingElement.innerHTML =
               '<p class="dart-stats-empty">Noch keine Dart-Ergebnisse vorhanden.</p>';
 
@@ -576,7 +576,7 @@ body{padding-bottom:calc(77px + env(safe-area-inset-bottom))!important}
           }
 
 
-          document.getElementById("dartWinChart").innerHTML = rankedPlayers.map(p => {
+          document.getElementById("dartWinChart").innerHTML = rankedPlayers.slice().sort((a,b) => b.places[1]/b.games-a.places[1]/a.games || b.games-a.games).map(p => {
             const rate = Math.round(100 * p.places[1] / p.games);
             return `<div class="dart-win-row"><span>${escapeHtml(p.player)}</span><div class="dart-win-track"><div style="width:${rate}%"></div></div><strong>${rate}%</strong><small>${p.places[1]}/${p.games} Siege</small></div>`;
           }).join("");
@@ -620,73 +620,25 @@ body{padding-bottom:calc(77px + env(safe-area-inset-bottom))!important}
 
           playersElement.innerHTML = rankedPlayers
             .filter(player => fixedPlayers.includes(player.player))
+            .sort((a,b) => fixedPlayers.indexOf(a.player)-fixedPlayers.indexOf(b.player))
             .map(player => {
-
-              const averagePlace =
-                player.games > 0
-                  ? (player.placeSum / player.games)
-                    .toLocaleString("de-DE", {
-                      minimumFractionDigits: 1,
-                      maximumFractionDigits: 1
-                    })
-                  : "–";
-
+              const averagePlace = player.games > 0
+                ? (player.placeSum / player.games).toLocaleString("de-DE", {minimumFractionDigits:1,maximumFractionDigits:1})
+                : "–";
+              const wins = player.recent.filter(place => place === 1).length;
               return `
-
-                        <div class="dart-player-stat-card">
-
-                            <h4>👤 ${escapeHtml(player.player)}</h4>
-
-                            <details class="dart-player-placements"><summary>Platzierungen anzeigen</summary><div class="dart-player-medals">
-
-                                <div class="dart-player-medal">
-                                    🥇 ${player.places[1]}
-                                </div>
-
-                                <div class="dart-player-medal">
-                                    🥈 ${player.places[2]}
-                                </div>
-
-                                <div class="dart-player-medal">
-                                    🥉 ${player.places[3]}
-                                </div>
-
-                                <div class="dart-player-medal">
-                                    4️⃣ ${player.places[4]}
-                                </div>
-                        <div class="dart-player-medal">5️⃣ ${player.places[5]}</div>
-                        <div class="dart-player-medal">6️⃣ ${player.places[6]}</div>
-
-                            </div>
-
-                            </details><div class="dart-career-average"><span>🎯 Karriere-Average · All Time</span><strong>${window.WRCDartAverage?.formatAverage(careerAverages[player.player]?.average ?? null) ?? "–"}</strong>${window.WRCDartAverage?.renderOpeningAverages(careerAverages[player.player]) ?? ""}<small>3-Dart-Average · 301/501 · alle erfassten Caller-Würfe</small></div>
-
-                            <div class="dart-player-details">
-
-                                <div class="dart-player-detail">
-                                    <span>🎯 Partien</span>
-                                    <strong>${player.games}</strong>
-                                </div>
-
-                                <div class="dart-player-detail">
-                                    <span>📈 Ø Platz</span>
-                                    <strong>${averagePlace}</strong>
-                                </div>
-
-                                <div class="dart-player-detail">
-                                    <span>🔥 Letzte ${player.recent.length} Partien</span>
-                                    <strong>${player.recent.filter(place => place === 1).length} ${player.recent.filter(place => place === 1).length === 1 ? "Sieg" : "Siege"}</strong>
-                                </div>
-
-                            </div>
-
-                        </div>
-
-                    `;
-
-            })
-            .join("");
-
+                <article class="dart-player-stat-card">
+                  <div class="dart-player-card-head"><h4>${escapeHtml(player.player)}</h4><button type="button" class="dart-player-analysis-link" data-dart-focus-player="${escapeHtml(player.player)}" aria-label="Scoring-Details für ${escapeHtml(player.player)} öffnen">Scoring ↗</button></div>
+                  <div class="dart-career-average"><span>Karriere-Average · All Time</span><strong>${window.WRCDartAverage?.formatAverage(careerAverages[player.player]?.average ?? null) ?? "–"}</strong>${window.WRCDartAverage?.renderOpeningAverages(careerAverages[player.player]) ?? ""}<small>3-Dart-Average · Caller 301/501</small></div>
+                  <div class="dart-player-results-caption">Ergebnisse · alle Modi</div>
+                  <div class="dart-player-details">
+                    <div class="dart-player-detail"><span>Partien</span><strong>${player.games}</strong></div>
+                    <div class="dart-player-detail"><span>Ø Platz</span><strong>${averagePlace}</strong></div>
+                    <div class="dart-player-detail"><span>Letzte ${player.recent.length}</span><strong>${wins} ${wins===1?"Sieg":"Siege"}</strong></div>
+                  </div>
+                  <details class="dart-player-placements dart-stat-disclosure"><summary>Platzierungen</summary><div class="dart-player-medals">${[1,2,3,4,5,6].map(place=>`<div class="dart-player-medal"><small>Platz ${place}</small><b>${player.places[place]}</b></div>`).join("")}</div></details>
+                </article>`;
+            }).join("");
 
           const placeIcon = place => {
 
@@ -731,7 +683,13 @@ body{padding-bottom:calc(77px + env(safe-area-inset-bottom))!important}
 
 
         window.addEventListener("DOMContentLoaded", () => {
-          loadDartStatistics();
+          let savedTab = "overview";
+          try { savedTab = sessionStorage.getItem("wrc-dart-stats-tab") || "overview"; } catch {}
+          selectDartCockpit(savedTab);
+          if (document.getElementById("dartStatsPanel")?.classList.contains("active")) {
+            loadDartStatistics();
+            window.WRCLoadDartThrowStats?.();
+          }
         });
 
       </script>
@@ -2185,8 +2143,9 @@ background:#0f172a
         }
         renderPlayerOverview(); wrcRenderFundbuero();
       }
-      if (id === "dartStatsPanel" && typeof window.WRCLoadDartThrowStats === "function") {
-        window.WRCLoadDartThrowStats();
+      if (id === "dartStatsPanel") {
+        window.loadDartStatistics?.();
+        window.WRCLoadDartThrowStats?.();
       }
 
       if (id === "eintragen" && !editingId) {

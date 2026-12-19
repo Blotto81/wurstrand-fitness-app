@@ -9,6 +9,12 @@
   const BOARD_ORDER = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
   let selectedPlayers = null; // null means all players
   let selectedPeriod = "all";
+  let sessionPeriod = "all";
+  let activeView = "scoring";
+  let lastRenderedView = null;
+  let loadPromise = null;
+  let dataReady = false;
+  let loadFailed = false;
   let averageWindow = "all";
   let averageView = "trend";
   let openingCount = 9;
@@ -265,12 +271,12 @@
     const summary = averageSummary(allGames);
     const { totalDarts, average: lifetime } = summary;
     const format = formatAverage;
-    const lifetimeCard = '<div class="dart-average-lifetime"><span>All-Time-3-Dart-Average</span><strong>'+format(lifetime)+'</strong>'+renderOpeningAverages(summary)+'<small>'+allGames.length+' Spieler-Partien · '+totalDarts.toLocaleString("de-DE")+' Darts</small></div>';
-    const controls = '<div class="dart-average-controls" aria-label="Average-Zeitraum">' +
-      [["10","10"],["25","25"],["50","50"],["all","All Time"]].map(([v,label]) =>
+    const lifetimeCard = '<div class="dart-average-lifetime"><span>All-Time-3-Dart-Average</span><strong>'+format(lifetime)+'</strong>'+renderOpeningAverages(summary)+'<small>'+allGames.length+' Spieler-Partien · '+totalDarts.toLocaleString("de-DE")+' Darts · Caller 301/501</small></div>';
+    const controls = '<div class="dart-control-label">Zeitraum der Analyse · Partien je Spieler</div><div class="dart-average-controls dart-average-window" aria-label="Average-Zeitraum">' +
+      [["10","Letzte 10"],["25","25"],["50","50"],["all","Alle"]].map(([v,label]) =>
       '<button type="button" data-average-window="'+v+'" aria-pressed="'+(averageWindow===v)+'" class="'+(averageWindow===v?"selected":"")+'">'+label+'</button>').join("") +
-      '</div><div class="dart-average-controls" aria-label="Average-Darstellung">' +
-      [["trend","Verlauf"],["months","Monate"],["distribution","Verteilung"],["opening","Start-Average"],["visits","Aufnahme-Konstanz"]].map(([v,label]) =>
+      '</div><div class="dart-control-label">Auswertung</div><div class="dart-average-controls dart-average-views" aria-label="Average-Darstellung">' +
+      [["trend","Verlauf"],["months","Monate"],["distribution","Verteilung"],["opening","Start-Average"],["visits","Konstanz"]].map(([v,label]) =>
       '<button type="button" data-average-view="'+v+'" aria-pressed="'+(averageView===v)+'" class="'+(averageView===v?"selected":"")+'">'+label+'</button>').join("") + '</div>';
     const series = raw.map(s => ({ ...s, games: averageWindow === "all" ? s.games : s.games.slice(-Number(averageWindow)) }));
     if (averageView === "opening" || averageView === "visits") return '<section class="dart-average-panel"><h3>📈 Average & Langzeitentwicklung</h3>'+lifetimeCard+controls+scoringView(series,averageView,openingCount)+'</section>';
@@ -337,7 +343,7 @@
     return '<section class="dart-average-panel"><h3>📈 Average & Langzeitentwicklung</h3>'+
       lifetimeCard+
       controls+'<div class="dart-average-legend">'+legend+'</div>'+
-      '<div class="dart-average-chart-scroll"><svg class="dart-average-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Average '+escapeHtml(averageView)+' über den gewählten Zeitraum">'+grid+plot+axis+'</svg></div>'+
+      '<div class="dart-chart-swipe-hint">Diagramm bei Bedarf seitlich wischen</div><div class="dart-average-chart-scroll" tabindex="0" aria-label="Average-Diagramm"><svg class="dart-average-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Average '+escapeHtml(averageView)+' über den gewählten Zeitraum">'+grid+plot+axis+'</svg></div>'+
       '<p class="dart-average-trend">'+note+'</p></section>';
   }
 
@@ -358,7 +364,7 @@
     const triple = eligible.slice().sort((a,b)=>b.tripleRate-a.tripleRate)[0];
     const steady = eligible.filter(s=>s.games>=3).sort((a,b)=>a.spread-b.spread)[0];
     const comeback = eligible.filter(s=>s.games>=6 && s.gain>0).sort((a,b)=>b.gain-a.gain)[0];
-    return `<section class="dart-awards"><h3>🌭 WRC Dart-Auszeichnungen</h3><p>Nur bei mindestens 30 protokollierten Pfeilen; Formpreise brauchen mehrere Partien.</p><div class="dart-award-grid">${award("🎯 Triple-Jäger",triple,s=>`${(s.tripleRate*100).toFixed(1)}% Triple-Treffer`)}${award("🧊 Konstanzmaschine",steady,s=>`Schwankung: ${s.spread.toFixed(1)} Average-Punkte`)}${award("🚀 Aufsteiger",comeback,s=>`+${s.gain.toFixed(1)} Average-Punkte` )}</div></section>`;
+    return `<section class="dart-awards"><h3>🌭 WRC Dart-Auszeichnungen</h3><p>Triplequote im gewählten Zeitraum · Formpreise aus den letzten bis zu 10 Partien · mindestens 30 erfasste Pfeile.</p><div class="dart-award-grid">${award("🎯 Triple-Jäger",triple,s=>`${(s.tripleRate*100).toFixed(1)}% Triple-Treffer`)}${award("🧊 Konstanzmaschine",steady,s=>`Schwankung: ${s.spread.toFixed(1)} Average-Punkte`)}${award("🚀 Aufsteiger",comeback,s=>`+${s.gain.toFixed(1)} Average-Punkte` )}</div></section>`;
   }
 
   function accuracyProfile(rows) {
@@ -395,7 +401,7 @@
       return '<div style="'+card+';margin-top:10px"><strong>Entwicklung · '+(k==="miss"?"Fehlwürfe":"Überwerfen")+'</strong><svg viewBox="0 0 310 140" width="100%" role="img" aria-label="Quote je Spieltag">'+[0,max/2,max].map(n=>'<line x1="38" x2="288" y1="'+(112-n*90/max)+'" y2="'+(112-n*90/max)+'" stroke="currentColor" opacity=".18" stroke-dasharray="3 4"/><text x="32" y="'+(115-n*90/max)+'" text-anchor="end" font-size="9" fill="currentColor">'+n+'%</text>').join("")+'<polyline fill="none" stroke="'+colors[k]+'" stroke-width="2.5" points="'+points.map(p=>p.x+','+p.y).join(" ")+'"/>'+points.map(p=>'<circle cx="'+p.x+'" cy="'+p.y+'" r="3" fill="'+colors[k]+'"><title>'+p.d.date+': '+fmt(p.d[k])+'</title></circle>').join("")+'<text x="38" y="130" font-size="9" fill="currentColor">'+data[0].date.slice(5)+'</text><text x="288" y="130" text-anchor="end" font-size="9" fill="currentColor">'+data.at(-1).date.slice(5)+'</text></svg></div>';
     };
     const compare=k=>{const ok=k==="miss"?earlier.darts&&latest?.darts:earlier.visits&&latest?.visits;const delta=ok?latest[k]-earlier[k]:null;return '<div style="'+card+'"><strong style="color:'+colors[k]+'">'+(k==="miss"?"Fehlwürfe":"Überwerfen")+'</strong><div><small>Früher</small> '+value(earlier,k)+'</div><div><small>Zuletzt</small> '+value(latest,k)+'</div>'+(delta===null?"":'<small style="color:'+(delta<0?"#4ade80":delta>0?"#fca5a5":"inherit")+'">'+(delta<0?"↓ ":delta>0?"↑ ":"")+Math.abs(delta).toFixed(1).replace(".",",")+' Prozentpunkte</small>')+'</div>'};
-    return '<section class="dart-visual-insights" style="padding:12px"><h4>🎯 Fehlwürfe &amp; Überwerfen</h4><div style="'+grid+'">'+tile("miss","Fehlwürfe (Miss)",total.misses+" von "+total.darts+" Pfeilen")+tile("bust","Überwerfen (Bust)",total.visits?total.busts+" von "+total.visits+" Aufnahmen":"Keine 301/501-Aufnahmen")+'</div>'+(people.length>1?'<div style="'+card+';margin-top:10px"><strong>Spielervergleich</strong><div style="display:grid;grid-template-columns:minmax(0,1.2fr) 1fr 1fr;gap:8px;margin-top:8px"><small>Spieler</small><small style="color:'+colors.miss+'">Fehlwürfe</small><small style="color:'+colors.bust+'">Überwerfen</small>'+people.map(p=>'<strong style="overflow-wrap:anywhere">'+escapeHtml(p.name)+'</strong><span>'+value(p,"miss")+'</span><span>'+value(p,"bust")+'</span>').join("")+'</div></div>':"")+chart("miss")+chart("bust")+(daily.length>1?'<h4 style="margin:14px 0 8px">Letzter Spieltag im Vergleich</h4><div style="'+grid+'">'+compare("miss")+compare("bust")+'</div>':"")+'<small style="display:block;margin-top:10px;opacity:.75">Fehlwürfe: Anteil aller Pfeile ohne Punkte. Überwerfen: Anteil der 301/501-Aufnahmen, die unter 0 führen.</small></section>';
+    return '<section class="dart-visual-insights" style="padding:12px"><h4>🎯 Fehlwürfe &amp; Überwerfen</h4><div style="'+grid+'">'+tile("miss","Fehlwürfe (Miss)",total.misses+" von "+total.darts+" Pfeilen")+tile("bust","Überwerfen (Bust)",total.visits?total.busts+" von "+total.visits+" Aufnahmen":"Keine 301/501-Aufnahmen")+'</div>'+(people.length>1?'<div style="'+card+';margin-top:10px"><strong>Spielervergleich</strong><div style="display:grid;grid-template-columns:minmax(0,1.2fr) 1fr 1fr;gap:8px;margin-top:8px"><small>Spieler</small><small style="color:'+colors.miss+'">Fehlwürfe</small><small style="color:'+colors.bust+'">Überwerfen</small>'+people.map(p=>'<strong style="overflow-wrap:anywhere">'+escapeHtml(p.name)+'</strong><span>'+value(p,"miss")+'</span><span>'+value(p,"bust")+'</span>').join("")+'</div></div>':"")+(daily.length>1?'<details class="dart-stat-disclosure" data-dart-detail="accuracy-trend"><summary>Entwicklung &amp; letzter Spieltag</summary>'+chart("miss")+chart("bust")+'<h4 style="margin:14px 0 8px">Letzter Spieltag im Vergleich</h4><div style="'+grid+'">'+compare("miss")+compare("bust")+'</div></details>':"")+'<small style="display:block;margin-top:10px;opacity:.75">Fehlwürfe: Anteil aller Pfeile ohne Punkte. Überwerfen: Anteil der 301/501-Aufnahmen, die unter 0 führen.</small></section>';
   }
 
   function replayFinishes(rows,games){
@@ -463,120 +469,155 @@
     const plot=monthly.length>=2?`<svg viewBox="0 0 320 158" style="width:100%;display:block" role="img" aria-label="Monatliche Finishquote von 0 bis 100 Prozent">${[0,25,50,75,100].map(v=>`<line x1="37" x2="305" y1="${125-v}" y2="${125-v}" stroke="currentColor" opacity=".18"/><text x="32" y="${128-v}" fill="currentColor" text-anchor="end" font-size="9">${v}%</text>`).join("")}${monthly.map((m,i)=>{const w=268/monthly.length,x=37+i*w;return `<rect x="${x+w*.15}" y="${125-m.rate}" width="${w*.7}" height="${m.rate}" rx="2" fill="#d4b66b"><title>${m.month}: ${pct(m.rate)} (${m.finishes.length}/${m.chances})</title></rect>${monthly.length<=8||i===0||i===monthly.length-1||i%Math.ceil(monthly.length/6)===0?`<text x="${x+w/2}" y="139" text-anchor="middle" fill="currentColor" font-size="9">${ml(m.month)}</text>`:""}`;}).join("")}</svg>`:"<small>Für den Verlauf sind mindestens zwei Monate mit Chancen nötig.</small>";
     const detail=(title,body)=>`<details style="${card};margin-top:10px"><summary style="cursor:pointer;font-weight:700">${title}</summary><div style="margin-top:10px">${body}</div></details>`;
     const playerDetails=players.map(p=>{const f=ranking(p.finishes)[0];return `<div style="${card}"><strong style="color:${COLORS[p.name]||"#d4b66b"}">${escapeHtml(p.name)}</strong><div style="${grid};margin-top:8px"><div><small>Direkt beim ersten Versuch</small><br><b>${pct(p.firstRate)}</b><br><small>${p.firstHits}/${p.firstChances}</small></div><div><small>Ø Pfeile bis auf 0</small><br><b>${num(p.avg)}</b></div><div><small>Bestes Finish</small><br><b>${p.best?.value??"–"}</b><br><small>${route(p.best)}</small></div><div><small>Häufigstes letztes Feld</small><br><b>${f?escapeHtml(f[0]):"–"}</b><br><small>${f?f[1]+"× · ":""}${p.high} über 100</small></div></div></div>`;}).join("");
-    return `<section class="dart-visual-insights" style="padding:12px"><h4>🎯 Finishes &amp; Checkout</h4><p class="dart-type-note">301 &amp; 501 · ohne Double-Out · ${selectedPeriod==="month"?"Dieser Monat":selectedPeriod==="last"?"Letzte Partie":"All Time"}</p>${total.chances?`<div style="${card};margin-top:8px"><div style="font-size:13px;font-weight:700">Wenn ein Dart reicht: Wie oft treffen wir genau 0?</div><div style="display:flex;align-items:center;gap:12px;margin:12px 0"><svg viewBox="0 0 104 104" style="width:100px;max-width:38%;flex:none" role="img" aria-label="Finishquote ${pct(total.rate)}"><circle cx="52" cy="52" r="44" fill="none" stroke="#64748b" stroke-opacity=".35" stroke-width="9"/><circle cx="52" cy="52" r="44" fill="none" stroke="#4ade80" stroke-width="9" stroke-dasharray="${total.rate*2.7646} 276.46" transform="rotate(-90 52 52)"/><text x="52" y="56" text-anchor="middle" fill="currentColor" font-size="17" font-weight="800">${pct(total.rate)}</text></svg><div style="min-width:0;flex:1;display:grid;gap:6px"><div><b style="color:#4ade80">✓ ${total.finishes.length}</b> <small>genau auf 0</small></div><div><b>${total.chances-total.finishes.length}</b> <small>nicht auf 0</small></div><small>${total.chances} direkte Chancen</small></div></div><div style="border-top:1px solid rgba(148,163,184,.25);padding-top:10px"><small>Beispiel: 20 Rest · Wurf und neuer Rest</small><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 0;text-align:center">${[["Miss (0)","20 → 20","✗"],["5","20 → 15","✗"],["15","15 → 0","✓"]].map(([dart,rest,mark])=>`<div style="background:rgba(148,163,184,.09);border-radius:8px;padding:7px 2px"><b style="color:${mark==="✓"?"#4ade80":"#fca5a5"}">${mark} ${dart}</b><br><small>${rest}</small></div>`).join("")}</div><small><b>1 von 3 = 33,3 %</b> · Rest muss mit einem Dart machbar sein.</small></div></div>${best?`<div style="${card};margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:10px"><div><small>🏆 Höchstes Finish</small><div style="font-size:25px;font-weight:800">${best.value}</div><small>${escapeHtml(best.player)}</small></div><div style="text-align:right"><b>${route(best)}</b><br><small>in einer Aufnahme</small></div></div>`:""}<h4 style="margin:15px 0 8px">Spielervergleich</h4><div style="${card}">${players.slice().sort((a,b)=>(b.rate??-1)-(a.rate??-1)||b.chances-a.chances).map(p=>`<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${escapeHtml(p.name)}</b><b>${pct(p.rate)}</b></div>${bar(p.rate,COLORS[p.name]||"#d4b66b")}<small>${p.finishes.length} auf 0 / ${p.chances} Chancen</small></div>`).join("")}</div>${detail("Weitere Finish-Kennzahlen",`<div style="${grid}">${tile("Direkt beim ersten Versuch",pct(total.firstRate),total.firstHits+" von "+total.firstChances+" Partien mit Chance")}${tile("Ø Pfeile bis auf 0",num(total.avg),"Ab erster Chance · nur erfolgreiche Partien")}${tile("🔥 Finishes über 100",total.high,"In einer Aufnahme")}${tile("Häufigstes letztes Feld",fav?escapeHtml(fav[0]):"–",fav?fav[1]+"×":"Noch kein Finish")}</div>`)}${detail("📈 Monatsentwicklung",plot+monthly.slice(-12).reverse().map(m=>`<div style="display:flex;justify-content:space-between;gap:8px"><small>${ml(m.month)} · ${m.finishes.length}/${m.chances}</small><b>${pct(m.rate)}</b></div>`).join(""))}${detail("🎯 Beliebte Finishfelder",fields.slice(0,8).map(([label,count])=>`<div style="margin:8px 0"><div style="display:flex;justify-content:space-between"><b>${escapeHtml(label)}</b><small>${count}×</small></div>${bar(100*count/total.finishes.length,"#d4b66b")}</div>`).join("")||"<small>Noch keine Finishes.</small>")}${detail("👤 Persönliche Finish-Details",`<div style="display:grid;gap:8px">${playerDetails}</div>`)}`:`<div style="${card}">Noch keine belegten direkten Finishchancen für diese Auswahl.</div>`}${invalid?`<p class="dart-type-note">${invalid} Spieler-Partie(n) wegen widersprüchlicher Wurfdaten nicht gewertet.</p>`:""}<details style="margin-top:12px"><summary style="cursor:pointer;font-size:12px">Wie wird gerechnet?</summary><p class="dart-type-note">Eine Chance ist jeder tatsächlich geworfene Dart, dessen Restwert vor dem Wurf mit einem legalen Einzelpfeil erreichbar ist. Fehlwürfe, andere Treffer und Überwerfen zählen dann als Fehlversuch. Beim Überwerfen wird der Rest auf den Aufnahmestart zurückgesetzt. Erste Chance: erster solcher Dart je Spieler-Partie. Ø Darts: alle tatsächlich geworfenen Pfeile ab der ersten Chance bis null, nur bei beendeten Spieler-Partien. Höchstes Finish: Restwert am Anfang der erfolgreichen Aufnahme. Nicht zu Ende gespielte Partien liefern nur echte Chancen, keine erfundenen Finishes. Cricket und manuelle Ergebnisse ohne Wurfdaten sind ausgeschlossen.</p></details></section>`;
+    return `<section class="dart-visual-insights" style="padding:12px"><h4>🎯 Finishes &amp; Checkout</h4><p class="dart-type-note">301 &amp; 501 · ohne Double-Out · ${selectedPeriod==="month"?"Dieser Monat":selectedPeriod==="last"?"Letzte Partie":"All Time"}</p>${total.chances?`<div style="${card};margin-top:8px"><div style="font-size:13px;font-weight:700">Wenn ein Dart reicht: Wie oft treffen wir genau 0?</div><div style="display:flex;align-items:center;gap:12px;margin:12px 0"><svg viewBox="0 0 104 104" style="width:100px;max-width:38%;flex:none" role="img" aria-label="Finishquote ${pct(total.rate)}"><circle cx="52" cy="52" r="44" fill="none" stroke="#64748b" stroke-opacity=".35" stroke-width="9"/><circle cx="52" cy="52" r="44" fill="none" stroke="#4ade80" stroke-width="9" stroke-dasharray="${total.rate*2.7646} 276.46" transform="rotate(-90 52 52)"/><text x="52" y="56" text-anchor="middle" fill="currentColor" font-size="17" font-weight="800">${pct(total.rate)}</text></svg><div style="min-width:0;flex:1;display:grid;gap:6px"><div><b style="color:#4ade80">✓ ${total.finishes.length}</b> <small>genau auf 0</small></div><div><b>${total.chances-total.finishes.length}</b> <small>nicht auf 0</small></div><small>${total.chances} direkte Chancen</small></div></div><details class="dart-stat-disclosure" data-dart-detail="checkout-example"><summary>Rechenbeispiel zur Finishquote</summary><small>Beispiel: 20 Rest · Wurf und neuer Rest</small><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 0;text-align:center">${[["Miss (0)","20 → 20","✗"],["5","20 → 15","✗"],["15","15 → 0","✓"]].map(([dart,rest,mark])=>`<div style="background:rgba(148,163,184,.09);border-radius:8px;padding:7px 2px"><b style="color:${mark==="✓"?"#4ade80":"#fca5a5"}">${mark} ${dart}</b><br><small>${rest}</small></div>`).join("")}</div><small><b>1 von 3 = 33,3 %</b> · Rest muss mit einem Dart machbar sein.</small></details></div>${best?`<div style="${card};margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:10px"><div><small>🏆 Höchstes Finish</small><div style="font-size:25px;font-weight:800">${best.value}</div><small>${escapeHtml(best.player)}</small></div><div style="text-align:right"><b>${route(best)}</b><br><small>in einer Aufnahme</small></div></div>`:""}<h4 style="margin:15px 0 8px">Spielervergleich</h4><div style="${card}">${players.slice().sort((a,b)=>(b.rate??-1)-(a.rate??-1)||b.chances-a.chances).map(p=>`<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${escapeHtml(p.name)}</b><b>${pct(p.rate)}</b></div>${bar(p.rate,COLORS[p.name]||"#d4b66b")}<small>${p.finishes.length} auf 0 / ${p.chances} Chancen</small></div>`).join("")}</div>${detail("Weitere Finish-Kennzahlen",`<div style="${grid}">${tile("Direkt beim ersten Versuch",pct(total.firstRate),total.firstHits+" von "+total.firstChances+" Partien mit Chance")}${tile("Ø Pfeile bis auf 0",num(total.avg),"Ab erster Chance · nur erfolgreiche Partien")}${tile("🔥 Finishes über 100",total.high,"In einer Aufnahme")}${tile("Häufigstes letztes Feld",fav?escapeHtml(fav[0]):"–",fav?fav[1]+"×":"Noch kein Finish")}</div>`)}${detail("📈 Monatsentwicklung",plot+monthly.slice(-12).reverse().map(m=>`<div style="display:flex;justify-content:space-between;gap:8px"><small>${ml(m.month)} · ${m.finishes.length}/${m.chances}</small><b>${pct(m.rate)}</b></div>`).join(""))}${detail("🎯 Beliebte Finishfelder",fields.slice(0,8).map(([label,count])=>`<div style="margin:8px 0"><div style="display:flex;justify-content:space-between"><b>${escapeHtml(label)}</b><small>${count}×</small></div>${bar(100*count/total.finishes.length,"#d4b66b")}</div>`).join("")||"<small>Noch keine Finishes.</small>")}${detail("👤 Persönliche Finish-Details",`<div style="display:grid;gap:8px">${playerDetails}</div>`)}`:`<div style="${card}">Noch keine belegten direkten Finishchancen für diese Auswahl.</div>`}${invalid?`<p class="dart-type-note">${invalid} Spieler-Partie(n) wegen widersprüchlicher Wurfdaten nicht gewertet.</p>`:""}<details style="margin-top:12px"><summary style="cursor:pointer;font-size:12px">Wie wird gerechnet?</summary><p class="dart-type-note">Eine Chance ist jeder tatsächlich geworfene Dart, dessen Restwert vor dem Wurf mit einem legalen Einzelpfeil erreichbar ist. Fehlwürfe, andere Treffer und Überwerfen zählen dann als Fehlversuch. Beim Überwerfen wird der Rest auf den Aufnahmestart zurückgesetzt. Erste Chance: erster solcher Dart je Spieler-Partie. Ø Darts: alle tatsächlich geworfenen Pfeile ab der ersten Chance bis null, nur bei beendeten Spieler-Partien. Höchstes Finish: Restwert am Anfang der erfolgreichen Aufnahme. Nicht zu Ende gespielte Partien liefern nur echte Chancen, keine erfundenen Finishes. Cricket und manuelle Ergebnisse ohne Wurfdaten sind ausgeschlossen.</p></details></section>`;
   }
 
-  function render() {
-    const mount = document.getElementById("dartThrowStats");
-    if (!mount) return;
-    const rows = filteredThrows();
-    const players = [...new Set(cachedThrows.map(dart => dart.player))].sort((a, b) => {
-      const fixed = PLAYERS.indexOf(a) - PLAYERS.indexOf(b);
-      return PLAYERS.includes(a) && PLAYERS.includes(b) ? fixed : a.localeCompare(b, "de");
+  const analysisViews = {
+    scoring: ["Scoring & Form", "Average, Spielstart und Aufnahmen"],
+    hits: ["Trefferbild & Genauigkeit", "Trefferzonen, Fehlwürfe und Überwerfen"],
+    finishes: ["Checkouts", "Finishes, Finishquote und Entwicklung"],
+    sessions: ["Dartabende", "Abendarchiv, persönliche Vergleiche und Kniebeugen"]
+  };
+
+  function analysisPlayers() {
+    const names = new Set(PLAYERS);
+    cachedThrows.forEach(d => { if (d.player) names.add(d.player); });
+    fitnessSessions.forEach(r => {
+      (Array.isArray(r.session_summary?.players) ? r.session_summary.players : []).forEach(p => { if (p.name) names.add(p.name); });
+      (Array.isArray(r.events) ? r.events : []).forEach(e => { if (e.from) names.add(e.from); if (e.to) names.add(e.to); });
     });
-    const favorite = mostCommon(rows.map(fieldLabel));
-    const turnFavorite = mostCommon(threeDartTotals(rows));
-    const misses = rows.filter(dart => fieldLabel(dart) === "Miss").length;
-    const missRate = rows.length ? (misses / rows.length) * 100 : 0;
-    const positionFavorites = [1, 2, 3].map(position => mostCommon(
-      rows.filter(dart => Number(dart.dart_position) === position).map(fieldLabel)
-    ));
-    const hitRanking = [...new Map(rows.map(dart => [fieldLabel(dart), 0])).keys()]
-      .map(label => [label, rows.filter(dart => fieldLabel(dart) === label).length])
-      .sort((a, b) => b[1] - a[1]).slice(0, 8);
-    const gameModes = new Map(cachedGames.map(game => [String(game.id), game.mode || ""]));
-    const cricketRows = rows.filter(dart => gameModes.get(String(dart.game_id)).includes("Cricket"));
-    const cricketHits = cricketRows.filter(dart => [15, 16, 17, 18, 19, 20, 25].includes(Number(dart.base_value)));
-    const cricketFavorite = mostCommon(cricketHits.map(fieldLabel));
-    const cricketMarks = cricketHits.reduce((sum, dart) => sum + Number(dart.multiplier), 0);
-    const typeCounts = [
-      ["Single", rows.filter(d => Number(d.multiplier) === 1 && !d.is_miss && Number(d.base_value) > 0).length],
-      ["Double", rows.filter(d => Number(d.multiplier) === 2 && !d.is_miss).length],
-      ["Triple", rows.filter(d => Number(d.multiplier) === 3 && !d.is_miss).length],
-      ["Fehlwürfe", misses]
-    ];
-    const visits = new Map();
+    return [...names].sort((a,b) => {
+      const ai = PLAYERS.indexOf(a), bi = PLAYERS.indexOf(b);
+      return ai >= 0 && bi >= 0 ? ai-bi : ai >= 0 ? -1 : bi >= 0 ? 1 : a.localeCompare(b,"de");
+    });
+  }
+
+  function playerFilter(players) {
+    const buttons = ["all", ...players].map(player => {
+      const active = player === "all" ? selectedPlayers === null : selectedPlayers !== null && selectedPlayers.has(player);
+      return `<button type="button" aria-pressed="${active}" class="${active?"selected":""}" data-dart-player="${escapeHtml(player)}">${player === "all"?"Alle":`<i style="--dot:${COLORS[player]||"#facc15"}"></i>${escapeHtml(player)}`}</button>`;
+    }).join("");
+    return `<div class="dart-filter-panel"><div class="dart-control-label">Spieler auswählen</div><div class="dart-throw-filters" aria-label="Spielerfilter"><div>${buttons}</div></div><p class="dart-filter-hint">Einen Spieler antippen, weitere zum Vergleichen hinzufügen.</p></div>`;
+  }
+
+  function periodFilter({session=false,label="Zeitraum"} = {}) {
+    const current = session ? sessionPeriod : selectedPeriod;
+    const attr = session ? "data-dart-session-period" : "data-dart-period";
+    return `<div class="dart-period-panel"><div class="dart-control-label">${label}</div><div class="dart-period-controls" aria-label="${label}">${[["all","Gesamt"],["month","Dieser Monat"],["last",session?"Letzter Abend":"Letzte Partie"]].map(([value,label])=>`<button type="button" class="${current===value?"selected":""}" aria-pressed="${current===value}" ${attr}="${value}">${label}</button>`).join("")}</div></div>`;
+  }
+
+  const emptyThrows = () => '<div class="dart-throw-empty"><strong>Keine Wurfdaten für diese Auswahl.</strong><span>Die Detaildaten entstehen mit abgeschlossenen WRC-Caller-Partien.</span></div>';
+
+  function scoringDetails(rows) {
+    const turns = new Map();
     rows.forEach(d => {
       const key = `${d.game_id}:${d.player}:${d.turn_number}`;
-      const visit = visits.get(key) || { score: 0, bust: false };
+      const visit = turns.get(key) || {score:0,bust:false};
       visit.score += Number(d.scored_value);
       visit.bust ||= Boolean(d.is_bust);
-      visits.set(key, visit);
+      turns.set(key,visit);
     });
-    const bestTurn = Math.max(0, ...[...visits.values()].filter(v => !v.bust).map(v => v.score));
-    const tripleCount = typeCounts[2][1];
-    const funFact = tripleCount ? `${tripleCount} Triple-Treffer – ${(tripleCount / rows.length * 100).toFixed(1).replace(".", ",")}% aller Pfeile.`
-      : misses === 0 ? "Kein einziger Fehlwurf in dieser Auswahl!" : `${rows.length - misses} von ${rows.length} Pfeilen trafen ein Feld.`;
+    const turnFavorite = mostCommon(threeDartTotals(rows));
+    const bestTurn = Math.max(0,...[...turns.values()].filter(v=>!v.bust).map(v=>v.score));
+    return `<section class="dart-visual-insights dart-scoring-extras"><h4>Aufnahmen</h4><p class="dart-content-note">Alle erfassten Caller-Modi</p>${periodFilter({label:"Zeitraum für Aufnahmen & Auszeichnungen"})}${rows.length?`<div class="dart-throw-summary dart-stat-pair"><article><span>Häufigste 3er-Aufnahme</span><strong>${turnFavorite?.[0]??"–"}</strong><small>${turnFavorite?turnFavorite[1]+"× geworfen":"Noch keine volle Aufnahme"}</small></article><article><span>Beste nicht überworfene Aufnahme</span><strong>${bestTurn}</strong><small>Punkte</small></article></div>`:"<p class='dart-content-note'>Keine Aufnahmen in diesem Zeitraum.</p>"}</section>${funAwards(rows)}`;
+  }
 
+  function hitsView(rows) {
+    if (!rows.length) return emptyThrows();
+    const favorite = mostCommon(rows.map(fieldLabel));
+    const misses = rows.filter(dart=>fieldLabel(dart)==="Miss").length;
+    const positionFavorites = [1,2,3].map(position=>mostCommon(rows.filter(d=>Number(d.dart_position)===position).map(fieldLabel)));
+    const hitRanking = [...new Map(rows.map(d=>[fieldLabel(d),0])).keys()]
+      .map(label=>[label,rows.filter(d=>fieldLabel(d)===label).length]).sort((a,b)=>b[1]-a[1]).slice(0,8);
+    const gameModes = new Map(cachedGames.map(g=>[String(g.id),String(g.mode||"")]));
+    const cricketRows = rows.filter(d=>String(gameModes.get(String(d.game_id))||"").includes("Cricket"));
+    const cricketHits = cricketRows.filter(d=>[15,16,17,18,19,20,25].includes(Number(d.base_value)));
+    const cricketFavorite = mostCommon(cricketHits.map(fieldLabel));
+    const cricketMarks = cricketHits.reduce((sum,d)=>sum+Number(d.multiplier),0);
+    const typeCounts = [
+      ["Single",rows.filter(d=>Number(d.multiplier)===1&&!d.is_miss&&Number(d.base_value)>0).length],
+      ["Double",rows.filter(d=>Number(d.multiplier)===2&&!d.is_miss).length],
+      ["Triple",rows.filter(d=>Number(d.multiplier)===3&&!d.is_miss).length],
+      ["Fehlwürfe",misses]
+    ];
+    const tripleCount=typeCounts[2][1];
+    const funFact=tripleCount?`${tripleCount} Triple-Treffer – ${(tripleCount/rows.length*100).toFixed(1).replace(".",",")}% aller Pfeile.`:misses===0?"Kein einziger Fehlwurf in dieser Auswahl!":`${rows.length-misses} von ${rows.length} Pfeilen trafen ein Feld.`;
+    return `
+      <div class="dart-throw-summary dart-stat-pair">
+        <article><span>Gewertete Pfeile</span><strong>${rows.length.toLocaleString("de-DE")}</strong></article>
+        <article><span>Lieblingsfeld</span><strong>${escapeHtml(favorite?.[0]||"–")}</strong><small>${favorite?.[1]||0}× getroffen</small></article>
+      </div>
+      <div class="dart-board-layout">
+        <div><h4>Trefferkarte</h4><p>Kreis antippen: Spieler, Feld und Trefferzahl.</p>${dartboard(rows)}<div id="dartBoardDetail" class="dart-board-detail" aria-live="polite">Kreis antippen für Details</div></div>
+        <div class="dart-hit-ranking"><h4>Häufigste Felder</h4>${hitRanking.map(([label,count],index)=>`<div><span>${index+1}. ${escapeHtml(label)}</span><strong>${count}×</strong></div>`).join("")}</div>
+      </div>
+      <section class="dart-visual-insights">
+        <h4>Trefferarten</h4>
+        <div class="dart-type-bars">${typeCounts.map(([label,count])=>`<div class="dart-type-row"><span>${label}</span><div class="dart-type-track"><div style="width:${count/rows.length*100}%"></div></div><strong>${count}</strong></div>`).join("")}</div>
+        <p class="dart-type-note">${escapeHtml(funFact)}</p>
+        <details class="dart-stat-disclosure" data-dart-detail="positions"><summary>Lieblingsfeld je Dart (1, 2 und 3)</summary><div class="dart-position-favorites">${positionFavorites.map((f,i)=>`<article><span>Dart ${i+1}</span><strong>${escapeHtml(f?.[0]||"–")}</strong><small>${f?f[1]+"× getroffen":"Noch offen"}</small></article>`).join("")}</div></details>
+      </section>
+      ${accuracyProfile(rows)}
+      ${cricketRows.length?`<section class="dart-visual-insights"><h4>Cricket</h4><div class="dart-throw-summary dart-cricket-stat-summary"><article><span>Cricket-Pfeile</span><strong>${cricketRows.length.toLocaleString("de-DE")}</strong><small>persönlich protokolliert</small></article><article><span>Cricket-Markierungen</span><strong>${cricketMarks.toLocaleString("de-DE")}</strong><small>Roh-Treffer auf 15–Bull</small></article><article><span>Stärkstes Cricket-Feld</span><strong>${escapeHtml(cricketFavorite?.[0]||"–")}</strong><small>${cricketFavorite?.[1]||0}× getroffen</small></article><article><span>Außerhalb</span><strong>${(cricketRows.length-cricketHits.length).toLocaleString("de-DE")}</strong><small>Darts neben den Cricket-Feldern</small></article></div></section>`:""}`;
+  }
 
-    mount.innerHTML = `
-      <section class="dart-throw-stats">
-        <div class="dart-throw-heading"><div><span>WRC Caller</span><h3>🎯 Wurfprofil</h3><p>Jeder Pfeil erzählt ein kleines Stück Wahrheit.</p></div></div>
-        <div class="dart-throw-filters" aria-label="Statistik filtern">
-          <p class="dart-filter-hint">Spieler auswählen – gilt für alle folgenden Statistikbereiche</p>
-          <div>${["all", ...players].map(player => `<button type="button" aria-pressed="${player === "all" ? selectedPlayers === null : selectedPlayers === null || selectedPlayers.has(player)}" class="${player === "all" ? selectedPlayers === null ? "selected" : "" : selectedPlayers === null || selectedPlayers.has(player) ? "selected" : ""}" data-dart-player="${escapeHtml(player)}"><i style="--dot:${COLORS[player] || "#facc15"}"></i>${player === "all" ? "Alle" : escapeHtml(player)}</button>`).join("")}</div>
+  function detailKey(detail) {
+    return detail.dataset.dartDetail || detail.querySelector("summary")?.textContent?.trim() || "";
+  }
 
-        </div>
-        ${averageChart()}
-        <div class="dart-throw-filters" style="margin-top:20px;border-top:1px solid rgba(128,128,128,.35);padding-top:16px"><h3>🎯 Wurfprofil &amp; Trefferstatistik</h3>
-          <p class="dart-filter-hint">Zeitraum für Wurfprofil, Finishes, Fehlwürfe, Überwerfen und Auszeichnungen</p>
-          <div>${[["all", "Gesamt"], ["month", "Dieser Monat"], ["last", "Letzte Partie"]].map(([value, label]) => `<button type="button" class="${selectedPeriod === value ? "selected" : ""}" data-dart-period="${value}">${label}</button>`).join("")}</div>
-        </div>
-        ${funAwards(rows)}
-        ${rows.length ? accuracyProfile(rows) : ""}
-        ${finishProfile(rows, players.filter(p => selectedPlayers === null || selectedPlayers.has(p)))}
-        ${rows.length ? `
-          ${` `}
-          <div class="dart-board-layout">
-            <div><h4>Trefferkarte</h4><p>Je größer der Kreis, desto häufiger landet ihr dort – auch bei Fehlwürfen.</p>${dartboard(rows)}<div id="dartBoardDetail" class="dart-board-detail" aria-live="polite">Kreis antippen für Details</div></div>
-            <div class="dart-hit-ranking"><h4>Am häufigsten getroffen</h4>${hitRanking.map(([label, count], index) => `<div><span>${index + 1}. ${escapeHtml(label)}</span><strong>${count}×</strong></div>`).join("")}</div>
-          </div>
-          <div class="dart-throw-summary">
-            <article><span>Gewertete Pfeile</span><strong>${rows.length.toLocaleString("de-DE")}</strong></article>
-            <article><span>Lieblingsfeld</span><strong>${escapeHtml(favorite?.[0] || "–")}</strong><small>${favorite?.[1] || 0}× getroffen</small></article>
-            <article><span>Häufigste 3er-Aufnahme</span><strong>${turnFavorite?.[0] ?? "–"}</strong><small>${turnFavorite ? `${turnFavorite[1]}× geworfen` : "Noch keine volle Aufnahme"}</small></article>
-            <article><span>Fehlwürfe (Miss)</span><strong>${missRate.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%</strong><small>${misses} von ${rows.length}</small></article>
-          </div>
-          <div class="dart-visual-insights">
-            <h4>📊 Trefferarten</h4>
-            <div class="dart-type-bars">${typeCounts.map(([label,count]) => `<div class="dart-type-row"><span>${label}</span><div class="dart-type-track"><div style="width:${rows.length ? count / rows.length * 100 : 0}%"></div></div><strong>${count}</strong></div>`).join("")}</div>
-            <p class="dart-type-note">Bester nicht überworfener Besuch: <strong>${bestTurn} Punkte</strong></p>
-            <p class="dart-type-note">🎲 ${escapeHtml(funFact)}</p>
-          </div>
-          <div class="dart-position-favorites">
-            ${positionFavorites.map((favoriteAtPosition, index) => `<article><span>Dart ${index + 1}</span><strong>${escapeHtml(favoriteAtPosition?.[0] || "–")}</strong><small>${favoriteAtPosition ? `${favoriteAtPosition[1]}×` : "Noch offen"}</small></article>`).join("")}
-          </div>
-          ${cricketRows.length ? `<div class="dart-throw-summary dart-cricket-stat-summary">
-            <article><span>Cricket-Pfeile</span><strong>${cricketRows.length.toLocaleString("de-DE")}</strong><small>persönlich protokolliert</small></article>
-            <article><span>Cricket-Markierungen</span><strong>${cricketMarks.toLocaleString("de-DE")}</strong><small>Roh-Treffer auf 15–Bull</small></article>
-            <article><span>Stärkstes Cricket-Feld</span><strong>${escapeHtml(cricketFavorite?.[0] || "–")}</strong><small>${cricketFavorite?.[1] || 0}× getroffen</small></article>
-            <article><span>Außerhalb</span><strong>${(cricketRows.length - cricketHits.length).toLocaleString("de-DE")}</strong><small>Darts neben den Cricket-Feldern</small></article>
-          </div>` : ""}
-` : `<div class="dart-throw-empty"><strong>Noch kein Wurfprofil vorhanden.</strong><span>Die ersten Detaildaten entstehen automatisch mit der nächsten abgeschlossenen WRC-Caller-Partie.</span></div>`}
-      </section>`;
-    mount.insertAdjacentHTML("beforeend",window.WRCDartFitness?.archive(fitnessSessions,selectedPlayers)||"");
-    mount.insertAdjacentHTML("beforeend",window.WRCDartFitness?.stats(fitnessSessions,selectedPlayers,selectedPeriod)||"");
+  function render(focusSelector = null) {
+    const mount = document.getElementById("dartThrowStats");
+    if (!mount) return;
+    if (!dataReady) {
+      mount.innerHTML = loadFailed ? '<div class="dart-throw-empty"><strong>Wurfdaten noch nicht verfügbar.</strong><span>Über ↻ kannst du sie erneut laden.</span></div>' : '<div class="dart-throw-loading">Wurfdaten werden geladen …</div>';
+      return;
+    }
+    const expanded = lastRenderedView === activeView ? new Set([...mount.querySelectorAll("details[open]")].map(detailKey)) : new Set();
+    const players = analysisPlayers();
+    const rows = filteredThrows();
+    const names = [...new Set(cachedThrows.map(d => d.player))].filter(p => selectedPlayers===null || selectedPlayers.has(p));
+    const [title,subtitle] = analysisViews[activeView];
+    let body;
+    if (activeView==="scoring") body = averageChart()+scoringDetails(rows);
+    else if (activeView==="hits") body = periodFilter()+hitsView(rows);
+    else if (activeView==="finishes") body = periodFilter()+finishProfile(rows,names);
+    else body = (window.WRCDartFitness?.archive(fitnessSessions,selectedPlayers)||"")+
+      '<div class="dart-session-fitness">'+periodFilter({session:true,label:"Zeitraum für Kniebeugen"})+(window.WRCDartFitness?.stats(fitnessSessions,selectedPlayers,sessionPeriod)||"")+'</div>';
+
+    mount.innerHTML = `<section class="dart-throw-stats" data-dart-analysis-view="${activeView}">
+      <h3 class="dart-content-heading">${title}</h3><p class="dart-content-note">${subtitle}</p>
+      ${playerFilter(players)}
+      <div class="dart-analysis-body">${body}</div>
+    </section>`;
+    lastRenderedView = activeView;
+    mount.querySelectorAll("details").forEach(d => { if (expanded.has(detailKey(d))) d.open=true; });
     bind(mount);
+    if(focusSelector) mount.querySelector(focusSelector)?.focus({preventScroll:true});
   }
 
   function bind(mount) {
-    mount.querySelectorAll("[data-average-window]").forEach(button => button.addEventListener("click", () => { averageWindow = button.dataset.averageWindow; render(); }));
-    mount.querySelectorAll("[data-average-view]").forEach(button => button.addEventListener("click", () => { averageView = button.dataset.averageView; render(); }));
-    mount.querySelectorAll("[data-opening-count]").forEach(button => button.addEventListener("click", () => { openingCount = Number(button.dataset.openingCount) === 12 ? 12 : 9; render(); }));
+    const preserveFocus = (attr,value) => render(`[${attr}="${CSS.escape(String(value))}"]`);
+    mount.querySelectorAll("[data-average-window]").forEach(button => button.addEventListener("click", () => { averageWindow = button.dataset.averageWindow; preserveFocus("data-average-window",averageWindow); }));
+    mount.querySelectorAll("[data-average-view]").forEach(button => button.addEventListener("click", () => { averageView = button.dataset.averageView; preserveFocus("data-average-view",averageView); }));
+    mount.querySelectorAll("[data-opening-count]").forEach(button => button.addEventListener("click", () => { openingCount = Number(button.dataset.openingCount) === 12 ? 12 : 9; preserveFocus("data-opening-count",openingCount); }));
     mount.querySelectorAll("[data-dart-player]").forEach(button => button.addEventListener("click", () => {
       const player = button.dataset.dartPlayer;
       if (player === "all") selectedPlayers = null;
+      else if (selectedPlayers === null) selectedPlayers = new Set([player]);
       else {
-        const all = [...new Set(cachedThrows.map(d => d.player))];
-        const next = selectedPlayers === null ? new Set(all) : new Set(selectedPlayers);
-        if (next.has(player)) next.delete(player); else next.add(player);
-        selectedPlayers = next.size === all.length ? null : next;
+        const next = new Set(selectedPlayers);
+        if(next.has(player)) next.delete(player); else next.add(player);
+        selectedPlayers = next.size===0 || next.size===analysisPlayers().length ? null : next;
       }
-      render();
+      preserveFocus("data-dart-player",player);
     }));
     mount.querySelectorAll("[data-dart-period]").forEach(button => button.addEventListener("click", () => {
       selectedPeriod = button.dataset.dartPeriod;
-      render();
+      preserveFocus("data-dart-period",selectedPeriod);
+    }));
+    mount.querySelectorAll("[data-dart-session-period]").forEach(button => button.addEventListener("click", () => {
+      sessionPeriod = button.dataset.dartSessionPeriod;
+      preserveFocus("data-dart-session-period",sessionPeriod);
     }));
     mount.querySelectorAll(".dart-hit-bubble, .dart-miss-marker").forEach(bubble => {
       const showDetail = () => {
@@ -590,22 +631,38 @@
     });
   }
 
-  async function load() {
+  function load() {
     const mount = document.getElementById("dartThrowStats");
     if (!mount || typeof supabaseClient === "undefined") return;
-    mount.innerHTML = '<div class="dart-throw-loading">Wurfprofil wird geladen …</div>';
-    try {
-      [cachedThrows, cachedGames] = await Promise.all([
-        fetchAll("dart_throws", "id,game_id,player,turn_number,dart_position,base_value,multiplier,scored_value,is_miss,is_bust,created_at", "id"),
-        fetchAll("dart_games", "id,game_date,mode,created_at", "created_at")
-      ]);
-      try { fitnessSessions=await fetchAll("dart_fitness_sessions","id,ended_at,events,session_summary","ended_at"); } catch(e) { console.warn(e); }
-      render();
-    } catch (error) {
-      console.error("DART THROW STATS ERROR:", error);
-      mount.innerHTML = '<div class="dart-throw-empty"><strong>Wurfprofil noch nicht verfügbar.</strong><span>Die bisherigen Ergebnisstatistiken bleiben vollständig erhalten.</span></div>';
-    }
+    if (loadPromise) return loadPromise;
+    if (!dataReady) { loadFailed=false; render(); }
+    loadPromise = (async () => {
+      try {
+        [cachedThrows, cachedGames] = await Promise.all([
+          fetchAll("dart_throws", "id,game_id,player,turn_number,dart_position,base_value,multiplier,scored_value,is_miss,is_bust,created_at", "id"),
+          fetchAll("dart_games", "id,game_date,mode,created_at", "created_at")
+        ]);
+        try { fitnessSessions=await fetchAll("dart_fitness_sessions","id,ended_at,events,session_summary","ended_at"); } catch(e) { console.warn(e); }
+        dataReady=true; loadFailed=false;
+        render();
+      } catch (error) {
+        console.error("DART THROW STATS ERROR:", error);
+        dataReady=false; loadFailed=true;
+        render();
+      } finally { loadPromise=null; }
+    })();
+    return loadPromise;
   }
+
+  window.WRCDartStatsView = view => {
+    if (!analysisViews[view]) return;
+    activeView=view;
+    if (lastRenderedView!==view || !dataReady) render();
+  };
+  window.WRCDartStatsSelectPlayer = player => {
+    selectedPlayers = player ? new Set([String(player)]) : null;
+    if (dataReady) render();
+  };
 
   window.WRCLoadDartThrowStats = load;
   window.addEventListener("wrc:dart-game-saved", load);
