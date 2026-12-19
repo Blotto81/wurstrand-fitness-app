@@ -88,7 +88,21 @@ function gameContext(mode) {
 
 (async()=>{
   const s=stageContext();
-  assert.equal(s.api.chooseRecording('Fabi'),null);
+  assert.equal(s.api.chooseRecording('Thorsten'),null);
+  const approvedFabi=s.api.chooseRecording(' Fabi ');
+  assert.equal(approvedFabi.mc,'Hartmut');
+  assert.equal(approvedFabi.language,'de');
+  assert.ok(fs.existsSync(path.join(root,approvedFabi.src)));
+  assert.match(approvedFabi.src,/fabi-hartmut-de-angels/);
+  const fabiLanguages={de:0,en:0};
+  for(let i=0;i<200;i++){
+    const draws=[.25,(i+.5)/200];
+    const record=s.api.chooseRecording('Fabi',()=>draws.shift());
+    assert.equal(record.mc,'Hartmut');
+    assert.ok(fs.existsSync(path.join(root,record.src)));
+    fabiLanguages[record.language]++;
+  }
+  assert.deepEqual(fabiLanguages,{de:100,en:100});
   const approvedBasti = s.api.chooseRecording('Basti');
   assert.equal(approvedBasti.mc, 'Hartmut');
   assert.equal(approvedBasti.language, 'de');
