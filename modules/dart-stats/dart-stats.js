@@ -154,10 +154,10 @@
     </section>`;
   }
 
-  function averageSeries(player) {
-    const gameById = new Map(cachedGames.map(game => [String(game.id), game]));
+  function averageSeries(player, throws = cachedThrows, games = cachedGames) {
+    const gameById = new Map(games.map(game => [String(game.id), game]));
     const grouped = new Map();
-    cachedThrows.forEach(dart => {
+    throws.forEach(dart => {
       if (player !== "all" && dart.player !== player) return;
       const id = String(dart.game_id);
       if (!gameById.has(id)) return;
@@ -194,6 +194,34 @@
     return {starts,opening:starts?openingPoints*3/(starts*count):null,overall:totalDarts?totalPoints*3/totalDarts:null};
   }
 
+  // Reuse the same scoring for the chart, the opening analysis and the player cards.
+  const isOpeningGame = g => /^WRC Caller (301|501)$/i.test(String(g.game.mode || ""));
+  const formatAverage = n => n === null ? "–" : n.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+  function averageSummary(games) {
+    const totalDarts = games.reduce((sum,g) => sum + g.darts.length, 0);
+    const totalPoints = games.reduce((sum,g) => sum + g.average * g.darts.length / 3, 0);
+    const eligible = games.filter(isOpeningGame);
+    return {
+      totalDarts,
+      average: totalDarts ? totalPoints * 3 / totalDarts : null,
+      first9: openingMetrics(eligible, 9),
+      first12: openingMetrics(eligible, 12)
+    };
+  }
+
+  function renderOpeningAverages(summary) {
+    if (!summary) return "";
+    const tile = (n, metric) => `<span class="dart-opening-cell" title="3-Dart-Average der ersten ${n} tatsächlich geworfenen Darts · ${metric.starts} Spieler-Partien"><small>First ${n} Avg.</small><b>${formatAverage(metric.opening)}</b></span>`;
+    return `<div class="dart-opening-strip" aria-label="Start-Average, 301/501">${tile(9,summary.first9)}${tile(12,summary.first12)}</div>`;
+  }
+
+  window.WRCDartAverage = {
+    summarizePlayer: (player, throws, games) => averageSummary(averageSeries(player, throws, games)),
+    renderOpeningAverages,
+    formatAverage
+  };
+
   function visitDistribution(games){
     const values=[];
     for(const g of games){
@@ -213,7 +241,7 @@
   }
 
   function scoringView(series,view,count){
-    const eligible=series.map(s=>({player:s.player,games:s.games.filter(g=>/^WRC Caller (301|501)$/i.test(String(g.game.mode||"")))}));
+    const eligible=series.map(s=>({player:s.player,games:s.games.filter(isOpeningGame)}));
     const fmt=n=>n===null?"–":n.toLocaleString("de-DE",{minimumFractionDigits:1,maximumFractionDigits:1});
     const shell="padding:10px;border:1px solid rgba(148,163,184,.22);border-radius:11px;background:rgba(100,116,139,.10);min-width:0";
     if(view==="opening"){
@@ -234,10 +262,10 @@
     const raw = players.map(player => ({ player, games: averageSeries(player) })).filter(s => s.games.length);
     if (!raw.length) return '<div class="dart-throw-empty">Noch keine Caller-Wurfdaten für die Average-Analyse.</div>';
     const allGames = raw.flatMap(s => s.games);
-    const totalDarts = allGames.reduce((sum,g) => sum + g.darts.length, 0);
-    const totalPoints = allGames.reduce((sum,g) => sum + g.average * g.darts.length / 3, 0);
-    const lifetime = totalDarts ? totalPoints * 3 / totalDarts : 0;
-    const format = n => n.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    const summary = averageSummary(allGames);
+    const { totalDarts, average: lifetime } = summary;
+    const format = formatAverage;
+    const lifetimeCard = '<div class="dart-average-lifetime"><span>All-Time-3-Dart-Average</span><strong>'+format(lifetime)+'</strong>'+renderOpeningAverages(summary)+'<small>'+allGames.length+' Spieler-Partien · '+totalDarts.toLocaleString("de-DE")+' Darts</small></div>';
     const controls = '<div class="dart-average-controls" aria-label="Average-Zeitraum">' +
       [["10","10"],["25","25"],["50","50"],["all","All Time"]].map(([v,label]) =>
       '<button type="button" data-average-window="'+v+'" aria-pressed="'+(averageWindow===v)+'" class="'+(averageWindow===v?"selected":"")+'">'+label+'</button>').join("") +
@@ -245,7 +273,7 @@
       [["trend","Verlauf"],["months","Monate"],["distribution","Verteilung"],["opening","Start-Average"],["visits","Aufnahme-Konstanz"]].map(([v,label]) =>
       '<button type="button" data-average-view="'+v+'" aria-pressed="'+(averageView===v)+'" class="'+(averageView===v?"selected":"")+'">'+label+'</button>').join("") + '</div>';
     const series = raw.map(s => ({ ...s, games: averageWindow === "all" ? s.games : s.games.slice(-Number(averageWindow)) }));
-    if (averageView === "opening" || averageView === "visits") return '<section class="dart-average-panel"><h3>📈 Average & Langzeitentwicklung</h3>'+controls+scoringView(series,averageView,openingCount)+'</section>';
+    if (averageView === "opening" || averageView === "visits") return '<section class="dart-average-panel"><h3>📈 Average & Langzeitentwicklung</h3>'+lifetimeCard+controls+scoringView(series,averageView,openingCount)+'</section>';
     const items = series.flatMap(s => s.games.map((g,i) => ({...g, player:s.player, index:i})));
     const monthKey = date => /^\d{4}-\d{2}/.test(date) ? date.slice(0,7) : "Unbekannt";
     const group = (list,keyFn) => {
@@ -307,7 +335,7 @@
       averageView==="months" ? "Monatswerte sind nach tatsächlich geworfenen Darts gewichtet." :
       averageView==="distribution" ? "Anzahl der Partien je Average-Bereich." : "Jeder Punkt steht für eine Partie.";
     return '<section class="dart-average-panel"><h3>📈 Average & Langzeitentwicklung</h3>'+
-      '<div class="dart-average-lifetime"><span>All-Time-3-Dart-Average</span><strong>'+format(lifetime)+'</strong><small>'+allGames.length+' Spieler-Partien · '+totalDarts.toLocaleString("de-DE")+' Darts</small></div>'+
+      lifetimeCard+
       controls+'<div class="dart-average-legend">'+legend+'</div>'+
       '<div class="dart-average-chart-scroll"><svg class="dart-average-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Average '+escapeHtml(averageView)+' über den gewählten Zeitraum">'+grid+plot+axis+'</svg></div>'+
       '<p class="dart-average-trend">'+note+'</p></section>';

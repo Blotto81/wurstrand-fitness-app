@@ -1,0 +1,33 @@
+const assert = require("node:assert/strict");
+const vm = require("node:vm");
+const fs = require("node:fs");
+const path = require("node:path");
+const context = {window:{addEventListener(){}},document:{getElementById(){return null;}}};
+vm.createContext(context);
+const source = fs.readFileSync(path.join(__dirname,"../modules/dart-stats/dart-stats.js"),"utf8");
+vm.runInContext(source.replace(/\}\)\(\);\s*$/,"window.__test={setData:(throws,games)=>{cachedThrows=throws;cachedGames=games;},chart:(view,selected)=>{averageView=view;selectedPlayers=selected?new Set(selected):null;return averageChart();}};})();"),context);
+const {summarizePlayer,renderOpeningAverages,formatAverage}=context.window.WRCDartAverage;
+const games=[{id:1,mode:"WRC Caller 501",game_date:"2026-12-01"},{id:2,mode:"WRC Caller 301",game_date:"2026-12-02"},{id:3,mode:"WRC Caller 501",game_date:"2026-12-03"},{id:4,mode:"WRC Caller Cricket",game_date:"2026-12-04"}];
+const darts=(game,player,scores,bustTurn=0)=>scores.map((scored_value,i)=>({game_id:game,player,turn_number:1+Math.floor(i/3),dart_position:1+i%3,scored_value,is_bust:1+Math.floor(i/3)===bustTurn&&i%3===2}));
+const throws=[...darts(1,"Thorsten",[20,20,20,20,20,20,20,20,20,10,10,10,1]),...darts(2,"Thorsten",Array(9).fill(10),2),...darts(3,"Thorsten",Array(6).fill(5)),...darts(4,"Thorsten",Array(15).fill(60)),...darts(1,"Basti",Array(12).fill(30)),...darts(3,"Fabi",Array(12).fill(0))].reverse();
+let s=summarizePlayer("Thorsten",throws,games);
+assert.equal(s.totalDarts,28);
+assert.equal(s.first9.starts,2);
+assert.equal(s.first9.opening,40);
+assert.equal(s.first12.starts,1);
+assert.equal(s.first12.opening,52.5);
+assert.ok(Math.abs(s.average-301*3/28)<1e-10);
+assert.equal(summarizePlayer("Basti",throws,games).first9.opening,90);
+assert.equal(summarizePlayer("Fabi",throws,games).first12.opening,0);
+assert.equal(summarizePlayer("Marian",throws,games).first9.opening,null);
+assert.equal(formatAverage(null),"–");
+assert.match(renderOpeningAverages(s),/First 9 Avg\.<\/small><b>40,0/);
+assert.match(renderOpeningAverages(s),/First 12 Avg\.<\/small><b>52,5/);
+context.window.__test.setData(throws,games);
+for(const view of ["trend","months","distribution","opening","visits"]){
+ const html=context.window.__test.chart(view,["Thorsten"]);
+ assert.match(html,/All-Time-3-Dart-Average<\/span><strong>32,3<\/strong><div class="dart-opening-strip"/);
+ assert.match(html,/First 9 Avg\.<\/small><b>40,0/);
+ assert.match(html,/First 12 Avg\.<\/small><b>52,5/);
+}
+console.log("First 9/12: sorting, misses, busts, short games, cricket, player filter, all 5 views passed.");
