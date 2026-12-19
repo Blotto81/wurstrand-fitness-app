@@ -93,6 +93,7 @@ function gameContext(mode) {
   assert.equal(approvedBasti.mc, 'Hartmut');
   assert.equal(approvedBasti.language, 'de');
   assert.equal(s.ctx.WRCDartWalkOnCatalog.players.basti.nickname, 'The Young Gun');
+  assert.equal(s.ctx.WRCDartWalkOnCatalog.players.fabi.nickname, 'The Grandmaster');
   assert.ok(fs.existsSync(path.join(root, approvedBasti.src)));
   const clip=(player,mc,language,take)=>({player,mc,language,src:`modules/dart-caller/walk-ons/${player}-${mc}-${language}-${take}.mp3`});
   s.ctx.WRCDartWalkOnCatalog.recordings=[

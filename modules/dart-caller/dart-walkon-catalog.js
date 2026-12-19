@@ -5,7 +5,7 @@ window.WRCDartWalkOnCatalog = {
     thorsten: { nickname: "Mastermind", image: "player-assets/thorsten.png" },
     basti: { nickname: "The Young Gun", image: "player-assets/basti.png" },
     marian: { nickname: "Gomesch", image: "player-assets/marian-gomesch.png" },
-    fabi: { nickname: "The Young Gun", image: "player-assets/fabi.png" }
+    fabi: { nickname: "The Grandmaster", image: "player-assets/fabi.png" }
   },
   recordings: [
     { player: "basti", mc: "Hartmut", language: "de",
