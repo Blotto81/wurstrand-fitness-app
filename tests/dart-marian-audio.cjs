@@ -120,6 +120,33 @@ function audioContext() {
     next.draw([0,0]); await next.WRCDartCallerAudio.playTurnScore(66,{dartCount:3,playerName});
     assert.match(next.instances.at(-1).src,/score-66-judith-/);
   }
+  // Rare ALF quote is exclusive to the additional-comment slot, never a score/special.
+  assert.ok(fs.existsSync(path.join(root, 'modules/dart-caller/audio/bonus-alf-yeah-01.ogg')));
+  assert.ok(Object.values(alf66.test.turnScores).flat().every(src=>!src.includes('bonus-alf-yeah')));
+  assert.ok(Object.values(alf66.test.specialCalls).flat().every(src=>!src.includes('bonus-alf-yeah')));
+  const bonusOdds={normal:0,alf:0,none:0};
+  for(let i=0;i<1000;i++){
+    const run=audioContext();
+    run.draw([0,0]); await run.WRCDartCallerAudio.playTurnScore(80,{dartCount:3,playerName:'Fabi'});
+    assert.equal(run.instances.length,1);assert.match(run.instances[0].src,/score-80-/);
+    run.draw([(i+.5)/1000,0,0]);run.instances[0].events.ended();
+    const bonus=run.instances[1]?.src;
+    bonusOdds[bonus?(bonus.includes('bonus-alf-yeah')?'alf':'normal'):'none']++;
+  }
+  assert.deepEqual(bonusOdds,{normal:120,alf:15,none:865});
+  for(const score of [0,7,21,66,180]){
+    const run=audioContext();run.draw([0,0]);
+    await run.WRCDartCallerAudio.playTurnScore(score,{dartCount:3,playerName:'Marian'});
+    run.draw([.125,0,0]);run.instances[0].events.ended();
+    assert.match(run.instances.at(-1).src,/bonus-alf-yeah-01/);
+    run.instances.at(-1).events.ended();assert.equal(run.instances.length,2);
+  }
+  const interrupted=audioContext();interrupted.draw([0,0]);
+  await interrupted.WRCDartCallerAudio.playTurnScore(66,{dartCount:3});
+  const old=interrupted.instances[0];interrupted.draw([0,0]);
+  await interrupted.WRCDartCallerAudio.playTurnScore(80,{dartCount:3});
+  interrupted.draw([.125,0,0]);old.events.ended();
+  assert.equal(interrupted.instances.length,2);
   // Exercise the actual caller's throw and finish paths; no game is saved to a backend.
   const calls = [], mount = { querySelectorAll: () => [], querySelector: () => null, addEventListener() {} };
   const game = { window: { matchMedia: () => ({ matches: true }), setTimeout: () => 1, clearTimeout() {},

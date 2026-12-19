@@ -79,6 +79,7 @@
       asset("special-bust-gomesch-01.wav")
     ]
   };
+  const rareAlfComment = asset("bonus-alf-yeah-01.ogg");
   const bonusCalls = [
     asset("bonus-judith-neutral-01.wav"),
     asset("bonus-judith-positive-01.wav"),
@@ -176,8 +177,15 @@
   }
 
   function maybePlayBonus(score, darts, playerName) {
-    if (Math.random() >= 0.12) return;
-    // Keep the 12% bonus rate; Gomesch has half a standard caller
+    const draw = Math.random();
+    // An extra 1.5% chance after a finished score call, independent of the score.
+    // Mutually exclusive with normal comments so clips never pile up.
+    if (draw >= 0.12 && draw < 0.135) {
+      play([rareAlfComment], undefined, false, playerName);
+      return;
+    }
+    if (draw >= 0.12 || score === 0) return;
+    // Keep the 12% normal bonus rate; Gomesch has half a standard caller
     // weight and is excluded for the player whose visit triggered this call.
     play(contextualBonusCalls(score, darts), undefined, false, playerName);
   }
@@ -202,7 +210,7 @@
       if (!sources?.length) return speakFallback(numericScore);
       return play(
         sources,
-        numericScore === 0 ? undefined : () => maybePlayBonus(numericScore, visitDarts, playerName),
+        () => maybePlayBonus(numericScore, visitDarts, playerName),
         false,
         playerName
       );
