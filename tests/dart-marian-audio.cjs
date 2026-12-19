@@ -133,7 +133,7 @@ function audioContext() {
     const bonus=run.instances[1]?.src;
     bonusOdds[bonus?(bonus.includes('bonus-alf-yeah')?'alf':'normal'):'none']++;
   }
-  assert.deepEqual(bonusOdds,{normal:120,alf:15,none:865});
+  assert.deepEqual(bonusOdds,{normal:120,alf:25,none:855});
   for(const score of [0,7,21,66,180]){
     const run=audioContext();run.draw([0,0]);
     await run.WRCDartCallerAudio.playTurnScore(score,{dartCount:3,playerName:'Marian'});
@@ -160,7 +160,7 @@ function audioContext() {
       const bonus=run.instances[1]?.src;
       counts[!bonus?'none':bonus.includes('bonus-alf-ohneplan')?'scatter':bonus.includes('bonus-alf-yeah')?'alf':'normal']++;
     }
-    assert.deepEqual(counts,{normal:120,alf:15,scatter:100,none:765});
+    assert.deepEqual(counts,{normal:120,alf:25,scatter:100,none:755});
   }
   for(const [darts,score] of [
     [scatterDarts([20,1,5]),26], [scatterDarts([1,1,1]),3], [scatterDarts([20,1,0]),21],

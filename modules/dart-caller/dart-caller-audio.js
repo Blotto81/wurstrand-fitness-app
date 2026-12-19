@@ -197,14 +197,14 @@
 
   function maybePlayBonus(score, darts, playerName) {
     const draw = Math.random();
-    // An extra 1.5% chance after a finished score call, independent of the score.
+    // An extra 2.5% chance after a finished score call, independent of the score.
     // Mutually exclusive with normal comments so clips never pile up.
-    if (draw >= 0.12 && draw < 0.135) {
+    if (draw >= 0.12 && draw < 0.145) {
       play([rareAlfComment], undefined, false, playerName);
       return;
     }
     // 10% additional chance only for scattered visits; never stack comments.
-    if (draw >= 0.135 && draw < 0.235 && isScatterVisit(score, darts)) {
+    if (draw >= 0.145 && draw < 0.245 && isScatterVisit(score, darts)) {
       play([scatterAlfComment], undefined, false, playerName);
       return;
     }
