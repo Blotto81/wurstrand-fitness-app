@@ -167,7 +167,7 @@
       if (player !== "all" && dart.player !== player) return;
       const id = String(dart.game_id);
       if (!gameById.has(id)) return;
-      if (String(gameById.get(id).mode || "").toLowerCase().includes("cricket")) return;
+      if (!/^WRC Caller (301|501)$/i.test(String(gameById.get(id).mode || ""))) return;
       const key = player === "all" ? id + ":" + dart.player : id;
       const group = grouped.get(key) || { game: gameById.get(id), player: dart.player, darts: [] };
       group.darts.push(dart);
@@ -222,11 +222,13 @@
     return `<div class="dart-opening-strip" aria-label="Start-Average, 301/501">${tile(9,summary.first9)}${tile(12,summary.first12)}</div>`;
   }
 
-  window.WRCDartAverage = {
-    summarizePlayer: (player, throws, games) => averageSummary(averageSeries(player, throws, games)),
+  // V1 is also the immutable evaluation contract for Wrapped source v5.
+  const summarizePlayerV1 = (player, throws, games) => averageSummary(averageSeries(player, throws, games));
+  window.WRCDartAverage = Object.freeze({
+    summarizePlayer: summarizePlayerV1, summarizePlayerV1,
     renderOpeningAverages,
     formatAverage
-  };
+  });
 
   function visitDistribution(games){
     const values=[];

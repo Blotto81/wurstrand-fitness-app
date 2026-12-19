@@ -106,14 +106,9 @@
   async function loadDarts() {
     const rows = [];
     try {
-      for (let offset = 0; ; offset += 1000) {
-        const { data, error } = await supabaseClient.from("dart_results").select("id,player,place,game_id").in("player", Object.keys(D.members)).order("id").range(offset, offset + 999);
-        if (error) return;
-        rows.push(...data);
-        if (data.length < 1000) break;
-      }
+      rows.push(...await WRCOccasions.refreshDarts());
       Object.keys(D.members).forEach(person => {
-        const games = new Map(rows.filter(r => r.player === person && r.game_id != null && r.place >= 1 && r.place <= 6).map(r => [r.game_id, r]));
+        const games = new Map(rows.filter(r => r.player === person && r.id != null && r.place >= 1 && r.place <= 6).map(r => [r.id, r]));
         dartFacts[person] = { games: games.size, wins: [...games.values()].filter(r => r.place === 1).length };
       });
       render();
@@ -226,7 +221,7 @@
     const now = D.today();
     if (now !== lastDate) { lastDate = now; paused.clear(); }
     render();
-    if (loaded) { await G.load(); await D.loadSeen(); renderAll(); render(); maybeOpen(); }
+    if (loaded) { await G.load(); await D.loadSeen(); if(D.celebrating()||D.unseen(player())) await loadDarts(); renderAll(); render(); maybeOpen(); }
   }
   document.addEventListener("DOMContentLoaded", () => {
     render();
@@ -238,6 +233,7 @@
     window.addEventListener("storage", event => { if (event.key === "wrcPostLastPlayer") { if (active && active.person !== player()) closeShow(); render(); maybeOpen(); } });
     document.addEventListener("visibilitychange", refresh);
     window.addEventListener("focus", refresh);
+    window.addEventListener("wrc:dart-game-saved",()=>{if(loaded)loadDarts();});
     // Re-evaluate the calendar even in a tab left open overnight; no manual reset.
     setInterval(() => { if (D.today() !== lastDate) refresh(); }, 1000);
     setInterval(() => { if (D.celebrating()) refresh(); }, 60000);

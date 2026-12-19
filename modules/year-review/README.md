@@ -58,3 +58,11 @@ Bereits auf diesem Gerät geladene, freigegebene Ausgaben bleiben innerhalb ders
 ## Bonusserien-Auswertung v2
 
 Aktuelle Anlasswerte verwenden WRCBonusStreakCore.calculate (Regelversion 2): Bestandsschutz mit der bisherigen Regel bis 31.10.2026, Monatskontingent ab 01.11.2026 für alle Spieler. Eingefrorene Quellarchive v1/v2 und v3 vor 2026-11-09T19:23:17Z behalten Regelversion 1. Neu eingefrorene v3-Archive verwenden Version 2. Der vorhandene serverseitige frozen_at-Zeitpunkt steuert dies im Anlass-Adapter; fehlende Zeitpunkte bleiben aus Kompatibilitätsgründen bei Version 1. Quellarchive werden nicht verändert, es ist keine Migration erforderlich. Details und Tests: ../bonus-streaks/README.md.
+
+
+## Dart-Anbindung · Archiv v5 (Dezember 2026)
+
+- Die neue Quellversion ergänzt nur bei der regulären ersten Freigabe gespeicherte 301/501-Caller-Würfe und die zugehörigen Partien. Teilnehmer müssen gültige Platzierungen haben. Alle Modi zählen als Partien/Siege; Cricket, manuelle Ergebnisse ohne Wurfprotokoll und Gäste werden nicht als 301/501-Average gewertet. First 9/12 nur bei genügend tatsächlichen Darts. Die Auswertung nutzt `WRCDartAverage.summarizePlayerV1`; diese Semantik bei zukünftigen Änderungen erhalten.
+- Persönliches und Team-Wrapped erhalten ausdrücklich eigene Dart-Fakten; bestehende v1–v4-Archive, Titelregeln, bisherige Stichtage und Freigaben bleiben unverändert. Dart wird in v5 nicht zusätzlich in die UNO-Partien eingerechnet.
+- Geburtstag: belegte lebenslange Partien/Siege wie bisher, gemeinsame datierte Datenquelle. Weihnachten: optional eine kurze belegte Dart-Erwähnung aus dem laufenden Jahr, keine Änderung an Geschenklogik. Dieselben Live-Fakten stehen für persönliche Post/Ehrungen bereit, wenn diese den Anlass-Adapter verwenden. Feiertagsspiele, Fitnesspunkte und WRC-Ehrentitel bleiben unverändert; verteilte Kniebeugen werden nicht als absolvierte Übungen gewertet.
+- Migrationsdatei: `supabase/migrations/20261219_dart_wrapped_v5.sql`. Die Freigabe darf zu Testzwecken nicht vorgezogen werden. `node tests/dart-cross-links.cjs` prüft synthetische Jahresdaten, alte Archive, Spielerauswahl und Wurfwerte.

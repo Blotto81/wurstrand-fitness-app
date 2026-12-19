@@ -116,7 +116,7 @@
     try {
       const [saved] = await Promise.all([D.claim(event.type, p, { slot, choice: event.type === "nikolaus" ? (action === "cookie" ? 0 : action === "mandarin" ? 1 : undefined) : undefined }), new Promise(resolve => setTimeout(resolve, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : event.type === "christmas" ? 2400 : 850))]);
       if (event.type === "easter") notices.set(`${key}:egg:${slot}`, `🥚 GEFUNDEN! Das ist tatsächlich dein Ei, ${p}! +5 Punkte sind gespeichert. Wursti gratuliert. Bertha behauptet, sie hätte es besser versteckt.`);
-      busy.delete(key); eating.delete(key); renderAll(); render();
+      busy.delete(key); eating.delete(key); if(event.type==="christmas")await refreshOccasionDarts(); renderAll(); render();
       if (saved.points && event.type !== "nikolaus" && player() === p && C.resolve(D.today())?.type === event.type) burst(event.type);
     } catch (error) { busy.delete(key); eating.delete(key); notices.set(key, error.message); if (slot !== undefined) notices.set(`${key}:egg:${slot}`, error.message); render(); }
   }
@@ -127,12 +127,15 @@
     for (let i = 0; i < 20; i++) { const dot = document.createElement("i"); dot.style.setProperty("--x", `${(i * 37) % 100}%`); dot.style.setProperty("--r", `${i * 41}deg`); dot.style.setProperty("--d", `${i % 4 * 60}ms`); layer.append(dot); }
     host.append(layer); setTimeout(() => layer.remove(), 1600);
   }
-  async function onEntriesLoaded() { initialized = true; render(); await WRCHalloweenData.load(); render(); }
+  async function refreshOccasionDarts(){
+    if(C.resolve(D.today())?.type==='christmas' && typeof WRCOccasions!=='undefined')await WRCOccasions.refreshDarts();
+  }
+  async function onEntriesLoaded() { initialized = true; render(); await Promise.all([WRCHalloweenData.load(),refreshOccasionDarts()]); render(); }
   async function refresh() {
     if (document.hidden) return;
     if (lastDate !== D.today()) { lastDate = D.today(); render(); }
     if (!initialized || syncTask) return;
-    syncTask = (async () => { await D.load(); if (typeof WRCSpringData !== "undefined") await WRCSpringData.load(); await WRCHalloweenData.load(); renderAll(); })();
+    syncTask = (async () => { await D.load(); if (typeof WRCSpringData !== "undefined") await WRCSpringData.load(); await WRCHalloweenData.load(); await refreshOccasionDarts(); renderAll(); })();
     try { await syncTask; } finally { syncTask = null; }
   }
   document.addEventListener("DOMContentLoaded", () => {
