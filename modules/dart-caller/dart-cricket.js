@@ -19,7 +19,7 @@
   function freshMarks() { return Object.fromEntries(TARGETS.map(target => [target, 0])); }
   function freshState() {
     return {
-      screen: "setup", gameType: "solo", selectedPlayers: [], teams: {}, competitors: [], throwers: [],
+      screen: "setup", gameType: "solo", selectedPlayers: [], walkOnsRequested: false, teams: {}, competitors: [], throwers: [],
       currentThrower: 0, turnNumber: 1, darts: [], throwLog: [], undoStack: [], multiplier: 1,
       startedAt: null, completedAt: null, completed: false, winnerId: null, saving: false, saved: false,
       savedGameId: null, saveError: "", toast: ""
@@ -63,7 +63,8 @@
         <div class="dart-caller-player-grid">${availablePlayers.map(name => `<button class="dart-caller-player ${state.selectedPlayers.includes(name) ? "selected" : ""}" data-cricket-player="${esc(name)}"><span>${esc(name)}</span><span class="dart-caller-check">✓</span></button>`).join("")}</div>
       </section>
       ${state.gameType === "team" && state.selectedPlayers.length ? `<section class="dart-caller-card"><h3>3. Teams zuordnen</h3><div class="dart-cricket-team-picker">${["wursti", "bertha"].map(teamId => `<article><div class="dart-cricket-team-title"><img src="${TEAM_META[teamId].image}" alt=""><strong>${TEAM_META[teamId].name}</strong></div>${state.selectedPlayers.map(name => `<button class="${state.teams[name] === teamId ? "selected" : ""}" data-cricket-team="${teamId}" data-cricket-team-player="${esc(name)}">${esc(name)}</button>`).join("")}</article>`).join("")}</div><p class="dart-cricket-hint">Die Auswahlreihenfolge bestimmt, wer innerhalb des Teams zuerst wirft.</p></section>` : ""}
-      <button class="dart-caller-primary" data-cricket-start ${canStart ? "" : "disabled"}>Cricket starten</button>
+      ${window.WRCDartWalkOns?.setupMarkup(state.walkOnsRequested, state.selectedPlayers) || ""}
+      <button class="dart-caller-primary" data-cricket-start ${canStart ? "" : "disabled"}>${state.walkOnsRequested ? "Dartabend eröffnen" : "Cricket starten"}</button>
     </div>`;
   }
 
@@ -123,7 +124,8 @@
     mount.querySelectorAll("[data-cricket-type]").forEach(b=>b.addEventListener("click",()=>{state.gameType=b.dataset.cricketType;state.selectedPlayers=[];state.teams={};render();}));
     mount.querySelectorAll("[data-cricket-player]").forEach(b=>b.addEventListener("click",()=>{const n=b.dataset.cricketPlayer;state.selectedPlayers=state.selectedPlayers.includes(n)?state.selectedPlayers.filter(x=>x!==n):[...state.selectedPlayers,n].slice(0,4);if(!state.selectedPlayers.includes(n))delete state.teams[n];render();}));
     mount.querySelectorAll("[data-cricket-team]").forEach(b=>b.addEventListener("click",()=>{const team=b.dataset.cricketTeam,n=b.dataset.cricketTeamPlayer;if(state.teams[n]===team)delete state.teams[n];else if(state.selectedPlayers.filter(p=>state.teams[p]===team).length<2)state.teams[n]=team;render();}));
-    mount.querySelector("[data-cricket-start]")?.addEventListener("click",startGame); mount.querySelector("[data-cricket-resume]")?.addEventListener("click",restore); mount.querySelector("[data-cricket-discard]")?.addEventListener("click",()=>{clearSaved();render();});
+    mount.querySelector("[data-walkon-toggle]")?.addEventListener("change",event=>{state.walkOnsRequested=event.currentTarget.checked;render();mount.querySelector("[data-walkon-toggle]")?.focus();});
+    mount.querySelector("[data-cricket-start]")?.addEventListener("click",launchGame); mount.querySelector("[data-cricket-resume]")?.addEventListener("click",restore); mount.querySelector("[data-cricket-discard]")?.addEventListener("click",()=>{clearSaved();render();});
     mount.querySelectorAll("[data-cricket-multiplier]").forEach(b=>b.addEventListener("click",()=>{state.multiplier=Number(b.dataset.cricketMultiplier);render();}));
     mount.querySelectorAll("[data-cricket-score]").forEach(b=>b.addEventListener("click",()=>addDart(Number(b.dataset.cricketScore),state.multiplier)));
     mount.querySelectorAll("[data-cricket-bull]").forEach(b=>b.addEventListener("click",()=>addDart(25,Number(b.dataset.cricketBull))));
@@ -131,20 +133,38 @@
     mount.querySelector("[data-cricket-retry]")?.addEventListener("click",saveGame); mount.querySelector("[data-cricket-rematch]")?.addEventListener("click",rematch);
   }
 
-  function startGame(){
-    if(state.gameType==="solo") state.competitors=state.selectedPlayers.map(name=>({id:name,name,players:[name],marks:freshMarks(),points:0}));
-    else state.competitors=["wursti","bertha"].map(id=>({id,name:TEAM_META[id].name,image:TEAM_META[id].image,players:state.selectedPlayers.filter(name=>state.teams[name]===id),marks:freshMarks(),points:0}));
-    if(state.gameType==="solo") state.throwers=state.selectedPlayers.map(name=>({name,competitorId:name}));
+  function prepareLineup(){
+    const teamReady=state.selectedPlayers.length===4 && ["wursti","bertha"].every(id=>state.selectedPlayers.filter(name=>state.teams[name]===id).length===2);
+    if(state.gameType==="solo" ? state.selectedPlayers.length<2 : !teamReady)return null;
+    const competitors=state.gameType==="solo" ? state.selectedPlayers.map(name=>({id:name,name,players:[name],marks:freshMarks(),points:0}))
+      : ["wursti","bertha"].map(id=>({id,name:TEAM_META[id].name,image:TEAM_META[id].image,players:state.selectedPlayers.filter(name=>state.teams[name]===id),marks:freshMarks(),points:0}));
+    let throwers;
+    if(state.gameType==="solo") throwers=state.selectedPlayers.map(name=>({name,competitorId:name}));
     else {
-      const wursti=state.competitors.find(item=>item.id==="wursti").players;
-      const bertha=state.competitors.find(item=>item.id==="bertha").players;
-      state.throwers=[
+      const wursti=competitors.find(item=>item.id==="wursti").players;
+      const bertha=competitors.find(item=>item.id==="bertha").players;
+      throwers=[
         {name:wursti[0],competitorId:"wursti"},{name:bertha[0],competitorId:"bertha"},
         {name:wursti[1],competitorId:"wursti"},{name:bertha[1],competitorId:"bertha"}
       ];
     }
-    const startingCompetitor=state.competitors[Math.floor(Math.random()*state.competitors.length)].id;
-    state.currentThrower=Math.max(0,state.throwers.findIndex(item=>item.competitorId===startingCompetitor)); state.screen="game";state.turnNumber=1;state.darts=[];state.throwLog=[];state.undoStack=[];state.startedAt=Date.now();state.completedAt=null;state.completed=false;state.winnerId=null;state.saving=false;state.saved=false;state.savedGameId=null;state.saveError="";clearSaved();persist();render();requestWakeLock();
+    const startingCompetitor=competitors[Math.floor(Math.random()*competitors.length)].id;
+    const currentThrower=Math.max(0,throwers.findIndex(item=>item.competitorId===startingCompetitor));
+    return {competitors,throwers,currentThrower};
+  }
+  function launchGame(){
+    if(state.screen!=="setup")return;
+    const plan=prepareLineup();
+    if(!plan)return;
+    if(!state.walkOnsRequested||!window.WRCDartWalkOns){startGame(plan);return;}
+    const order=[...plan.throwers.slice(plan.currentThrower),...plan.throwers.slice(0,plan.currentThrower)].map(item=>item.name);
+    window.WRCDartWalkOns.start(order,()=>{if(state.screen==="setup")startGame(plan);});
+  }
+  function startGame(plan=prepareLineup()){
+    if(!plan)return;
+    Object.assign(state, plan);
+    state.walkOnsRequested=false;
+    state.screen="game";state.turnNumber=1;state.darts=[];state.throwLog=[];state.undoStack=[];state.startedAt=Date.now();state.completedAt=null;state.completed=false;state.winnerId=null;state.saving=false;state.saved=false;state.savedGameId=null;state.saveError="";clearSaved();persist();render();requestWakeLock();
   }
   function snapshot(label){return {label,competitors:structuredClone(state.competitors),throwers:structuredClone(state.throwers),currentThrower:state.currentThrower,turnNumber:state.turnNumber,darts:structuredClone(state.darts),throwLog:structuredClone(state.throwLog),completed:state.completed,winnerId:state.winnerId,completedAt:state.completedAt};}
   function addDart(base,multiplier){
@@ -170,5 +190,5 @@
   function rematch(){const selected=state.selectedPlayers.slice(),teams={...state.teams},type=state.gameType;state=freshState();state.selectedPlayers=selected;state.teams=teams;state.gameType=type;startGame();}
   async function requestWakeLock(){if(!("wakeLock" in navigator)||wakeLock||state.completed)return;try{wakeLock=await navigator.wakeLock.request("screen");wakeLock.addEventListener("release",()=>wakeLock=null,{once:true});}catch{}}
   async function releaseWakeLock(){if(!wakeLock)return;try{await wakeLock.release();}catch{}wakeLock=null;}
-  window.WRCDartCricket={open(){savedGame=readSavedGame();state=freshState();render();}};
+  window.WRCDartCricket={open(){window.WRCDartWalkOns?.cancel();savedGame=readSavedGame();state=freshState();render();}};
 })();

@@ -28,6 +28,7 @@
       screen: "setup",
       mode: 501,
       selectedPlayers: [],
+      walkOnsRequested: false,
       guestPlayers: [],
       players: [],
       currentPlayer: 0,
@@ -237,7 +238,8 @@
           </form>
         </section>
 
-        <button type="button" class="dart-caller-primary" data-start-game ${state.selectedPlayers.length ? "" : "disabled"}>Spiel starten</button>
+        ${window.WRCDartWalkOns?.setupMarkup(state.walkOnsRequested, state.selectedPlayers) || ""}
+        <button type="button" class="dart-caller-primary" data-start-game ${state.selectedPlayers.length ? "" : "disabled"}>${state.walkOnsRequested ? "Dartabend eröffnen" : "Spiel starten"}</button>
       </div>`;
   }
 
@@ -660,7 +662,12 @@
         : [...state.selectedPlayers, name].slice(0, 6);
       render();
     }));
-    mount.querySelector("[data-start-game]")?.addEventListener("click", startGame);
+    mount.querySelector("[data-walkon-toggle]")?.addEventListener("change", event => {
+      state.walkOnsRequested = event.currentTarget.checked;
+      render();
+      mount.querySelector("[data-walkon-toggle]")?.focus();
+    });
+    mount.querySelector("[data-start-game]")?.addEventListener("click", launchGame);
     mount.querySelector("[data-caller-stats]")?.addEventListener("click", () => window.WRCOpenSharedDartStatistics?.());
     mount.querySelector("[data-rematch]")?.addEventListener("click", startGame);
     mount.querySelector("[data-play-placements]")?.addEventListener("click", continuePlacements);
@@ -679,12 +686,23 @@
     mount.querySelector("[data-end-turn]")?.addEventListener("click", finishTurn);
   }
 
-  function startGame() {
+  function launchGame() {
+    if (state.screen !== "setup" || !state.selectedPlayers.length) return;
+    if (!state.walkOnsRequested || !window.WRCDartWalkOns) { startGame(); return; }
+    // Draw the same throwing order that the actual game will use.
+    const order = shuffledPlayers(state.selectedPlayers);
+    window.WRCDartWalkOns.start(order, () => {
+      if (state.screen === "setup") startGame(order);
+    });
+  }
+
+  function startGame(preparedOrder) {
     if (!state.selectedPlayers.length) return;
     clearHighTurnHighlight();
-    const startOrder = state.completed
+    const startOrder = Array.isArray(preparedOrder) ? preparedOrder : state.completed
       ? state.finishOrder.slice().reverse()
       : shuffledPlayers(state.selectedPlayers);
+    state.walkOnsRequested = false;
     state.players = startOrder.map(name => ({
       name,
       score: state.mode,
@@ -1192,6 +1210,7 @@
   }
 
   function showSetup() {
+    window.WRCDartWalkOns?.cancel();
     clearHighTurnHighlight();
     window.clearTimeout(turnTimer);
     turnTimer = null;

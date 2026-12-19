@@ -1,4 +1,4 @@
-const CACHE_NAME = "wrc-app-v101";
+const CACHE_NAME = "wrc-app-v102";
 const APP_SHELL = [
   "./modules/arena/arena-engine.mjs",
   "./modules/arena/arena-commands.mjs",
@@ -49,6 +49,9 @@ const APP_SHELL = [
   "./modules/dart-stats/dart-stats.js",
   "./modules/dart-caller/dart-caller.css",
   "./modules/dart-caller/dart-caller-audio.js",
+  "./modules/dart-caller/dart-walkon-catalog.js",
+  "./modules/dart-caller/dart-walkons.js",
+  "./modules/dart-caller/dart-walkons.css",
   "./modules/dart-caller/dart-caller.js",
   "./modules/dart-caller/dart-fitness.js",
   "./modules/dart-caller/dart-cricket.css",
