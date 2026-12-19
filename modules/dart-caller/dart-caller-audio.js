@@ -1,8 +1,9 @@
 (() => {
   const basePath = "modules/dart-caller/audio";
-  const audioVersion = "57";
+  const audioVersion = "58";
   const asset = filename => `${basePath}/${filename}?v=${audioVersion}`;
   const alfSeven = asset("score-7-fun-alf-01.wav");
+  const alfTwentyOne = asset("score-21-fun-alf-01.ogg");
   const voigt = (score, takes = [1]) => takes.map(
     take => asset(`score-${score}-voigt-${String(take).padStart(2, "0")}.wav`)
   );
@@ -47,6 +48,7 @@
     turnScores[score] = [...turnScores[score], ...takes.map(take => asset(`score-${score}-gomesch-${String(take).padStart(2, "0")}.wav`))];
   });
   turnScores[7] = [...turnScores[7], asset("score-7-fun-seven-days-01.wav"), alfSeven];
+  turnScores[21] = [...turnScores[21], alfTwentyOne];
   turnScores[16] = [...turnScores[16], asset("score-16-fun-albundy-01.wav")];
   turnScores[20] = [...turnScores[20], asset("score-20-fun-20cm-01.wav")];
   [5, 8, 32].forEach(score => {
@@ -87,7 +89,7 @@
   const pendingPriorityCalls = [];
 
   function callerName(source) {
-    if (source === alfSeven) return "alf";
+    if (source === alfSeven || source === alfTwentyOne) return "alf";
     if (source.includes("-fun-")) return "fun";
     return source.match(/-(voigt|judith|marco|niebel|gomesch)-/)?.[1] || "wrc";
   }
