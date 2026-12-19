@@ -80,6 +80,8 @@
     ]
   };
   const rareAlfComment = asset("bonus-alf-yeah-01.ogg");
+  const scatterAlfComment = asset("bonus-alf-ohneplan-01.ogg");
+  const boardOrder = [20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
   const bonusCalls = [
     asset("bonus-judith-neutral-01.wav"),
     asset("bonus-judith-positive-01.wav"),
@@ -176,12 +178,34 @@
     return calls;
   }
 
+  // "Ohne Plan" is reserved for a spatially scattered, low-scoring X01 visit;
+  // not a normal missed T20, good scores, or purposeful doubles/triples.
+  function isScatterVisit(score, darts) {
+    if (score <= 0 || score > 45 || darts.length !== 3 ||
+        darts.some(({base,multiplier}) => !Number.isInteger(base) || base < 0 || base > 20 || multiplier !== 1) ||
+        darts.reduce((sum,dart) => sum + dart.base,0) !== score) return false;
+    const positions = darts.filter(dart => dart.base > 0).map(dart => boardOrder.indexOf(dart.base));
+    const unique = [...new Set(positions)].sort((a,b) => a-b);
+    if (positions.length === 2 && unique.length === 2) {
+      const gap = unique[1] - unique[0];
+      return Math.min(gap,20-gap) >= 7;
+    }
+    if (positions.length !== 3 || unique.length !== 3) return false;
+    const gaps = [unique[1]-unique[0],unique[2]-unique[1],20+unique[0]-unique[2]];
+    return Math.max(...gaps) <= 11;
+  }
+
   function maybePlayBonus(score, darts, playerName) {
     const draw = Math.random();
     // An extra 1.5% chance after a finished score call, independent of the score.
     // Mutually exclusive with normal comments so clips never pile up.
     if (draw >= 0.12 && draw < 0.135) {
       play([rareAlfComment], undefined, false, playerName);
+      return;
+    }
+    // 10% additional chance only for scattered visits; never stack comments.
+    if (draw >= 0.135 && draw < 0.235 && isScatterVisit(score, darts)) {
+      play([scatterAlfComment], undefined, false, playerName);
       return;
     }
     if (draw >= 0.12 || score === 0) return;
