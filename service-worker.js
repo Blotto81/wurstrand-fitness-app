@@ -1,4 +1,4 @@
-const CACHE_NAME = "wrc-app-v99";
+const CACHE_NAME = "wrc-app-v100";
 const APP_SHELL = [
   "./modules/arena/arena-engine.mjs",
   "./modules/arena/arena-commands.mjs",
