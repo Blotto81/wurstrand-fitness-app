@@ -99,6 +99,27 @@ function audioContext() {
     next.draw([.999, 0]); await next.WRCDartCallerAudio.playTurnScore(21, { dartCount, playerName: 'Marian' });
     assert.match(next.instances.at(-1).src, /score-21-(voigt|judith)-/);
   }
+  // ALF 66 uses the new clip only for this score, with a 1.5 caller weight.
+  const alf66 = audioContext(), pool66 = [...alf66.test.turnScores[66]];
+  assert.equal(pool66.filter(s => s.includes('score-66-fun-alf-01.ogg')).length, 1);
+  assert.ok(pool66.some(s => s.includes('score-66-judith-')));
+  assert.ok(pool66.some(s => s.includes('score-66-gomesch-')));
+  assert.ok(Object.entries(alf66.test.turnScores).every(([score, files]) => score === '66' || files.every(s => !s.includes('score-66-fun-alf-01.ogg'))));
+  assert.ok(fs.existsSync(path.join(root, 'modules/dart-caller/audio/score-66-fun-alf-01.ogg')));
+  const counts66 = { judith: 0, gomesch: 0, alf: 0 };
+  for (let i=0; i<300; i++) {
+    alf66.draw([(i+.5)/300, 0]);
+    const source=alf66.test.randomSource(pool66);
+    counts66[source.match(/-(judith|gomesch|alf)-/)[1]]++;
+  }
+  assert.deepEqual(counts66, { judith:100, gomesch:50, alf:150 });
+  for (const playerName of ['Marian','Fabi']) {
+    const next=audioContext();
+    next.draw([.999,0]); await next.WRCDartCallerAudio.playTurnScore(66,{dartCount:3,playerName});
+    assert.match(next.instances.at(-1).src,/score-66-fun-alf-01/);
+    next.draw([0,0]); await next.WRCDartCallerAudio.playTurnScore(66,{dartCount:3,playerName});
+    assert.match(next.instances.at(-1).src,/score-66-judith-/);
+  }
   // Exercise the actual caller's throw and finish paths; no game is saved to a backend.
   const calls = [], mount = { querySelectorAll: () => [], querySelector: () => null, addEventListener() {} };
   const game = { window: { matchMedia: () => ({ matches: true }), setTimeout: () => 1, clearTimeout() {},
