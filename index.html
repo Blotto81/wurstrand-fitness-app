@@ -4533,6 +4533,10 @@ background:#0f172a
       const box = document.getElementById("playerStats");
 
       if (!box) return;
+      // Do not leave another player's clickable cards visible during an async profile switch.
+      if (box.dataset.renderedPlayer && box.dataset.renderedPlayer !== player) {
+        box.innerHTML = '<p class="sub" role="status">Spielerstatistik wird geladen …</p>';
+      }
 
       const monthPlayerEntries = allEntries.filter(e =>
         e.person === player &&
@@ -4848,6 +4852,7 @@ background:#0f172a
 
       // Ignore stale asynchronous game queries after a player/month switch.
       if (renderVersion !== playerOverviewRenderVersion || document.getElementById("playerSelect")?.value !== player || document.getElementById("playerMonthSelect")?.value !== month) return;
+      box.dataset.renderedPlayer = player;
       box.innerHTML = `
       <div class="card" style="margin:16px 0;padding:16px;border:1px solid #b99858;border-radius:16px">
         <div style="padding-top:4px">
