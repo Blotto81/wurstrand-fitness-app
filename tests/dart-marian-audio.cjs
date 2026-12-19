@@ -62,17 +62,36 @@ function audioContext() {
   }
   const alf = audioContext(); alf.draw([.999, 0]); await alf.WRCDartCallerAudio.playTurnScore(7, { dartCount: 3, playerName: 'Marian' });
   assert.match(alf.instances.at(-1).src, /score-7-fun-alf-/);
+  // ALF's 21 is an additional weighted caller, not a replacement or a special for other scores.
+  const alf21 = audioContext();
+  const pool21 = [...alf21.test.turnScores[21]];
+  assert.ok(pool21.some(s => s.includes('score-21-voigt-01')));
+  assert.ok(pool21.some(s => s.includes('score-21-voigt-02')));
+  assert.ok(pool21.some(s => s.includes('score-21-judith-')));
+  assert.equal(pool21.filter(s => s.includes('score-21-fun-alf-01.ogg')).length, 1);
+  assert.ok(Object.entries(alf21.test.turnScores).every(([score, files]) => score === '21' || files.every(s => !s.includes('score-21-fun-alf-01.ogg'))));
+  assert.ok(fs.existsSync(path.join(root, 'modules/dart-caller/audio/score-21-fun-alf-01.ogg')));
+  for (const dartCount of [1, 2, 3]) {
+    const next = audioContext();
+    next.draw([.999, 0]); await next.WRCDartCallerAudio.playTurnScore(21, { dartCount, playerName: 'Marian' });
+    assert.match(next.instances.at(-1).src, /score-21-fun-alf-01\.ogg\?v=58$/);
+    next.draw([.999, 0]); await next.WRCDartCallerAudio.playTurnScore(21, { dartCount, playerName: 'Marian' });
+    assert.match(next.instances.at(-1).src, /score-21-(voigt|judith)-/);
+  }
   // Exercise the actual caller's throw and finish paths; no game is saved to a backend.
   const calls = [], mount = { querySelectorAll: () => [], querySelector: () => null, addEventListener() {} };
   const game = { window: { matchMedia: () => ({ matches: true }), setTimeout: () => 1, clearTimeout() {},
     WRCDartCallerAudio: { playSpecial: (event, options) => calls.push({ event, options }), playTurnScore: (score, options) => calls.push({ score, options }) } },
     document: { getElementById: () => mount, addEventListener() {} }, navigator: {}, console, localStorage: { getItem: () => null, setItem() {}, removeItem() {} } };
-  vm.runInNewContext(read('modules/dart-caller/dart-caller.js').replace(/  render\(\);\s*\}\)\(\);\s*$/, 'window.test={addDart,finishTurn,set:s=>state={...freshState(),...s}};})();'), game);
+  vm.runInNewContext(read('modules/dart-caller/dart-caller.js').replace(/  render\(\);\s*\}\)\(\);\s*$/, 'window.test={addDart,finishTurn,set:s=>{turnTimer=null;state={...freshState(),...s}}};})();'), game);
   const t = game.window.test;
   const players = score => [{ name: 'Marian', score, dartsThrown: 0, scoredPoints: 0, highestTurn: 0 }, { name: 'Fabi', score: 501 }];
   t.set({ screen: 'game', turnStartScore: 501, players: players(501) });
   t.addDart(20, 1); t.addDart(20, 1); t.addDart(20, 1); t.finishTurn();
   assert.equal(calls.at(-1).options.playerName, 'Marian'); assert.equal(calls.at(-1).score, 60);
+  t.set({ screen: 'game', turnStartScore: 501, players: players(501) });
+  t.addDart(20, 1); t.addDart(1, 1); t.addDart(0, 1); t.finishTurn();
+  assert.equal(calls.at(-1).options.playerName, 'Marian'); assert.equal(calls.at(-1).score, 21);
   t.set({ screen: 'game', turnStartScore: 2, players: players(2) }); t.addDart(20, 1);
   assert.equal(calls.at(-1).event, 'bust'); assert.equal(calls.at(-1).options.playerName, 'Marian');
   const cricket = { state: { completed: false, darts: [{ pointsAdded: 60 }], throwers: [{ name: 'Marian' }, { name: 'Fabi' }], currentThrower: 0, turnNumber: 1 },
