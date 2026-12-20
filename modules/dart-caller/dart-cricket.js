@@ -64,7 +64,7 @@
       </section>
       ${state.gameType === "team" && state.selectedPlayers.length ? `<section class="dart-caller-card"><h3>3. Teams zuordnen</h3><div class="dart-cricket-team-picker">${["wursti", "bertha"].map(teamId => `<article><div class="dart-cricket-team-title"><img src="${TEAM_META[teamId].image}" alt=""><strong>${TEAM_META[teamId].name}</strong></div>${state.selectedPlayers.map(name => `<button class="${state.teams[name] === teamId ? "selected" : ""}" data-cricket-team="${teamId}" data-cricket-team-player="${esc(name)}">${esc(name)}</button>`).join("")}</article>`).join("")}</div><p class="dart-cricket-hint">Die Auswahlreihenfolge bestimmt, wer innerhalb des Teams zuerst wirft.</p></section>` : ""}
       ${window.WRCDartWalkOns?.setupMarkup(state.walkOnsRequested, state.selectedPlayers) || ""}
-      <button class="dart-caller-primary" data-cricket-start ${canStart ? "" : "disabled"}>${state.walkOnsRequested ? "Dartabend eröffnen" : "Cricket starten"}</button>
+      <button class="dart-caller-primary" data-cricket-start ${canStart ? "" : "disabled"}>Cricket starten</button>
     </div>`;
   }
 
