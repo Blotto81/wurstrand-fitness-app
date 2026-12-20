@@ -103,7 +103,7 @@ function gameContext(mode) {
     marianLanguages[record.language]++;
   }
   assert.deepEqual(marianLanguages,{de:100,en:100});
-  assert.equal(s.ctx.WRCDartWalkOnCatalog.recordings.length,8);
+  assert.equal(s.ctx.WRCDartWalkOnCatalog.recordings.length,12);
   const approvedThorsten=s.api.chooseRecording(' Thorsten ');
   assert.equal(approvedThorsten.mc,'Hartmut');
   assert.equal(approvedThorsten.language,'de');
@@ -147,6 +147,29 @@ function gameContext(mode) {
     bastiLanguages[record.language]++;
   }
   assert.deepEqual(bastiLanguages,{de:100,en:100});
+  // All real players use their personal versions; both MCs must have
+  // equal probability even though Hartmut has two languages and Judith one.
+  for (const [player, song] of Object.entries({
+    basti: 'mein-ding', fabi: 'angels', thorsten: 'hooked-on-a-feeling', marian: 'one-week'
+  })) {
+    const real = s.api.recordingsFor(player);
+    assert.equal(real.length, 3);
+    assert.equal(new Set(real.map(r=>r.src)).size, 3);
+    for (const r of real) {
+      assert.equal(r.player, player);
+      assert.ok(fs.statSync(path.join(root,r.src)).size>100000);
+      assert.ok(r.src.includes(song));
+    }
+    const selected = {'Hartmut:de':0, 'Hartmut:en':0, 'Judith:en':0};
+    for (let i=0;i<200;i++) {
+      for (const take of [.25,.75]) {
+        const draws=[(i+.5)/200,take];
+        const r=s.api.chooseRecording(player,()=>draws.shift());
+        selected[r.mc+':'+r.language]++;
+      }
+    }
+    assert.deepEqual(selected,{'Hartmut:de':100,'Hartmut:en':100,'Judith:en':200});
+  }
   const clip=(player,mc,language,take)=>({player,mc,language,src:`modules/dart-caller/walk-ons/${player}-${mc}-${language}-${take}.mp3`});
   s.ctx.WRCDartWalkOnCatalog.recordings=[
     clip('fabi','Hartmut','de',1),clip('fabi','Hartmut','en',2),clip('fabi','Alex','en',1),
