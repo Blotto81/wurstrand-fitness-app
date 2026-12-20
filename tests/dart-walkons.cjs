@@ -89,100 +89,44 @@ function gameContext(mode) {
 (async()=>{
   const s=stageContext();
   assert.equal(s.api.chooseRecording('Gast'),null);
-  const approvedMarian=s.api.chooseRecording(' Marian ');
-  assert.equal(approvedMarian.mc,'Hartmut');
-  assert.equal(approvedMarian.language,'de');
-  assert.match(approvedMarian.src,/marian-hartmut-de-one-week/);
-  assert.equal(s.ctx.WRCDartWalkOnCatalog.players.marian.nickname,'Gomesch');
-  const marianLanguages={de:0,en:0};
-  for(let i=0;i<200;i++){
-    const draws=[.25,(i+.5)/200];
-    const record=s.api.chooseRecording('Marian',()=>draws.shift());
-    assert.equal(record.mc,'Hartmut');
-    assert.ok(fs.existsSync(path.join(root,record.src)));
-    marianLanguages[record.language]++;
-  }
-  assert.deepEqual(marianLanguages,{de:100,en:100});
   assert.equal(s.ctx.WRCDartWalkOnCatalog.recordings.length,12);
-  const approvedThorsten=s.api.chooseRecording(' Thorsten ');
-  assert.equal(approvedThorsten.mc,'Hartmut');
-  assert.equal(approvedThorsten.language,'de');
-  assert.match(approvedThorsten.src,/thorsten-hartmut-de-hooked-on-a-feeling/);
-  assert.equal(s.ctx.WRCDartWalkOnCatalog.players.thorsten.nickname,'Mastermind');
-  const thorstenLanguages={de:0,en:0};
-  for(let i=0;i<200;i++){
-    const draws=[.25,(i+.5)/200];
-    const record=s.api.chooseRecording('Thorsten',()=>draws.shift());
-    assert.equal(record.mc,'Hartmut');
-    assert.ok(fs.existsSync(path.join(root,record.src)));
-    thorstenLanguages[record.language]++;
-  }
-  assert.deepEqual(thorstenLanguages,{de:100,en:100});
-  const approvedFabi=s.api.chooseRecording(' Fabi ');
-  assert.equal(approvedFabi.mc,'Hartmut');
-  assert.equal(approvedFabi.language,'de');
-  assert.ok(fs.existsSync(path.join(root,approvedFabi.src)));
-  assert.match(approvedFabi.src,/fabi-hartmut-de-angels/);
-  const fabiLanguages={de:0,en:0};
-  for(let i=0;i<200;i++){
-    const draws=[.25,(i+.5)/200];
-    const record=s.api.chooseRecording('Fabi',()=>draws.shift());
-    assert.equal(record.mc,'Hartmut');
-    assert.ok(fs.existsSync(path.join(root,record.src)));
-    fabiLanguages[record.language]++;
-  }
-  assert.deepEqual(fabiLanguages,{de:100,en:100});
-  const approvedBasti = s.api.chooseRecording('Basti');
-  assert.equal(approvedBasti.mc, 'Hartmut');
-  assert.equal(approvedBasti.language, 'de');
-  assert.equal(s.ctx.WRCDartWalkOnCatalog.players.basti.nickname, 'The Young Gun');
-  assert.equal(s.ctx.WRCDartWalkOnCatalog.players.fabi.nickname, 'The Grandmaster');
-  assert.ok(fs.existsSync(path.join(root, approvedBasti.src)));
-  const bastiLanguages={de:0,en:0};
-  for(let i=0;i<200;i++){
-    const draws=[.25,(i+.5)/200];
-    const record=s.api.chooseRecording('Basti',()=>draws.shift());
-    assert.equal(record.mc,'Hartmut');
-    assert.ok(fs.existsSync(path.join(root,record.src)));
-    bastiLanguages[record.language]++;
-  }
-  assert.deepEqual(bastiLanguages,{de:100,en:100});
-  // All real players use their personal versions; both MCs must have
-  // equal probability even though Hartmut has two languages and Judith one.
-  for (const [player, song] of Object.entries({
-    basti: 'mein-ding', fabi: 'angels', thorsten: 'hooked-on-a-feeling', marian: 'one-week'
-  })) {
+  // All personal recordings (not MC groups) have equal probability.
+  for (const [player, song, nickname] of [
+    ['basti','mein-ding','The Young Gun'], ['fabi','angels','The Grandmaster'],
+    ['thorsten','hooked-on-a-feeling','Mastermind'], ['marian','one-week','Gomesch']
+  ]) {
     const real = s.api.recordingsFor(player);
     assert.equal(real.length, 3);
     assert.equal(new Set(real.map(r=>r.src)).size, 3);
+    assert.equal(s.ctx.WRCDartWalkOnCatalog.players[player].nickname,nickname);
+    const approved=s.api.chooseRecording(' '+player.toUpperCase()+' ',()=>0);
+    assert.equal(approved.mc,'Hartmut');
+    assert.equal(approved.language,'de');
     for (const r of real) {
       assert.equal(r.player, player);
       assert.ok(fs.statSync(path.join(root,r.src)).size>100000);
       assert.ok(r.src.includes(song));
     }
     const selected = {'Hartmut:de':0, 'Hartmut:en':0, 'Judith:en':0};
-    for (let i=0;i<200;i++) {
-      for (const take of [.25,.75]) {
-        const draws=[(i+.5)/200,take];
-        const r=s.api.chooseRecording(player,()=>draws.shift());
-        selected[r.mc+':'+r.language]++;
-      }
+    for (let i=0;i<300;i++) {
+      let draws=0;
+      const r=s.api.chooseRecording(player,()=>{draws++;return (i+.5)/300;});
+      assert.equal(draws,1);
+      selected[r.mc+':'+r.language]++;
     }
-    assert.deepEqual(selected,{'Hartmut:de':100,'Hartmut:en':100,'Judith:en':200});
+    assert.deepEqual(selected,{'Hartmut:de':100,'Hartmut:en':100,'Judith:en':100});
   }
   const clip=(player,mc,language,take)=>({player,mc,language,src:`modules/dart-caller/walk-ons/${player}-${mc}-${language}-${take}.mp3`});
   s.ctx.WRCDartWalkOnCatalog.recordings=[
     clip('fabi','Hartmut','de',1),clip('fabi','Hartmut','en',2),clip('fabi','Alex','en',1),
     clip('thorsten','Alex','en',1),{...clip('fabi','Wrong','de',1),src:'https://example.com/file.mp3'}
   ];
-  const counts={Hartmut:0,Alex:0};
-  for(let i=0;i<200;i++){
-    const draws=[(i+.5)/200,.75];
-    const record=s.api.chooseRecording(' FABI ',()=>draws.shift());
-    counts[record.mc]++;
-    assert.equal(record.language,'en');
+  const counts={'Hartmut:de':0,'Hartmut:en':0,'Alex:en':0};
+  for(let i=0;i<300;i++){
+    const record=s.api.chooseRecording(' FABI ',()=>(i+.5)/300);
+    counts[record.mc+':'+record.language]++;
   }
-  assert.deepEqual(counts,{Hartmut:100,Alex:100});
+  assert.deepEqual(counts,{'Hartmut:de':100,'Hartmut:en':100,'Alex:en':100});
   assert.equal(s.api.chooseRecording('Thorsten').mc,'Alex');
   assert.match(s.api.setupMarkup(true,['Fabi','Gast']),/fehlt/);
   // The actual stage can wait indefinitely. Test both a full recording and
@@ -321,5 +265,5 @@ function gameContext(mode) {
     assert.ok(sw.includes('modules/dart-caller/'+asset));
   }
   assert.ok(html.indexOf('dart-walkons.js')<html.indexOf('dart-cricket.js'));
-  console.log('PASS: equal MC selection across multiple takes/languages, independent player selection, manual start for every player, unique random stage order, no premature board, early end, audio retry, missing audio and speech fallback, cancellation, X01 + both Cricket modes, actual start order, game clock/save, rematch and PWA assets.');
+  console.log('PASS: equal recording selection across MCs and languages, independent player selection, manual start for every player, unique random stage order, no premature board, early end, audio retry, missing audio and speech fallback, cancellation, X01 + both Cricket modes, actual start order, game clock/save, rematch and PWA assets.');
 })().catch(err=>{console.error(err);process.exitCode=1;});
