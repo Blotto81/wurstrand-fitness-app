@@ -17,19 +17,12 @@
       && !recording.src.includes(".."));
   }
 
-  // Randomize the MC first, then the take. An MC with several languages or
-  // recordings does not get a higher chance. Every player draws independently.
+  // Every valid personal recording has the same chance, irrespective
+  // of its MC or language. Every player draws independently.
   function chooseRecording(player, random = Math.random) {
-    const groups = new Map();
-    for (const recording of recordingsFor(player)) {
-      const id = key(recording.mc);
-      if (!groups.has(id)) groups.set(id, []);
-      groups.get(id).push(recording);
-    }
-    const choices = [...groups.values()];
+    const choices = recordingsFor(player);
     if (!choices.length) return null;
-    const takes = choices[Math.min(choices.length - 1, Math.floor(random() * choices.length))];
-    return takes[Math.min(takes.length - 1, Math.floor(random() * takes.length))];
+    return choices[Math.min(choices.length - 1, Math.floor(random() * choices.length))];
   }
 
   // Build one lineup for the whole opening, in a random stage order.
