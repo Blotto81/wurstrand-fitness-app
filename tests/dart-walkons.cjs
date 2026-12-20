@@ -88,7 +88,21 @@ function gameContext(mode) {
 
 (async()=>{
   const s=stageContext();
-  assert.equal(s.api.chooseRecording('Thorsten'),null);
+  assert.equal(s.api.chooseRecording('Marian'),null);
+  const approvedThorsten=s.api.chooseRecording(' Thorsten ');
+  assert.equal(approvedThorsten.mc,'Hartmut');
+  assert.equal(approvedThorsten.language,'de');
+  assert.match(approvedThorsten.src,/thorsten-hartmut-de-hooked-on-a-feeling/);
+  assert.equal(s.ctx.WRCDartWalkOnCatalog.players.thorsten.nickname,'Mastermind');
+  const thorstenLanguages={de:0,en:0};
+  for(let i=0;i<200;i++){
+    const draws=[.25,(i+.5)/200];
+    const record=s.api.chooseRecording('Thorsten',()=>draws.shift());
+    assert.equal(record.mc,'Hartmut');
+    assert.ok(fs.existsSync(path.join(root,record.src)));
+    thorstenLanguages[record.language]++;
+  }
+  assert.deepEqual(thorstenLanguages,{de:100,en:100});
   const approvedFabi=s.api.chooseRecording(' Fabi ');
   assert.equal(approvedFabi.mc,'Hartmut');
   assert.equal(approvedFabi.language,'de');
