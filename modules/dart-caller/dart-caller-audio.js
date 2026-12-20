@@ -80,6 +80,7 @@
     ]
   };
   const rareAlfComment = asset("bonus-alf-yeah-01.ogg");
+  const marianPersonalComment = asset("bonus-marian-lustig-01.ogg");
   const scatterAlfComment = asset("bonus-alf-ohneplan-01.ogg");
   const boardOrder = [20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
   const bonusCalls = [
@@ -206,6 +207,12 @@
     // 10% additional chance only for scattered visits; never stack comments.
     if (draw >= 0.145 && draw < 0.245 && isScatterVisit(score, darts)) {
       play([scatterAlfComment], undefined, false, playerName);
+      return;
+    }
+    // This personal joke is an explicit exception to Marian's normal self-caller
+    // exclusion. It can only be selected after his own ordinary positive score.
+    if (draw >= 0.245 && draw < 0.260 && score > 0 && String(playerName).trim().toLowerCase() === "marian") {
+      play([marianPersonalComment], undefined, false, playerName);
       return;
     }
     if (draw >= 0.12 || score === 0) return;

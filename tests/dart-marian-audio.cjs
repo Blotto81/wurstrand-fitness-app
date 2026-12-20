@@ -172,6 +172,33 @@ function audioContext() {
     run.draw([.18,0,0]);run.instances[0].events.ended();
     assert.equal(run.instances.length,1);
   }
+  // A separate 1.5% personal comment for Marian alone, after his score ends.
+  assert.ok(fs.existsSync(path.join(root,'modules/dart-caller/audio/bonus-marian-lustig-01.ogg')));
+  assert.ok(Object.values(alf66.test.turnScores).flat().every(src=>!src.includes('bonus-marian-lustig')));
+  assert.ok(Object.values(alf66.test.specialCalls).flat().every(src=>!src.includes('bonus-marian-lustig')));
+  for(const name of ['Marian',' MARIAN ','Fabi','Thorsten','Basti','Gast']){
+    const personalExpected=name.trim().toLowerCase()==='marian';
+    const counts={normal:0,alf:0,scatter:0,personal:0,none:0};
+    for(let i=0;i<1000;i++){
+      const run=audioContext();run.draw([0,0]);
+      await run.WRCDartCallerAudio.playTurnScore(18,{dartCount:3,darts:scatterDarts([1,3,14]),playerName:name});
+      assert.equal(run.instances.length,1);assert.match(run.instances[0].src,/score-18-/);
+      run.draw([(i+.5)/1000,0,0]);run.instances[0].events.ended();
+      const bonus=run.instances[1]?.src;
+      counts[!bonus?'none':bonus.includes('bonus-marian-lustig')?'personal':bonus.includes('bonus-alf-ohneplan')?'scatter':bonus.includes('bonus-alf-yeah')?'alf':'normal']++;
+      if(bonus){run.instances[1].events.ended();assert.equal(run.instances.length,2);}
+    }
+    assert.deepEqual(counts,{normal:120,alf:25,scatter:100,personal:personalExpected?15:0,none:personalExpected?740:755});
+  }
+  const personal=audioContext();
+  personal.draw([0,0]);await personal.WRCDartCallerAudio.playTurnScore(0,{dartCount:3,playerName:'Marian'});
+  personal.draw([.25,0,0]);personal.instances[0].events.ended();assert.equal(personal.instances.length,1);
+  personal.draw([0,0]);await personal.WRCDartCallerAudio.playSpecial('bust',{playerName:'Marian'});
+  personal.draw([.25,0,0]);personal.instances[1].events.ended();assert.equal(personal.instances.length,2);
+  personal.draw([0,0]);await personal.WRCDartCallerAudio.playTurnScore(66,{dartCount:3,playerName:'Marian'});
+  const oldMarian=personal.instances[2];personal.draw([0,0]);
+  await personal.WRCDartCallerAudio.playTurnScore(66,{dartCount:3,playerName:'Fabi'});
+  personal.draw([.25,0,0]);oldMarian.events.ended();assert.equal(personal.instances.length,4);
   // Exercise the actual caller's throw and finish paths; no game is saved to a backend.
   const calls = [], mount = { querySelectorAll: () => [], querySelector: () => null, addEventListener() {} };
   const game = { window: { matchMedia: () => ({ matches: true }), setTimeout: () => 1, clearTimeout() {},
