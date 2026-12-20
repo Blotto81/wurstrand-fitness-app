@@ -23,6 +23,14 @@ window.WRCDartWalkOnCatalog = {
     { player: "marian", mc: "Hartmut", language: "de",
       src: "modules/dart-caller/walk-ons/marian-hartmut-de-one-week-arena-01.mp3" },
     { player: "marian", mc: "Hartmut", language: "en",
-      src: "modules/dart-caller/walk-ons/marian-hartmut-en-one-week-arena-01.mp3" }
+      src: "modules/dart-caller/walk-ons/marian-hartmut-en-one-week-arena-01.mp3" },
+    { player: "basti", mc: "Judith", language: "en",
+      src: "modules/dart-caller/walk-ons/basti-judith-en-mein-ding-arena-01.mp3" },
+    { player: "fabi", mc: "Judith", language: "en",
+      src: "modules/dart-caller/walk-ons/fabi-judith-en-angels-arena-01.mp3" },
+    { player: "thorsten", mc: "Judith", language: "en",
+      src: "modules/dart-caller/walk-ons/thorsten-judith-en-hooked-on-a-feeling-arena-01.mp3" },
+    { player: "marian", mc: "Judith", language: "en",
+      src: "modules/dart-caller/walk-ons/marian-judith-en-one-week-arena-01.mp3" }
   ]
 };
