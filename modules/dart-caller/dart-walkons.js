@@ -32,12 +32,31 @@
     return takes[Math.min(takes.length - 1, Math.floor(random() * takes.length))];
   }
 
+  // Build one lineup for the whole opening, in a random stage order.
+  // Never draw from the full player pool again when advancing.
+  function stageOrder(players, random = Math.random) {
+    const seen = new Set();
+    const order = [];
+    for (const value of players) {
+      const player = String(value ?? "").trim();
+      const id = key(player);
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      order.push(player);
+    }
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+    return order;
+  }
+
   function setupMarkup(checked, players = []) {
     const ready = players.filter(player => recordingsFor(player).length).length;
     return `<label class="dart-walkon-option">
       <input type="checkbox" data-walkon-toggle ${checked ? "checked" : ""}>
-      <span><strong>🎙️ Dartabend mit MC eröffnen</strong><small>Walk-ons vor der ersten Partie</small></span>
-    </label>${checked ? `<p class="dart-walkon-setup-note">${!players.length ? "Wähle die Spieler für den Abend." : ready === players.length ? "Die MCs werden pro Spieler zufällig ausgewählt." : ready === 0 ? "Persönliche Aufnahmen folgen. Bis dahin werden die Namen neutral angesagt." : "Wo noch eine Aufnahme fehlt, wird der Name neutral angesagt."}</p>` : ""}`;
+      <span><strong>🎙️ Dartabend mit MC eröffnen</strong><small>Jeden Walk-on einzeln starten</small></span>
+    </label>${checked ? `<p class="dart-walkon-setup-note">${!players.length ? "Wähle die Spieler für den Abend." : ready === players.length ? "Jeder Spieler wird einmal in zufälliger Reihenfolge aufgerufen." : ready === 0 ? "Persönliche Aufnahmen folgen. Bis dahin werden die Namen neutral angesagt." : "Wo noch eine Aufnahme fehlt, wird der Name neutral angesagt."}</p>` : ""}`;
   }
 
   function cancel() {
@@ -65,7 +84,8 @@
       run.speech = null;
       window.speechSynthesis?.cancel();
     }
-    run.retry.hidden = true;
+    run.play.hidden = true;
+    run.play.disabled = true;
   }
 
   async function keepScreenAwake(run) {
@@ -94,9 +114,11 @@
     if (!isCurrent(run, step)) return;
     clearStep(run);
     const final = run.index >= run.lineup.length - 1;
-    run.status.textContent = final ? "Bereit fürs Board" : "Der nächste Walk-on folgt …";
-    run.dialog.dataset.phase = "gap";
+    run.status.textContent = final ? "Bereit fürs Board" : "Der nächste Spieler ist gleich bereit …";
+    run.phase = run.dialog.dataset.phase = "gap";
+    run.progress.value = run.index + 1;
     run.skip.disabled = true;
+    run.skip.hidden = true;
     run.gap = window.setTimeout(() => {
       if (active !== run) return;
       if (final) endRun(run, true);
@@ -108,6 +130,7 @@
     if (!isCurrent(run, step)) return;
     clearStep(run);
     const currentStep = run.step;
+    run.phase = run.dialog.dataset.phase = "playing";
     const player = run.lineup[run.index].player;
     run.status.textContent = failed ? "Aufnahme nicht verfügbar · neutrale Ansage" : "Namensansage";
     const finish = () => completePlayer(run, currentStep);
@@ -133,7 +156,9 @@
 
   function playRecording(run, step) {
     if (!isCurrent(run, step)) return;
-    run.retry.hidden = true;
+    run.phase = run.dialog.dataset.phase = "playing";
+    run.play.hidden = true;
+    run.play.disabled = true;
     run.status.textContent = "Walk-on läuft …";
     window.clearTimeout(run.timer);
     run.timer = window.setTimeout(() => neutralAnnouncement(run, step, true), LOAD_TIMEOUT_MS);
@@ -148,9 +173,12 @@
         if (!isCurrent(run, step)) return;
         window.clearTimeout(run.timer);
         if (error?.name === "NotAllowedError") {
-          run.status.textContent = "Tippe auf Ton starten, um den Walk-on abzuspielen.";
-          run.retry.hidden = false;
-          run.retry.focus();
+          run.phase = run.dialog.dataset.phase = "retry";
+          run.status.textContent = "Ton konnte nicht starten. Bitte erneut versuchen.";
+          run.play.textContent = "▶ Ton erneut starten";
+          run.play.disabled = false;
+          run.play.hidden = false;
+          run.play.focus();
         } else neutralAnnouncement(run, step, true);
       });
     } catch {
@@ -162,12 +190,12 @@
     if (active !== run) return;
     clearStep(run);
     run.index = index;
-    run.dialog.dataset.phase = "intro";
-    run.skip.disabled = false;
-    const step = run.step;
-    const { player, recording, profile } = run.lineup[index];
+    run.phase = run.dialog.dataset.phase = "ready";
+    run.skip.disabled = true;
+    run.skip.hidden = true;
+    const { player, profile } = run.lineup[index];
     run.counter.textContent = `${index + 1} von ${run.lineup.length}`;
-    run.progress.value = index + 1;
+    run.progress.value = index;
     run.name.textContent = player;
     run.nickname.textContent = profile.nickname || "";
     run.nickname.hidden = !profile.nickname;
@@ -177,6 +205,28 @@
     run.portrait.onerror = () => { run.portrait.hidden = true; run.initial.hidden = false; };
     if (profile.image) run.portrait.src = profile.image;
     else run.portrait.removeAttribute("src");
+    run.status.textContent = "Bereit für den Walk-on";
+    run.play.textContent = "▶ " + player + " aufrufen";
+    run.play.disabled = false;
+    run.play.hidden = false;
+    run.play.focus();
+  }
+
+  function startPlayer(run) {
+    if (active !== run) return;
+    if (run.phase === "retry") {
+      playRecording(run, run.step);
+      return;
+    }
+    if (run.phase !== "ready") return;
+    // Lock the phase before starting any audio, even for rapid double taps.
+    run.phase = run.dialog.dataset.phase = "playing";
+    run.play.disabled = true;
+    run.play.hidden = true;
+    run.skip.disabled = false;
+    run.skip.hidden = false;
+    const step = run.step;
+    const { recording } = run.lineup[run.index];
     if (!recording) {
       neutralAnnouncement(run, step);
       return;
@@ -189,19 +239,22 @@
 
   function start(players, onFinish) {
     if (active) return false;
-    const unique = [...new Set(players.map(String).map(name => name.trim()).filter(Boolean))];
+    const unique = stageOrder(players);
     if (!unique.length || typeof onFinish !== "function") return false;
     const lineup = unique.map(player => ({
       player, profile: catalog().players?.[key(player)] || {}, recording: chooseRecording(player)
     }));
     const dialog = document.createElement("dialog");
-    if (typeof dialog.showModal !== "function") { onFinish(); return true; }
+    if (typeof dialog.showModal !== "function") {
+      window.alert?.("Die MC-Eröffnung ist in diesem Browser nicht verfügbar. Du kannst sie in der Spielauswahl deaktivieren.");
+      return false;
+    }
     dialog.className = "dart-walkon-stage";
     dialog.setAttribute("aria-label", "WRC Dartabend eröffnen");
     dialog.innerHTML = `
       <div class="dart-walkon-inner">
         <header class="dart-walkon-top"><span class="dart-walkon-brand">WRC <span>·</span> WALK-ON</span><span data-walkon-counter></span></header>
-        <progress class="dart-walkon-progress" max="${lineup.length}" value="1" aria-label="Spielervorstellungen"></progress>
+        <progress class="dart-walkon-progress" max="${lineup.length}" value="0" aria-label="Spielervorstellungen"></progress>
         <div class="dart-walkon-center">
           <div class="dart-walkon-portrait"><img data-walkon-portrait alt="" hidden><span data-walkon-initial aria-hidden="true"></span></div>
           <div class="dart-walkon-player" aria-live="polite" aria-atomic="true">
@@ -209,35 +262,34 @@
             <p data-walkon-nickname hidden></p>
           </div>
           <p class="dart-walkon-status" data-walkon-status role="status"></p>
-          <button type="button" class="dart-walkon-play" data-walkon-retry hidden>▶ Ton starten</button>
+          <button type="button" class="dart-walkon-play" data-walkon-play hidden disabled>▶ Aufruf starten</button>
         </div>
         <footer class="dart-walkon-actions">
-          <button type="button" data-walkon-skip>Aufruf überspringen</button>
-          <button type="button" class="dart-walkon-direct" data-walkon-finish>Direkt zum Spiel →</button>
+          <button type="button" data-walkon-skip hidden disabled>Walk-on beenden</button>
+          <button type="button" data-walkon-cancel>Eröffnung abbrechen</button>
         </footer>
         <audio preload="auto" aria-hidden="true"></audio>
       </div>`;
     const q = selector => dialog.querySelector(selector);
     const run = {
-      dialog, lineup, onFinish, step: 0, index: 0, timer: null, gap: null, speech: null, wakeLock: null, wakePending: false,
+      dialog, lineup, onFinish, step: 0, index: 0, phase: "ready", timer: null, gap: null, speech: null, wakeLock: null, wakePending: false,
       audio: q("audio"), counter: q("[data-walkon-counter]"), progress: q("progress"),
       name: q("[data-walkon-name]"), nickname: q("[data-walkon-nickname]"),
       initial: q("[data-walkon-initial]"), portrait: q("[data-walkon-portrait]"),
-      status: q("[data-walkon-status]"), retry: q("[data-walkon-retry]"), skip: q("[data-walkon-skip]")
+      status: q("[data-walkon-status]"), play: q("[data-walkon-play]"), skip: q("[data-walkon-skip]")
     };
-    q("[data-walkon-finish]").addEventListener("click", () => endRun(run, true));
+    q("[data-walkon-cancel]").addEventListener("click", () => endRun(run, false));
     run.skip.addEventListener("click", () => {
-      if (active !== run) return;
-      if (run.index >= lineup.length - 1) endRun(run, true);
-      else presentPlayer(run, run.index + 1);
+      if (active !== run || !["playing", "retry"].includes(run.phase)) return;
+      completePlayer(run, run.step);
     });
-    run.retry.addEventListener("click", () => playRecording(run, run.step));
-    dialog.addEventListener("cancel", event => { event.preventDefault(); endRun(run, true); });
+    run.play.addEventListener("click", () => startPlayer(run));
+    dialog.addEventListener("cancel", event => { event.preventDefault(); endRun(run, false); });
     dialog.addEventListener("close", () => { if (active === run) endRun(run, false); });
     window.WRCDartCallerAudio?.stop();
     active = run;
     document.body.append(dialog);
-    try { dialog.showModal(); } catch { endRun(run, true); return true; }
+    try { dialog.showModal(); } catch { endRun(run, false); window.alert?.("Die MC-Eröffnung konnte nicht geöffnet werden. Bitte erneut versuchen."); return false; }
     presentPlayer(run, 0);
     keepScreenAwake(run);
     return true;

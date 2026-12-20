@@ -239,7 +239,7 @@
         </section>
 
         ${window.WRCDartWalkOns?.setupMarkup(state.walkOnsRequested, state.selectedPlayers) || ""}
-        <button type="button" class="dart-caller-primary" data-start-game ${state.selectedPlayers.length ? "" : "disabled"}>${state.walkOnsRequested ? "Dartabend eröffnen" : "Spiel starten"}</button>
+        <button type="button" class="dart-caller-primary" data-start-game ${state.selectedPlayers.length ? "" : "disabled"}>Spiel starten</button>
       </div>`;
   }
 
@@ -689,7 +689,7 @@
   function launchGame() {
     if (state.screen !== "setup" || !state.selectedPlayers.length) return;
     if (!state.walkOnsRequested || !window.WRCDartWalkOns) { startGame(); return; }
-    // Draw the same throwing order that the actual game will use.
+    // Prepare the actual throwing order without changing it for the MC stage.
     const order = shuffledPlayers(state.selectedPlayers);
     window.WRCDartWalkOns.start(order, () => {
       if (state.screen === "setup") startGame(order);

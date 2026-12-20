@@ -7,7 +7,7 @@ const read = file => fs.readFileSync(path.join(root, 'modules/dart-caller', file
 const readRoot = file => fs.readFileSync(path.join(root, file), 'utf8');
 
 function stageContext() {
-  let now = 0, id = 0, dialog, launchCount = 0, playPolicy = 'allowed';
+  let now = 0, id = 0, dialog, launchCount = 0, playCount = 0, playPolicy = 'allowed';
   const timers = new Map(), voices = [], listeners = {};
   class Element {
     constructor() { this.events = {}; this.dataset = {}; this.hidden = false; this.disabled = false; }
@@ -15,7 +15,7 @@ function stageContext() {
     setAttribute() {}
     removeAttribute(attr) { delete this[attr]; }
     focus() { this.focused = true; }
-    click() { if (!this.disabled) this.events.click?.(); }
+    click() { if (!this.disabled && !this.hidden) this.events.click?.(); }
   }
   class Dialog extends Element {
     constructor() { super(); this.nodes = {}; this.open = false; }
@@ -23,9 +23,9 @@ function stageContext() {
       if (!this.nodes[selector]) {
         const node = new Element();
         if (selector === 'audio') {
-          node.play = () => playPolicy === 'blocked' ? Promise.reject({name: 'NotAllowedError'}) : Promise.resolve();
+          node.play = () => { playCount++; return playPolicy === 'blocked' ? Promise.reject({name: 'NotAllowedError'}) : Promise.resolve(); };
           node.pause = () => { node.paused = true; };
-          node.load = () => {};
+          node.load = () => { node.ended = false; node.error = null; };
         }
         this.nodes[selector] = node;
       }
@@ -54,7 +54,7 @@ function stageContext() {
   const api=ctx.WRCDartWalkOns;
   return {ctx,api,voices,listeners,dialog:()=>dialog,q:selector=>dialog.querySelector(selector),
     start: names=>api.start(names,()=>launchCount++), launched:()=>launchCount,
-    policy:value=>playPolicy=value,
+    policy:value=>playPolicy=value, played:()=>playCount,
     tick(ms) {
       const end=now+ms;
       while(true) {
@@ -185,43 +185,110 @@ function gameContext(mode) {
   assert.deepEqual(counts,{Hartmut:100,Alex:100});
   assert.equal(s.api.chooseRecording('Thorsten').mc,'Alex');
   assert.match(s.api.setupMarkup(true,['Fabi','Gast']),/fehlt/);
-  s.start(['Fabi','Thorsten','Gast']);
+  // The actual stage can wait indefinitely. Test both a full recording and
+  // a guest announcement: neither starts until the corresponding click.
+  s.ctx.Math.random=()=>.999;
+  s.start(['Fabi','Thorsten','Gast',' fabi ','THORSTEN']);
   assert.equal(s.dialog().open,true);
   assert.equal(s.launched(),0);
   assert.equal(s.q('[data-walkon-name]').textContent,'Fabi');
-  const audio=s.q('audio'); assert.match(audio.src,/fabi-Hartmut/);
+  assert.equal(s.q('[data-walkon-counter]').textContent,'1 von 3');
+  const audio=s.q('audio'), play=s.q('[data-walkon-play]');
+  assert.equal(play.hidden,false);
+  assert.equal(audio.src,undefined);
+  assert.equal(s.q('progress').value,0);
+  s.q('[data-walkon-skip]').click();
+  s.tick(600000);
+  assert.equal(s.played(),0);assert.equal(s.voices.length,0);
+  assert.equal(s.launched(),0);assert.equal(s.q('[data-walkon-name]').textContent,'Fabi');
+  assert.equal(s.start(['Marian']),false); // No second opening can interrupt.
+  play.click();play.click(); // double-click cannot trigger a duplicate
+  assert.equal(s.played(),1);assert.equal(play.hidden,true);
+  assert.match(audio.src,/fabi-Alex-en/);
   await Promise.resolve();
-  audio.ended=true;audio.onended();
+  const staleEnd=audio.onended;
+  audio.ended=true;audio.onended();staleEnd();
+  assert.equal(s.q('progress').value,1);
   s.tick(2499);assert.equal(s.q('[data-walkon-name]').textContent,'Fabi');
   s.tick(1); assert.equal(s.q('[data-walkon-name]').textContent,'Thorsten');
+  assert.equal(audio.src,undefined);
+  s.tick(600000);assert.equal(s.launched(),0);assert.equal(s.played(),1);
+  play.click();await Promise.resolve();
+  assert.equal(s.played(),2);
   assert.match(audio.src,/thorsten-Alex-en/);
-  s.q('[data-walkon-skip]').click();
-  assert.equal(s.q('[data-walkon-name]').textContent,'Gast');
+  s.q('[data-walkon-skip]').click(); // optional early end ONLY after start
+  s.tick(2500);assert.equal(s.q('[data-walkon-name]').textContent,'Gast');
+  assert.equal(s.voices.length,0);
+  s.tick(600000);assert.equal(s.launched(),0);assert.equal(s.voices.length,0);
+  play.click();play.click();assert.equal(s.voices.length,1);
   assert.match(s.voices.at(-1).text,/Gast/);
   s.voices.at(-1).onend();s.tick(999);assert.equal(s.launched(),0);
   s.tick(1);assert.equal(s.launched(),1);assert.equal(s.dialog().removed,true);
   s.tick(100000);assert.equal(s.launched(),1);
 
+  // Exercise the real four-member lineup with duplicated/case-variant names
+  // across many random seeds. All personal audio paths must match each name.
+  const permutations=new Set();
+  for(let trial=1;trial<=96;trial++){
+    const stage=stageContext();
+    let rng=trial;
+    stage.ctx.Math.random=()=>{ rng=(Math.imul(rng,1664525)+1013904223)>>>0;return rng/4294967296; };
+    stage.start(['Marian','Fabi','Basti','Thorsten',' marian ','MARIAN','Basti']);
+    const seen=[];
+    for(let i=0;i<4;i++){
+      const name=stage.q('[data-walkon-name]').textContent;
+      assert.equal(stage.q('[data-walkon-counter]').textContent,`${i+1} von 4`);
+      assert.equal(stage.q('audio').src,undefined);
+      assert.equal(stage.played(),i);assert.equal(stage.launched(),0);
+      assert.ok(!seen.includes(name));seen.push(name);
+      stage.q('[data-walkon-play]').click();stage.q('[data-walkon-play]').click();
+      assert.equal(stage.played(),i+1);
+      const expected=stage.api.recordingsFor(name.toLowerCase()).map(r=>r.src);
+      assert.ok(expected.includes(stage.q('audio').src));
+      await Promise.resolve();
+      const a=stage.q('audio');a.ended=true;a.onended();
+      if(i<3)stage.tick(2500);
+      else {stage.tick(999);assert.equal(stage.launched(),0);stage.tick(1);}
+    }
+    assert.equal(stage.launched(),1);
+    assert.deepEqual(seen.slice().sort(),['Basti','Fabi','Marian','Thorsten']);
+    permutations.add(seen.join(','));
+  }
+  assert.ok(permutations.size>10,'stage order should vary across openings');
+
   const blocked=stageContext();
   blocked.ctx.WRCDartWalkOnCatalog.recordings=[clip('fabi','Hartmut','de',1)];
   blocked.policy('blocked');blocked.start(['Fabi']);
+  assert.equal(blocked.played(),0);
+  blocked.q('[data-walkon-play]').click();
   await new Promise(setImmediate);
-  assert.equal(blocked.q('[data-walkon-retry]').hidden,false);
-  blocked.policy('allowed');blocked.q('[data-walkon-retry]').click();
-  await Promise.resolve();assert.equal(blocked.q('[data-walkon-retry]').hidden,true);
-  blocked.q('[data-walkon-finish]').click();assert.equal(blocked.launched(),1);
+  assert.equal(blocked.dialog().dataset.phase,'retry');
+  assert.equal(blocked.q('[data-walkon-play]').hidden,false);
+  blocked.policy('allowed');blocked.q('[data-walkon-play]').click();
+  await Promise.resolve();assert.equal(blocked.q('[data-walkon-play]').hidden,true);
+  blocked.q('audio').ended=true;blocked.q('audio').onended();
+  blocked.tick(1000);assert.equal(blocked.launched(),1);
   blocked.tick(300000);assert.equal(blocked.launched(),1);
 
   const failed=stageContext();
+  failed.ctx.Math.random=()=>.999;
   failed.ctx.WRCDartWalkOnCatalog.recordings=[clip('thorsten','Alex','en',1)];
   failed.start(['Thorsten','Gast']);
+  failed.q('[data-walkon-play]').click();
   failed.q('audio').error={code:4};failed.q('audio').onerror();
   assert.match(failed.voices.at(-1).text,/Thorsten/);
   failed.listeners.popstate();failed.tick(300000);assert.equal(failed.launched(),0);
   assert.equal(failed.dialog().removed,true);
   const noSpeech=stageContext();delete noSpeech.ctx.speechSynthesis;
-  noSpeech.start(['Gast']);noSpeech.tick(2299);assert.equal(noSpeech.launched(),0);
+  noSpeech.start(['Gast']);noSpeech.tick(300000);assert.equal(noSpeech.launched(),0);
+  noSpeech.q('[data-walkon-play]').click();noSpeech.tick(2299);assert.equal(noSpeech.launched(),0);
   noSpeech.tick(1001);assert.equal(noSpeech.launched(),1);
+  const cancelled=stageContext();cancelled.start(['Fabi','Marian']);
+  cancelled.q('[data-walkon-cancel]').click();cancelled.tick(300000);
+  assert.equal(cancelled.launched(),0);assert.equal(cancelled.dialog().removed,true);
+  assert.equal(cancelled.start(['Marian']),true);
+  cancelled.dialog().events.cancel({preventDefault(){}});
+  cancelled.tick(300000);assert.equal(cancelled.launched(),0);
 
   const x=gameContext('x01');
   x.test.set({selectedPlayers:['Fabi','Basti'],walkOnsRequested:true});
@@ -254,5 +321,5 @@ function gameContext(mode) {
     assert.ok(sw.includes('modules/dart-caller/'+asset));
   }
   assert.ok(html.indexOf('dart-walkons.js')<html.indexOf('dart-cricket.js'));
-  console.log('PASS: equal MC selection across multiple takes/languages, independent player selection, pause/auto-start, skip, autoplay retry, missing audio and speech fallback, cancellation, X01 + both Cricket modes, actual start order, game clock/save, rematch and PWA assets.');
+  console.log('PASS: equal MC selection across multiple takes/languages, independent player selection, manual start for every player, unique random stage order, no premature board, early end, audio retry, missing audio and speech fallback, cancellation, X01 + both Cricket modes, actual start order, game clock/save, rematch and PWA assets.');
 })().catch(err=>{console.error(err);process.exitCode=1;});
