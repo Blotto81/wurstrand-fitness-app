@@ -23,6 +23,16 @@ function audioContext() {
     counts[callers[pool.indexOf(c.test.randomSource(pool))]]++;
   }
   assert.deepEqual(counts, { voigt: 100, judith: 100, marco: 125, niebel: 125, gomesch: 50 });
+  // Judith's replacement is the single existing 37 slot, with a new cache version.
+  const call37=audioContext();
+  assert.deepEqual([...call37.test.turnScores[37]], ['modules/dart-caller/audio/score-37-judith-01.wav?v=60']);
+  const wav37=fs.readFileSync(path.join(root,'modules/dart-caller/audio/score-37-judith-01.wav'));
+  assert.equal(wav37.toString('ascii',0,4),'RIFF');
+  assert.equal(wav37.toString('ascii',8,12),'WAVE');
+  for(const playerName of ['Marian','Fabi','Basti','Thorsten','Gast']){
+    await call37.WRCDartCallerAudio.playTurnScore(37,{dartCount:3,playerName});
+    assert.match(call37.instances.at(-1).src,/score-37-judith-01\.wav\?v=60$/);
+  }
   // Every numeric score and special call excludes Gomesch for Marian, including alternate takes.
   for (const playerName of ['Marian', ' MARIAN ']) {
     for (let score = 0; score <= 180; score++) {
@@ -95,7 +105,7 @@ function audioContext() {
   for (const dartCount of [1, 2, 3]) {
     const next = audioContext();
     next.draw([.999, 0]); await next.WRCDartCallerAudio.playTurnScore(21, { dartCount, playerName: 'Marian' });
-    assert.match(next.instances.at(-1).src, /score-21-fun-alf-01\.ogg\?v=59$/);
+    assert.match(next.instances.at(-1).src, /score-21-fun-alf-01\.ogg\?v=60$/);
     next.draw([.999, 0]); await next.WRCDartCallerAudio.playTurnScore(21, { dartCount, playerName: 'Marian' });
     assert.match(next.instances.at(-1).src, /score-21-(voigt|judith)-/);
   }
