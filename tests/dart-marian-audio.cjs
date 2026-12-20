@@ -25,14 +25,52 @@ function audioContext() {
   assert.deepEqual(counts, { voigt: 100, judith: 100, marco: 125, niebel: 125, gomesch: 50 });
   // Judith's replacement is the single existing 37 slot, with a new cache version.
   const call37=audioContext();
-  assert.deepEqual([...call37.test.turnScores[37]], ['modules/dart-caller/audio/score-37-judith-01.wav?v=60']);
+  assert.deepEqual([...call37.test.turnScores[37]], ['modules/dart-caller/audio/score-37-judith-01.wav?v=61']);
   const wav37=fs.readFileSync(path.join(root,'modules/dart-caller/audio/score-37-judith-01.wav'));
   assert.equal(wav37.toString('ascii',0,4),'RIFF');
   assert.equal(wav37.toString('ascii',8,12),'WAVE');
   for(const playerName of ['Marian','Fabi','Basti','Thorsten','Gast']){
     await call37.WRCDartCallerAudio.playTurnScore(37,{dartCount:3,playerName});
-    assert.match(call37.instances.at(-1).src,/score-37-judith-01\.wav\?v=60$/);
+    assert.match(call37.instances.at(-1).src,/score-37-judith-01\.wav\?v=61$/);
   }
+  // Check real PCM data, not the last sample of pre-existing silence padding.
+  const audioDir=path.join(root,'modules/dart-caller/audio');
+  function pcm16(filename) {
+    const wav=fs.readFileSync(path.join(audioDir,filename));
+    assert.equal(wav.toString('ascii',0,4),'RIFF');
+    assert.equal(wav.toString('ascii',8,12),'WAVE');
+    let fmt, data;
+    for(let i=12;i+8<=wav.length;){
+      const size=wav.readUInt32LE(i+4), type=wav.toString('ascii',i,i+4);
+      assert.ok(i+8+size<=wav.length);
+      if(type==='fmt ')fmt=wav.subarray(i+8,i+8+size);
+      if(type==='data')data=wav.subarray(i+8,i+8+size);
+      i+=8+size+(size%2);
+    }
+    assert.ok(fmt&&data);
+    assert.equal(fmt.readUInt16LE(0),1);
+    assert.equal(fmt.readUInt16LE(14),16);
+    return {data,rate:fmt.readUInt32LE(4),channels:fmt.readUInt16LE(2)};
+  }
+  const voigtFiles=fs.readdirSync(audioDir).filter(f=>/-voigt-.*\.wav$/.test(f));
+  assert.ok(voigtFiles.length>=60);
+  for(const name of voigtFiles){
+    const {data,rate,channels}=pcm16(name);
+    assert.equal(channels,1);
+    let last=0,run=0;
+    for(let i=0;i<data.length;i+=2){
+      const sample=data.readInt16LE(i);
+      if(sample===0){
+        if(++run===Math.round(rate*.02))assert.ok(Math.abs(last)<=3,name+' discontinuity into silence');
+      }else{last=sample;run=0;}
+    }
+    assert.ok(run>=Math.round(rate*.02),name+' missing silent ending');
+  }
+  const song20=pcm16('score-20-fun-20cm-01.wav');
+  let peak20=0;
+  for(let i=0;i<song20.data.length;i+=2)peak20=Math.max(peak20,Math.abs(song20.data.readInt16LE(i)));
+  assert.ok(peak20>0&&peak20<13045,'20cm volume should remain safely attenuated');
+  assert.equal(c.test.turnScores[20].filter(src=>src.includes('score-20-fun-20cm-01.wav')).length,1);
   // Every numeric score and special call excludes Gomesch for Marian, including alternate takes.
   for (const playerName of ['Marian', ' MARIAN ']) {
     for (let score = 0; score <= 180; score++) {
@@ -105,7 +143,7 @@ function audioContext() {
   for (const dartCount of [1, 2, 3]) {
     const next = audioContext();
     next.draw([.999, 0]); await next.WRCDartCallerAudio.playTurnScore(21, { dartCount, playerName: 'Marian' });
-    assert.match(next.instances.at(-1).src, /score-21-fun-alf-01\.ogg\?v=60$/);
+    assert.match(next.instances.at(-1).src, /score-21-fun-alf-01\.ogg\?v=61$/);
     next.draw([.999, 0]); await next.WRCDartCallerAudio.playTurnScore(21, { dartCount, playerName: 'Marian' });
     assert.match(next.instances.at(-1).src, /score-21-(voigt|judith)-/);
   }
