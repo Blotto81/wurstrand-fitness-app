@@ -88,7 +88,22 @@ function gameContext(mode) {
 
 (async()=>{
   const s=stageContext();
-  assert.equal(s.api.chooseRecording('Marian'),null);
+  assert.equal(s.api.chooseRecording('Gast'),null);
+  const approvedMarian=s.api.chooseRecording(' Marian ');
+  assert.equal(approvedMarian.mc,'Hartmut');
+  assert.equal(approvedMarian.language,'de');
+  assert.match(approvedMarian.src,/marian-hartmut-de-one-week/);
+  assert.equal(s.ctx.WRCDartWalkOnCatalog.players.marian.nickname,'Gomesch');
+  const marianLanguages={de:0,en:0};
+  for(let i=0;i<200;i++){
+    const draws=[.25,(i+.5)/200];
+    const record=s.api.chooseRecording('Marian',()=>draws.shift());
+    assert.equal(record.mc,'Hartmut');
+    assert.ok(fs.existsSync(path.join(root,record.src)));
+    marianLanguages[record.language]++;
+  }
+  assert.deepEqual(marianLanguages,{de:100,en:100});
+  assert.equal(s.ctx.WRCDartWalkOnCatalog.recordings.length,8);
   const approvedThorsten=s.api.chooseRecording(' Thorsten ');
   assert.equal(approvedThorsten.mc,'Hartmut');
   assert.equal(approvedThorsten.language,'de');
