@@ -1841,10 +1841,10 @@ background:#0f172a
       if (history.state?.overlay === "bigPop") history.back();
     }
 
-    function createConfetti() {
+    function createConfetti(options = {}) {
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-      for (let i = 0; i < 72; i++) {
+      for (let i = 0; i < (options.gold ? 48 : 72); i++) {
         const c = document.createElement("div");
         c.style.position = "fixed";
         c.style.top = "-10px";
@@ -1852,7 +1852,11 @@ background:#0f172a
         c.style.width = "10px";
         c.style.height = "10px";
         c.style.zIndex = "9999";
-        c.style.background = `hsl(${Math.random() * 360}deg 100% 60%)`;
+        c.style.background = options.gold
+          ? ["#d4b66b", "#f7de8d", "#e7b840", "#fff3c6"][i % 4]
+          : `hsl(${Math.random() * 360}deg 100% 60%)`;
+        c.style.pointerEvents = "none";
+        c.setAttribute("aria-hidden", "true");
         c.style.borderRadius = "2px";
 
         c.animate([
@@ -1944,6 +1948,7 @@ background:#0f172a
     function buildSaveReward(entry, options = {}) {
       const points = calcPoints(entry);
       const personalRecords = options.personalRecords || [];
+      const celebrations = options.celebrations || [];
       const dateKey = (entry.date || "").slice(0, 7);
       const dayEntries = allEntries.filter(e => e.date === entry.date);
       const dayTotal = WRCBonusPoints.points({ date: entry.date }) + dayEntries.reduce((sum, e) => sum + calcPoints(e).total, 0);
@@ -1962,7 +1967,7 @@ background:#0f172a
         "Das gibt Rückenwind!"
       ];
 
-      const title = personalRecords.length
+      const title = celebrations.length ? "🎉 Persönlicher Meilenstein!" : personalRecords.length
         ? personalRecords.length === 1
           ? "Persönlicher Rekord!"
           : `${personalRecords.length} persönliche Rekorde!`
@@ -1972,7 +1977,10 @@ background:#0f172a
             ? "Änderung gespeichert!"
             : funTitles[Math.floor(Math.random() * funTitles.length)];
 
-      const lines = [];
+      const monthName = new Intl.DateTimeFormat("de-DE", { month: "long", timeZone: "Europe/Berlin" }).format(new Date(dateKey + "-15T12:00:00Z"));
+      const lines = celebrations.map(({ mark, unit }) => ({
+        text: `🎉 Stark, ${entry.person}! ${fmt(mark, 0)} ${unit} im ${monthName} geschafft!`, gold: true
+      }));
 
       personalRecords.forEach(record => {
         const previousText = record.previous > 0
@@ -2012,7 +2020,7 @@ background:#0f172a
         month: dateKey,
         points: points.total,
         lines,
-        duration: personalRecords.length ? 5200 : 3600
+        duration: celebrations.length ? 5000 : personalRecords.length ? 5200 : 3600
       };
     }
 
