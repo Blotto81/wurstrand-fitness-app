@@ -1,4 +1,5 @@
     const ENTRIES_CACHE_KEY = "wrc_entries_quickstart_v1";
+    let milestoneEntriesConfirmed = false;
 
     function restoreEntriesQuickstart() {
       if (allEntries.length) return false;
@@ -64,6 +65,7 @@
       Object.assign(HISTORIC_PLAYER_TOTALS, history.players);
       Object.assign(HISTORIC_MONTH_POINTS, history.monthPoints);
       allEntries = cleanLoadedEntries(rows);
+      milestoneEntriesConfirmed = true;
       if (typeof WRCDashboardStories !== "undefined") WRCDashboardStories.onEntriesLoaded();
       if (typeof WRCBonusStreaks !== "undefined") WRCBonusStreaks.onEntriesLoaded();
       rememberEntriesQuickstart(allEntries);
@@ -148,6 +150,9 @@
         return;
       }
 
+      const celebrationMonth = entry.date.slice(0, 7);
+      const celebrationBefore = milestoneEntriesConfirmed && celebrationMonth === currentMonthKey()
+        ? wrcPersonalMonthTotals(allEntries, entry.person, celebrationMonth) : null;
       const streakBefore = typeof WRCBonusStreaks !== "undefined" ? WRCBonusStreaks.state(entry.person) : null;
       const existing = allEntries.find(e =>
         e.date === entry.date &&
@@ -196,6 +201,11 @@
       resetForm();
       const entriesReloaded = await loadEntries();
       if (entriesReloaded && streakBefore) WRCBonusStreaks.afterSave(streakBefore, savedEntry);
+      let celebrationStorage;
+      try { celebrationStorage = window.localStorage; } catch {}
+      const celebrations = entriesReloaded && celebrationBefore && celebrationMonth === currentMonthKey()
+        ? wrcNewPersonalCelebrations(celebrationBefore, wrcPersonalMonthTotals(allEntries, savedEntry.person, celebrationMonth), savedEntry.person, celebrationMonth, celebrationStorage)
+        : [];
       showTab("dashboard", menuLinkForPanel("dashboard"));
       window.scrollTo({ top: 0, behavior: "smooth" });
       requestAnimationFrame(() => {
@@ -203,8 +213,10 @@
           merged: wasMerged,
           editing: wasEditing,
           personalRecords,
+          celebrations,
           duration: 5000
         }));
+        if (celebrations.length) createConfetti({ gold: true });
       });
       if (clubUnlocks.length && typeof WRCClubs !== "undefined") {
         setTimeout(() => WRCClubs.showUnlocks(clubUnlocks), 5200);
