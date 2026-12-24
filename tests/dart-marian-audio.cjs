@@ -25,14 +25,16 @@ function audioContext() {
   assert.deepEqual(counts, { voigt: 100, judith: 100, marco: 125, niebel: 125, gomesch: 50 });
   // Judith's replacement is the single existing 37 slot, with a new cache version.
   const call37=audioContext();
-  assert.deepEqual([...call37.test.turnScores[37]], ['modules/dart-caller/audio/score-37-judith-01.wav?v=61']);
+  assert.deepEqual([...call37.test.turnScores[37]], ['modules/dart-caller/audio/score-37-judith-01.wav?v=62']);
   const wav37=fs.readFileSync(path.join(root,'modules/dart-caller/audio/score-37-judith-01.wav'));
   assert.equal(wav37.toString('ascii',0,4),'RIFF');
   assert.equal(wav37.toString('ascii',8,12),'WAVE');
   for(const playerName of ['Marian','Fabi','Basti','Thorsten','Gast']){
     await call37.WRCDartCallerAudio.playTurnScore(37,{dartCount:3,playerName});
-    assert.match(call37.instances.at(-1).src,/score-37-judith-01\.wav\?v=61$/);
+    assert.match(call37.instances.at(-1).src,/score-37-judith-01\.wav\?v=62$/);
   }
+  assert.equal(call37.test.turnScores[38], undefined);
+  assert.ok(!fs.existsSync(path.join(root, 'modules/dart-caller/audio/score-38-judith-01.wav')));
   // Check real PCM data, not the last sample of pre-existing silence padding.
   const audioDir=path.join(root,'modules/dart-caller/audio');
   function pcm16(filename) {
@@ -143,7 +145,7 @@ function audioContext() {
   for (const dartCount of [1, 2, 3]) {
     const next = audioContext();
     next.draw([.999, 0]); await next.WRCDartCallerAudio.playTurnScore(21, { dartCount, playerName: 'Marian' });
-    assert.match(next.instances.at(-1).src, /score-21-fun-alf-01\.ogg\?v=61$/);
+    assert.match(next.instances.at(-1).src, /score-21-fun-alf-01\.ogg\?v=62$/);
     next.draw([.999, 0]); await next.WRCDartCallerAudio.playTurnScore(21, { dartCount, playerName: 'Marian' });
     assert.match(next.instances.at(-1).src, /score-21-(voigt|judith)-/);
   }
@@ -181,11 +183,11 @@ function audioContext() {
     const bonus=run.instances[1]?.src;
     bonusOdds[bonus?(bonus.includes('bonus-alf-yeah')?'alf':'normal'):'none']++;
   }
-  assert.deepEqual(bonusOdds,{normal:120,alf:25,none:855});
+  assert.deepEqual(bonusOdds,{normal:20,alf:10,none:970});
   for(const score of [0,7,21,66,180]){
     const run=audioContext();run.draw([0,0]);
     await run.WRCDartCallerAudio.playTurnScore(score,{dartCount:3,playerName:'Marian'});
-    run.draw([.125,0,0]);run.instances[0].events.ended();
+    run.draw([.025,0,0]);run.instances[0].events.ended();
     assert.match(run.instances.at(-1).src,/bonus-alf-yeah-01/);
     run.instances.at(-1).events.ended();assert.equal(run.instances.length,2);
   }
@@ -193,7 +195,7 @@ function audioContext() {
   await interrupted.WRCDartCallerAudio.playTurnScore(66,{dartCount:3});
   const old=interrupted.instances[0];interrupted.draw([0,0]);
   await interrupted.WRCDartCallerAudio.playTurnScore(80,{dartCount:3});
-  interrupted.draw([.125,0,0]);old.events.ended();
+  interrupted.draw([.025,0,0]);old.events.ended();
   assert.equal(interrupted.instances.length,2);
   // "Ohne Plan" requires actual spatially scattered X01 darts, not merely a low score.
   assert.ok(fs.existsSync(path.join(root,'modules/dart-caller/audio/bonus-alf-ohneplan-01.ogg')));
@@ -208,7 +210,7 @@ function audioContext() {
       const bonus=run.instances[1]?.src;
       counts[!bonus?'none':bonus.includes('bonus-alf-ohneplan')?'scatter':bonus.includes('bonus-alf-yeah')?'alf':'normal']++;
     }
-    assert.deepEqual(counts,{normal:120,alf:25,scatter:100,none:755});
+    assert.deepEqual(counts,{normal:20,alf:10,scatter:20,none:950});
   }
   for(const [darts,score] of [
     [scatterDarts([20,1,5]),26], [scatterDarts([1,1,1]),3], [scatterDarts([20,1,0]),21],
@@ -217,10 +219,10 @@ function audioContext() {
   ]){
     const run=audioContext();run.draw([0,0]);
     await run.WRCDartCallerAudio.playTurnScore(score,{dartCount:3,darts,playerName:'Fabi'});
-    run.draw([.18,0,0]);run.instances[0].events.ended();
+    run.draw([.04,0,0]);run.instances[0].events.ended();
     assert.equal(run.instances.length,1);
   }
-  // A separate 1.5% personal comment for Marian alone, after his score ends.
+  // A separate 0.5% personal comment for Marian alone, after his score ends.
   assert.ok(fs.existsSync(path.join(root,'modules/dart-caller/audio/bonus-marian-lustig-01.ogg')));
   assert.ok(Object.values(alf66.test.turnScores).flat().every(src=>!src.includes('bonus-marian-lustig')));
   assert.ok(Object.values(alf66.test.specialCalls).flat().every(src=>!src.includes('bonus-marian-lustig')));
@@ -236,17 +238,17 @@ function audioContext() {
       counts[!bonus?'none':bonus.includes('bonus-marian-lustig')?'personal':bonus.includes('bonus-alf-ohneplan')?'scatter':bonus.includes('bonus-alf-yeah')?'alf':'normal']++;
       if(bonus){run.instances[1].events.ended();assert.equal(run.instances.length,2);}
     }
-    assert.deepEqual(counts,{normal:120,alf:25,scatter:100,personal:personalExpected?15:0,none:personalExpected?740:755});
+    assert.deepEqual(counts,{normal:20,alf:10,scatter:20,personal:personalExpected?5:0,none:personalExpected?945:950});
   }
   const personal=audioContext();
   personal.draw([0,0]);await personal.WRCDartCallerAudio.playTurnScore(0,{dartCount:3,playerName:'Marian'});
-  personal.draw([.25,0,0]);personal.instances[0].events.ended();assert.equal(personal.instances.length,1);
+  personal.draw([.0525,0,0]);personal.instances[0].events.ended();assert.equal(personal.instances.length,1);
   personal.draw([0,0]);await personal.WRCDartCallerAudio.playSpecial('bust',{playerName:'Marian'});
-  personal.draw([.25,0,0]);personal.instances[1].events.ended();assert.equal(personal.instances.length,2);
+  personal.draw([.0525,0,0]);personal.instances[1].events.ended();assert.equal(personal.instances.length,2);
   personal.draw([0,0]);await personal.WRCDartCallerAudio.playTurnScore(66,{dartCount:3,playerName:'Marian'});
   const oldMarian=personal.instances[2];personal.draw([0,0]);
   await personal.WRCDartCallerAudio.playTurnScore(66,{dartCount:3,playerName:'Fabi'});
-  personal.draw([.25,0,0]);oldMarian.events.ended();assert.equal(personal.instances.length,4);
+  personal.draw([.0525,0,0]);oldMarian.events.ended();assert.equal(personal.instances.length,4);
   // Exercise the actual caller's throw and finish paths; no game is saved to a backend.
   const calls = [], mount = { querySelectorAll: () => [], querySelector: () => null, addEventListener() {} };
   const game = { window: { matchMedia: () => ({ matches: true }), setTimeout: () => 1, clearTimeout() {},
