@@ -1,6 +1,6 @@
 (() => {
   const basePath = "modules/dart-caller/audio";
-  const audioVersion = "61";
+  const audioVersion = "62";
   const asset = filename => `${basePath}/${filename}?v=${audioVersion}`;
   const alfSeven = asset("score-7-fun-alf-01.wav");
   const alfTwentyOne = asset("score-21-fun-alf-01.ogg");
@@ -30,7 +30,8 @@
   for (let score = 1; score <= 180; score += 1) {
     // Judith accidentally repeated 45 in place of 46 in the source recording.
     // Keep 46 on the verified caller pool until a correct take is available.
-    if (score !== 46) {
+    // Judith 38 was removed on request; use the existing fallback until a new take is available.
+    if (score !== 38 && score !== 46) {
       turnScores[score] = [...(turnScores[score] || []), judith(score)];
     }
   }
@@ -198,26 +199,22 @@
 
   function maybePlayBonus(score, darts, playerName) {
     const draw = Math.random();
-    // An extra 2.5% chance after a finished score call, independent of the score.
-    // Mutually exclusive with normal comments so clips never pile up.
-    if (draw >= 0.12 && draw < 0.145) {
+    // Disjoint intervals: at most one comment after a completed score call.
+    // 1% rare ALF, 2% for spatially scattered visits, 0.5% Marian only.
+    if (draw >= 0.02 && draw < 0.03) {
       play([rareAlfComment], undefined, false, playerName);
       return;
     }
-    // 10% additional chance only for scattered visits; never stack comments.
-    if (draw >= 0.145 && draw < 0.245 && isScatterVisit(score, darts)) {
+    if (draw >= 0.03 && draw < 0.05 && isScatterVisit(score, darts)) {
       play([scatterAlfComment], undefined, false, playerName);
       return;
     }
-    // This personal joke is an explicit exception to Marian's normal self-caller
-    // exclusion. It can only be selected after his own ordinary positive score.
-    if (draw >= 0.245 && draw < 0.260 && score > 0 && String(playerName).trim().toLowerCase() === "marian") {
+    if (draw >= 0.05 && draw < 0.055 && score > 0 && String(playerName).trim().toLowerCase() === "marian") {
       play([marianPersonalComment], undefined, false, playerName);
       return;
     }
-    if (draw >= 0.12 || score === 0) return;
-    // Keep the 12% normal bonus rate; Gomesch has half a standard caller
-    // weight and is excluded for the player whose visit triggered this call.
+    // Ordinary additional remarks: 2%, and never on zero.
+    if (draw >= 0.02 || score === 0) return;
     play(contextualBonusCalls(score, darts), undefined, false, playerName);
   }
 
