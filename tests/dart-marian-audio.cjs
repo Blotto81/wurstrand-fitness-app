@@ -35,6 +35,12 @@ function audioContext() {
   }
   assert.equal(call37.test.turnScores[38], undefined);
   assert.ok(!fs.existsSync(path.join(root, 'modules/dart-caller/audio/score-38-judith-01.wav')));
+  // Reactivated Voigt takes: verify each filename is registered exactly once for its score.
+  for (const filename of ["score-6-voigt-03.wav","score-9-voigt-03.wav","score-12-voigt-02.wav","score-12-voigt-03.wav","score-14-voigt-02.wav","score-16-voigt-02.wav","score-18-voigt-02.wav","score-18-voigt-03.wav","score-20-voigt-03.wav","score-24-voigt-02.wav","score-27-voigt-01.wav","score-30-voigt-02.wav","score-56-voigt-01.wav","score-60-voigt-01.wav"]) {
+    const score = Number(filename.split('-')[1]);
+    const path = 'modules/dart-caller/audio/' + filename + '?v=62';
+    assert.equal(call37.test.turnScores[score].filter(source => source === path).length, 1, filename);
+  }
   // Check real PCM data, not the last sample of pre-existing silence padding.
   const audioDir=path.join(root,'modules/dart-caller/audio');
   function pcm16(filename) {

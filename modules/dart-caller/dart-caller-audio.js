@@ -21,14 +21,14 @@
   // appended without changing the game logic.
   const turnScores = {
     1: voigt(1), 2: voigt(2), 3: voigt(3), 4: voigt(4), 5: voigt(5),
-    6: voigt(6, [1, 2]), 7: voigt(7), 8: voigt(8), 9: voigt(9, [1, 2]),
-    10: voigt(10), 11: voigt(11), 12: voigt(12), 13: voigt(13), 14: voigt(14),
-    15: voigt(15), 16: voigt(16), 17: voigt(17, [1, 2]), 18: voigt(18),
-    19: voigt(19), 20: voigt(20, [1, 2]), 21: voigt(21, [1, 2]), 22: voigt(22),
-    24: voigt(24), 26: voigt(26), 28: voigt(28), 30: voigt(30), 32: voigt(32),
+    6: voigt(6, [1, 2, 3]), 7: voigt(7), 8: voigt(8), 9: voigt(9, [1, 2, 3]),
+    10: voigt(10), 11: voigt(11), 12: voigt(12, [1, 2, 3]), 13: voigt(13), 14: voigt(14, [1, 2]),
+    15: voigt(15), 16: voigt(16, [1, 2]), 17: voigt(17, [1, 2]), 18: voigt(18, [1, 2, 3]),
+    19: voigt(19), 20: voigt(20, [1, 2, 3]), 21: voigt(21, [1, 2]), 22: voigt(22),
+    24: voigt(24, [1, 2]), 26: voigt(26), 27: voigt(27), 28: voigt(28), 30: voigt(30, [1, 2]), 32: voigt(32),
     33: voigt(33), 36: voigt(36, [1, 2]), 39: voigt(39), 42: voigt(42),
     45: voigt(45), 48: voigt(48), 51: voigt(51, [1, 2, 3]),
-    56: voigt(56, [2]), 89: voigt(89)
+    56: voigt(56, [1, 2]), 60: voigt(60), 89: voigt(89)
   };
   for (let score = 1; score <= 180; score += 1) {
     // Judith accidentally repeated 45 in place of 46 in the source recording.
