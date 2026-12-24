@@ -2,6 +2,9 @@
   const basePath = "modules/dart-caller/audio";
   const audioVersion = "62";
   const asset = filename => `${basePath}/${filename}?v=${audioVersion}`;
+  const NEUTRAL_CALLER_CHANCE = 2 / 3;
+  const neutralScore = score => Number.isInteger(score) && score >= 0 && score <= 180
+    ? asset(`neutral/score-${score}.mp3`) : "";
   const alfSeven = asset("score-7-fun-alf-01.wav");
   const alfTwentyOne = asset("score-21-fun-alf-01.ogg");
   const alfSixtySix = asset("score-66-fun-alf-01.ogg");
@@ -231,17 +234,28 @@
 
   window.WRCDartCallerAudio = {
     playTurnScore(score, { dartCount = 0, darts = [], playerName = "" } = {}) {
+      if (priorityPlaying) return Promise.resolve(false);
       const numericScore = Number(score);
       const visitDarts = Array.isArray(darts) ? darts.map(({ base, multiplier }) => ({ base, multiplier })) : [];
       const candidates = numericScore === 0 ? specialCalls.zero : turnScores[numericScore];
-      const sources = candidates?.filter(source => source !== alfSeven || dartCount === 3);
+      const isMarian = String(playerName).trim().toLowerCase() === "marian";
+      const sources = candidates?.filter(source => (source !== alfSeven || dartCount === 3) &&
+        (!isMarian || callerName(source) !== "gomesch"));
+      const ordinaryBonus = () => maybePlayBonus(numericScore, visitDarts, playerName);
+      const neutral = neutralScore(numericScore);
+      // The neutral caller is a separate choice, not another weighted personal
+      // caller. That preserves all personal caller/clip weights within their pool.
+      if (neutral && (!sources?.length || (NEUTRAL_CALLER_CHANCE > 0 && Math.random() < NEUTRAL_CALLER_CHANCE))) {
+        const expectedToken = playbackToken + 1;
+        return play([neutral], ordinaryBonus, false, playerName).then(started => {
+          // A failed load must not suppress the score if a personal take exists.
+          // Never play a stale fallback over a newer turn or a priority call.
+          if (started || playbackToken !== expectedToken || priorityPlaying) return started;
+          return sources?.length ? play(sources, ordinaryBonus, false, playerName) : speakFallback(numericScore);
+        });
+      }
       if (!sources?.length) return speakFallback(numericScore);
-      return play(
-        sources,
-        () => maybePlayBonus(numericScore, visitDarts, playerName),
-        false,
-        playerName
-      );
+      return play(sources, ordinaryBonus, false, playerName);
     },
     playSpecial(event, { playerName = "" } = {}) {
       return play(specialCalls[event], undefined, event === "threeFives" || event === "threeMisses", playerName);

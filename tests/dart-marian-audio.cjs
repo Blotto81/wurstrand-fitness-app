@@ -11,7 +11,7 @@ function audioContext() {
     play() { return Promise.resolve(); }
   }
   const c = { window: {}, Audio, Math: Object.assign(Object.create(Math), { random: () => draws.shift() ?? .5 }) };
-  vm.runInNewContext(read('modules/dart-caller/dart-caller-audio.js').replace(/\}\)\(\);\s*$/, 'window.test={randomSource,turnScores,specialCalls};})();'), c);
+  vm.runInNewContext(read('modules/dart-caller/dart-caller-audio.js').replace('const NEUTRAL_CALLER_CHANCE = 2 / 3;', 'const NEUTRAL_CALLER_CHANCE = 0;').replace(/\}\)\(\);\s*$/, 'window.test={randomSource,turnScores,specialCalls};})();'), c);
   return { ...c.window, instances, draw: values => { draws = values; } };
 }
 (async () => {
@@ -73,6 +73,7 @@ function audioContext() {
   for(let i=0;i<song20.data.length;i+=2)peak20=Math.max(peak20,Math.abs(song20.data.readInt16LE(i)));
   assert.ok(peak20>0&&peak20<13045,'20cm volume should remain safely attenuated');
   assert.equal(c.test.turnScores[20].filter(src=>src.includes('score-20-fun-20cm-01.wav')).length,1);
+  // Test the legacy personal pool in isolation (neutral chance intentionally 0).
   // Every numeric score and special call excludes Gomesch for Marian, including alternate takes.
   for (const playerName of ['Marian', ' MARIAN ']) {
     for (let score = 0; score <= 180; score++) {
