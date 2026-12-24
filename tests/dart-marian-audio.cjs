@@ -11,7 +11,7 @@ function audioContext() {
     play() { return Promise.resolve(); }
   }
   const c = { window: {}, Audio, Math: Object.assign(Object.create(Math), { random: () => draws.shift() ?? .5 }) };
-  vm.runInNewContext(read('modules/dart-caller/dart-caller-audio.js').replace('const NEUTRAL_CALLER_CHANCE = 2 / 3;', 'const NEUTRAL_CALLER_CHANCE = 0;').replace(/\}\)\(\);\s*$/, 'window.test={randomSource,turnScores,specialCalls};})();'), c);
+  vm.runInNewContext(read('modules/dart-caller/dart-caller-audio.js').replace('const NEUTRAL_CALLER_CHANCE = 1 / 3;', 'const NEUTRAL_CALLER_CHANCE = 0;').replace(/\}\)\(\);\s*$/, 'window.test={randomSource,turnScores,specialCalls};})();'), c);
   return { ...c.window, instances, draw: values => { draws = values; } };
 }
 (async () => {
@@ -25,20 +25,20 @@ function audioContext() {
   assert.deepEqual(counts, { voigt: 100, judith: 100, marco: 125, niebel: 125, gomesch: 50 });
   // Judith's replacement is the single existing 37 slot, with a new cache version.
   const call37=audioContext();
-  assert.deepEqual([...call37.test.turnScores[37]], ['modules/dart-caller/audio/score-37-judith-01.wav?v=62']);
+  assert.deepEqual([...call37.test.turnScores[37]], ['modules/dart-caller/audio/score-37-judith-01.wav?v=63']);
   const wav37=fs.readFileSync(path.join(root,'modules/dart-caller/audio/score-37-judith-01.wav'));
   assert.equal(wav37.toString('ascii',0,4),'RIFF');
   assert.equal(wav37.toString('ascii',8,12),'WAVE');
   for(const playerName of ['Marian','Fabi','Basti','Thorsten','Gast']){
     await call37.WRCDartCallerAudio.playTurnScore(37,{dartCount:3,playerName});
-    assert.match(call37.instances.at(-1).src,/score-37-judith-01\.wav\?v=62$/);
+    assert.match(call37.instances.at(-1).src,/score-37-judith-01\.wav\?v=63$/);
   }
   assert.equal(call37.test.turnScores[38], undefined);
   assert.ok(!fs.existsSync(path.join(root, 'modules/dart-caller/audio/score-38-judith-01.wav')));
   // Reactivated Voigt takes: verify each filename is registered exactly once for its score.
   for (const filename of ["score-6-voigt-03.wav","score-9-voigt-03.wav","score-12-voigt-02.wav","score-12-voigt-03.wav","score-14-voigt-02.wav","score-16-voigt-02.wav","score-18-voigt-02.wav","score-18-voigt-03.wav","score-20-voigt-03.wav","score-24-voigt-02.wav","score-27-voigt-01.wav","score-30-voigt-02.wav","score-56-voigt-01.wav","score-60-voigt-01.wav"]) {
     const score = Number(filename.split('-')[1]);
-    const path = 'modules/dart-caller/audio/' + filename + '?v=62';
+    const path = 'modules/dart-caller/audio/' + filename + '?v=63';
     assert.equal(call37.test.turnScores[score].filter(source => source === path).length, 1, filename);
   }
   // Check real PCM data, not the last sample of pre-existing silence padding.
@@ -152,7 +152,7 @@ function audioContext() {
   for (const dartCount of [1, 2, 3]) {
     const next = audioContext();
     next.draw([.999, 0]); await next.WRCDartCallerAudio.playTurnScore(21, { dartCount, playerName: 'Marian' });
-    assert.match(next.instances.at(-1).src, /score-21-fun-alf-01\.ogg\?v=62$/);
+    assert.match(next.instances.at(-1).src, /score-21-fun-alf-01\.ogg\?v=63$/);
     next.draw([.999, 0]); await next.WRCDartCallerAudio.playTurnScore(21, { dartCount, playerName: 'Marian' });
     assert.match(next.instances.at(-1).src, /score-21-(voigt|judith)-/);
   }

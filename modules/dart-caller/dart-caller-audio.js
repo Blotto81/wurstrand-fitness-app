@@ -1,8 +1,8 @@
 (() => {
   const basePath = "modules/dart-caller/audio";
-  const audioVersion = "62";
+  const audioVersion = "63";
   const asset = filename => `${basePath}/${filename}?v=${audioVersion}`;
-  const NEUTRAL_CALLER_CHANCE = 2 / 3;
+  const NEUTRAL_CALLER_CHANCE = 1 / 3;
   const neutralScore = score => Number.isInteger(score) && score >= 0 && score <= 180
     ? asset(`neutral/score-${score}.mp3`) : "";
   const alfSeven = asset("score-7-fun-alf-01.wav");
@@ -72,7 +72,8 @@
     winner: [
       asset("special-winner-voigt-01.wav"),
       asset("special-winner-judith-01.wav"),
-      asset("special-winner-judith-02.wav")
+      asset("special-winner-judith-02.wav"),
+      asset("special-winner-neutral-01.mp3")
     ],
     bust: [
       asset("special-bust-judith-01.wav"),
@@ -255,10 +256,17 @@
         });
       }
       if (!sources?.length) return speakFallback(numericScore);
-      return play(sources, ordinaryBonus, false, playerName);
+      const expectedToken = playbackToken + 1;
+      return play(sources, ordinaryBonus, false, playerName).then(started => {
+        if (started || playbackToken !== expectedToken || priorityPlaying) return started;
+        if (!neutral) return speakFallback(numericScore);
+        const fallbackToken = playbackToken + 1;
+        return play([neutral], ordinaryBonus, false, playerName).then(ok =>
+          ok || playbackToken !== fallbackToken || priorityPlaying ? ok : speakFallback(numericScore));
+      });
     },
     playSpecial(event, { playerName = "" } = {}) {
-      return play(specialCalls[event], undefined, event === "threeFives" || event === "threeMisses", playerName);
+      return play(specialCalls[event], undefined, event === "threeFives" || event === "threeMisses" || event === "winner", playerName);
     },
     playCricketTurn(closedTargets, points, { playerName = "" } = {}) {
       if (priorityPlaying) return Promise.resolve(false);
