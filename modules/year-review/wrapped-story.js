@@ -179,8 +179,37 @@
     scenes.push({kind:'finale',theme:'heart',eyebrow:'UNSER WRC-JAHR · '+r.year,title:'Auf uns.\nBis zum nächsten Kapitel.',names,text:'Vier unterschiedliche Wege, eine gemeinsame Geschichte. Schön, dass es euch gibt.',signature:'Wursti & Bertha 🌭❤️'});
     return scenes;
   }
-  function personal(r,name){return r.personalStoryVersion>=3?personalV3(r,name):r.personalStoryVersion===2?personalV2(r,name):personalV1(r,name);}
-  function team(r){if(r.personalStoryVersion>=3)return teamV3(r);const t=r.team;
+  // V4: one editorial comparison, independently selected for each player and
+  // for the team. No increase is invented if all values have fallen.
+  function comparisonScene(c,teamMode){
+    if(!c)return null;
+    const units={steps:'Schritte',bike:'Kilometer auf dem Rad',squats:'Kniebeugen',pushups:'Liegestütze',exercises:'Übungseinheiten'};
+    const label=units[c.metric],decimals=c.metric==='bike'?1:0;
+    const range=shortDate(c.from)+' – '+shortDate(c.through);
+    const period='Jeweils '+range+(c.leapDayExcluded?' (ohne 29. Februar)':'')+'. Vergleich der gespeicherten Werte im selben Zeitraum.';
+    const scope=teamMode?'Euer':'Dein';
+    const growth=c.mode==='growth',fresh=c.mode==='new';
+    return {kind:'yearCompare',theme:'lime',eyebrow:'IM VERGLEICH ZUM VORJAHR',title:growth?scope+' Plus zum Vorjahr.':fresh?'Dieses Jahr neu dabei.':'Zwei Jahre in Bewegung.',
+      comparison:{metric:c.metric,unit:label,prior:c.prior,current:c.current,previous:c.previous,year:c.year,decimals,
+        headline:growth?(c.percent>0?'+'+n(c.percent,1)+' %':'+'+n(c.delta,decimals)):fresh?n(c.current,decimals):n(c.prior+c.current,decimals),
+        detail:growth?(c.percent>0?'+'+n(c.delta,decimals)+' '+label:label+' mehr'):fresh?label+' erstmals im Vergleichszeitraum erfasst':label+' in beiden Zeiträumen zusammen'},
+      text:period};
+  }
+  function includeComparison(scenes,comparison,cap){
+    if(!comparison)return scenes;
+    const out=scenes.slice();
+    // A generic milestone panel is the first editorial slot to give way.
+    // Keep the award, darts highlight, portrait, and finale untouched.
+    if(out.length>=cap){const i=out.findIndex(s=>s.kind==='milestones');if(i>=0)out.splice(i,1);}
+    const i=out.findIndex(s=>s.kind==='overview');
+    out.splice(i>=0?i+1:Math.min(1,out.length),0,comparison);
+    return out;
+  }
+  function personal(r,name){
+    if(r.personalStoryVersion>=4){const p=r.players.find(p=>p.name===name);return includeComparison(personalV3(r,name),comparisonScene(p?.yearComparison,false),8);}
+    return r.personalStoryVersion>=3?personalV3(r,name):r.personalStoryVersion===2?personalV2(r,name):personalV1(r,name);
+  }
+  function team(r){if(r.personalStoryVersion>=4)return includeComparison(teamV3(r),comparisonScene(r.team.yearComparison,true),7);if(r.personalStoryVersion>=3)return teamV3(r);const t=r.team;
     const scenes=[{kind:'intro',theme:'violet',eyebrow:'UNSER WRC WRAPPED · '+r.year,title:'Die Truppe.\nDie Zahlen.\nDie Eskalation.',text:'Die große Wurstrand-Gala. Ohne roten Teppich. Dafür mit erstaunlich viel Bewegung.',names:r.players.map(p=>p.name)},
       {kind:'number',theme:'lime',eyebrow:'ZUSAMMEN ZIEMLICH WEIT',title:'Das waren\nWIR.',value:t.steps,unit:'gemeinsame Schritte',text:'Jeder davon ein kleiner Beitrag. Zusammen eine verdammt große Zahl.'},
       {kind:'journey',theme:'sky',eyebrow:'DIE GEMEINSAME TOUR',title:'Der Wurstrand\nrollt.',value:t.bike,decimals:1,unit:'Kilometer auf dem Fahrrad',text:t.bike>=100?`Das entspricht ${n(t.bike/100,1)} Touren à 100 Kilometer. Rein rechnerisch. Die Pausen sind eure Sache.`:'Jeder gespeicherte Kilometer gehört in diese Geschichte.'},

@@ -67,8 +67,72 @@
         const ids=new Set((options.games||[]).filter(g=>g.kind==='dart'&&members.includes(g.player)&&inYear(g.date)&&g.place>=1&&g.place<=6).map(g=>String(g.id)));
         result.dartTeamGames=ids.size;
       }
+      if(options.personalStoryVersion>=4&&year>=2027)yearComparison(result,archive);
     }
     return result;
+  }
+  // V4 editorial only: compare raw, deduplicated movement from equivalent
+  // detailed calendar periods inside THIS frozen snapshot. No made-up history,
+  // gifts, bonus-rule changes, or active-day counts influence this selection.
+  const comparisonMetrics={
+    steps:{minimum:100000,gain:10000},bike:{minimum:50,gain:15},
+    squats:{minimum:100,gain:50},pushups:{minimum:100,gain:50},
+    exercises:{minimum:12,gain:5}
+  };
+  function yearComparison(result,archive){
+    const y=result.year,previous=y-1,md=result.through.slice(5);
+    // Daily rows only exist from 1 May 2026. Historic Feb–Apr aggregates
+    // have no matched day-by-day basis; do not compare a full year with them.
+    const startMD=previous===2026?'05-01':'01-01';
+    const oldFrom=previous+'-'+startMD,oldThrough=previous+'-'+md;
+    const from=y+'-'+startMD,through=result.through;
+    if(from>through||!dateOK(oldThrough))return;
+    const keys=Object.keys(comparisonMetrics),persons=result.players.map(p=>p.name);
+    const total=()=>Object.fromEntries(keys.map(k=>[k,0]));
+    function sum(name,a,b){
+      const values=total();let recorded=false;
+      for(const row of archive){
+        // Keep equal numbers of calendar dates, including in leap-year pairs.
+        if(row.person!==name||row.date<a||row.date>b||row.date.slice(5)==='02-29')continue;
+        recorded=true;
+        for(const k of keys)values[k]+=k==='exercises'?Number(!!row.exercise):Math.max(0,Number(row[k])||0);
+      }
+      values.bike=round(values.bike);
+      return {recorded,values};
+    }
+    const pairs=persons.map(name=>({name,old:sum(name,oldFrom,oldThrough),now:sum(name,from,through)}));
+    function select(before,after,multiplier=1){
+      const dated={previous,year:y,oldFrom,oldThrough,from,through,leapDayExcluded:startMD<='02-29'&&md>='02-29'&&(dateOK(y+'-02-29')||dateOK(previous+'-02-29'))};
+      const data=keys.map(metric=>{
+        const prior=round(before[metric]),current=round(after[metric]),delta=round(current-prior);
+        const {minimum,gain}=comparisonMetrics[metric];
+        return {metric,prior,current,delta,minimum:minimum*multiplier,gain:gain*multiplier};
+      });
+      const growth=data.filter(x=>x.prior>=x.minimum&&x.delta>=x.gain)
+        .sort((a,b)=>b.delta/b.prior-a.delta/a.prior||b.delta/b.gain-a.delta/a.gain||a.metric.localeCompare(b.metric))[0];
+      if(growth)return {...dated,...growth,mode:'growth',percent:Math.round(growth.delta/growth.prior*1000)/10};
+      // A genuinely new discipline is also a nice story – never divide by zero.
+      const fresh=data.filter(x=>x.prior===0&&x.current>=x.minimum)
+        .sort((a,b)=>b.current/b.minimum-a.current/a.minimum||a.metric.localeCompare(b.metric))[0];
+      if(fresh)return {...dated,...fresh,mode:'new'};
+      // No significant improvement? Celebrate the two-year contribution,
+      // with the exact two values. Never present a decrease as an increase.
+      const sustained=data.filter(x=>x.prior>0&&x.current>0&&x.prior+x.current>=x.minimum)
+        .sort((a,b)=>Math.min(b.prior,b.current)/b.minimum-Math.min(a.prior,a.current)/a.minimum||a.metric.localeCompare(b.metric))[0];
+      return sustained?{...dated,...sustained,mode:'together'}:null;
+    }
+    for(const pair of pairs){
+      if(!pair.old.recorded||!pair.now.recorded)continue;
+      const comparison=select(pair.old.values,pair.now.values);
+      if(comparison)result.players.find(p=>p.name===pair.name).yearComparison=comparison;
+    }
+    // A team comparison is only meaningful with the same represented roster
+    // in both periods; never inflate it by mixing a new/missing member.
+    if(pairs.length&&pairs.every(p=>p.old.recorded&&p.now.recorded)){
+      const teamTotal=side=>Object.fromEntries(keys.map(k=>[k,round(pairs.reduce((s,p)=>s+p[side].values[k],0))]));
+      const comparison=select(teamTotal('old'),teamTotal('now'),pairs.length);
+      if(comparison)result.team.yearComparison=comparison;
+    }
   }
   // Personal show V2 is a presentation projection of the SAME frozen source.
   // Never changes the historical scoring, awards, other occasions or the shared archive.
