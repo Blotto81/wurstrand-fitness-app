@@ -66,3 +66,143 @@
 .ny-dashboard-delivery .ny-postal{max-width:380px;margin:0 auto 10px}.ny-dashboard-delivery p{text-align:center}.ny-mailbox-mini{position:relative;display:block;width:30px;height:40px}.ny-mailbox-mini .ny-mailbox{transform:scale(.24);transform-origin:top left;top:0;left:5px;bottom:auto}
 
 .ny-dashboard-delivery button{display:block;width:100%;min-height:44px;background:#ffffff0d;color:#dce5f2;border:1px solid #aeb9d34a;border-radius:12px;padding:10px;font:inherit}.ny-recovery-access{background:transparent;color:inherit;border:1px solid #899bb955;border-radius:12px;padding:10px 16px;font:inherit;font-size:13px}
+
+/* Jahreswechsel – eigener, jährlich wechselnder Fest-Look.
+   Ornament, Licht und Bewegungs-Choreografie; alle Inhalte bleiben im normalen Lesefluss. */
+.ny-card,.wrc-ny-dialog{
+  --ny-gold:#ffe0a2;--ny-neon:#9eece8;--ny-violet:#bdabff;--ny-night:#0d1029;
+  --ny-haze:#4d397f;--ny-light:#fff9eb;
+  color:#f5f4ff;font-family:inherit;color-scheme:dark;
+}
+.ny-card[data-edition="0"],.wrc-ny-dialog[data-edition="0"]{--ny-gold:#ffd5a1;--ny-neon:#a4f6c6;--ny-violet:#dfb3ff;--ny-haze:#68365e}
+.ny-card[data-edition="2"],.wrc-ny-dialog[data-edition="2"]{--ny-gold:#fff1a7;--ny-neon:#b9daff;--ny-violet:#e4a5e0;--ny-haze:#303c90}
+.ny-card{padding:10px 12px 12px;border-radius:22px;border-color:#98a0d052;background:linear-gradient(150deg,#30325c 0%,#15182f 58%,#11192e);box-shadow:0 12px 32px #0003}
+.ny-hero{position:relative;overflow:hidden;isolation:isolate;border-radius:15px;min-height:144px;display:grid;align-content:center;padding:15px 19px;background:radial-gradient(ellipse at 86% 20%,var(--ny-haze),transparent 68%),linear-gradient(115deg,#16142f,#111b39 75%);box-shadow:inset 0 0 0 1px #fff1;margin-bottom:10px}
+.ny-hero .ny-topline{position:relative;font-size:10px;letter-spacing:2px;color:var(--ny-neon)}
+.ny-hero h2{position:relative;margin:7px 0 0;font-size:clamp(20px,5vw,25px);line-height:1.04;font-weight:650;letter-spacing:-.7px}
+.ny-hero h2 span{display:block;width:max-content;max-width:100%;font-size:clamp(56px,14vw,79px);line-height:.96;font-weight:900;letter-spacing:-.065em;margin-top:3px;color:var(--ny-gold);background:linear-gradient(110deg,#fff 5%,var(--ny-gold) 43%,var(--ny-neon) 80%,#fff);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 2px 12px #fff3);animation:ny-year-enter .9s cubic-bezier(.15,.8,.2,1) both}
+.ny-card .ny-entry{grid-template-columns:42px minmax(0,1fr) 14px;min-height:58px!important;padding:9px 10px!important;gap:11px;background:linear-gradient(120deg,#ffffff12,#ffffff06)!important;border-color:#ffffff20!important;border-radius:14px!important;transition:background .2s,transform .2s,border-color .2s}
+.ny-entry>span:first-child:not(.ny-mailbox-mini){display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:linear-gradient(155deg,#ffe4a32b,#9bece019);box-shadow:inset 0 0 0 1px #ffe4a34d;color:var(--ny-gold);font-size:24px}
+.ny-entry strong{font-size:14px}.ny-entry small{font-size:12px;color:#cad3e9}.ny-entry>b{color:var(--ny-neon);font-size:23px}
+.ny-card .ny-entry:focus-visible{outline:2px solid var(--ny-neon);outline-offset:2px}
+@media(hover:hover){.ny-card .ny-entry:hover{border-color:var(--ny-neon)!important;transform:translateY(-1px);background:#ffffff1a!important}}
+
+/* The ornaments never intercept interaction or contribute to document size. */
+.ny-sky{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-1;isolation:isolate}
+.ny-sky::before{content:"";position:absolute;inset:-40%;background:conic-gradient(from 25deg at 68% 54%,transparent 0 8%,#b5cbff08 12%,transparent 22% 37%,#a7f9e713 44%,transparent 48% 65%,#f8bcfa12 74%,transparent 80%);animation:ny-aurora 14s ease-in-out 2 alternate both}
+.ny-orbit{position:absolute;right:-18%;top:-54%;width:73%;aspect-ratio:1;border:1px solid #b6d7f44d;border-radius:50%;box-shadow:0 0 24px #b4a1f21c,inset 0 0 24px #b4a1f212;transform:rotate(-25deg) scaleY(.65)}
+.ny-orbit:nth-child(2){right:-24%;top:-49%;width:78%;border-color:#fee3a333;transform:rotate(-38deg) scaleY(.61)}
+.ny-orbit:nth-child(3){right:-8%;top:-68%;width:70%;border-color:#9eece833;transform:rotate(38deg) scaleY(.65)}
+.ny-star{position:absolute;left:var(--x);top:var(--y);width:var(--s);height:var(--s);border-radius:50%;background:var(--ny-light);box-shadow:0 0 9px var(--ny-neon);opacity:.5;animation:ny-starlight 2.8s var(--delay) ease-in-out 3 alternate both}
+.ny-star:nth-of-type(3n){border-radius:0;clip-path:polygon(50% 0,58% 40%,100% 50%,58% 60%,50% 100%,42% 60%,0 50%,42% 40%);width:calc(var(--s)*2);height:calc(var(--s)*2)}
+.ny-firework{position:absolute;left:var(--fx);top:var(--fy);width:var(--size);aspect-ratio:1;border-radius:50%;background:repeating-conic-gradient(from 13deg,var(--color) 0deg 1.5deg,transparent 1.5deg 19deg);mask-image:radial-gradient(circle,transparent 0 23%,#000 29% 42%,transparent 51%);transform:translate(-50%,-50%) scale(.1);opacity:0;animation:ny-firework 2.8s var(--fd) cubic-bezier(.16,.76,.32,1) 3 both}
+.ny-firework-a{--fx:83%;--fy:29%;--size:160px;--color:var(--ny-gold);--fd:.15s}
+.ny-firework-b{--fx:68%;--fy:76%;--size:112px;--color:var(--ny-neon);--fd:.9s}
+.ny-firework-c{--fx:96%;--fy:87%;--size:150px;--color:var(--ny-violet);--fd:1.65s}
+@keyframes ny-firework{0%{opacity:0;transform:translate(-50%,-50%) scale(.05)}16%{opacity:1}75%{opacity:.42}100%{opacity:0;transform:translate(-50%,-50%) scale(1.13)}}
+@keyframes ny-starlight{from{opacity:.24;transform:scale(.75)}to{opacity:.85;transform:scale(1.18)}}
+@keyframes ny-aurora{from{transform:rotate(-12deg)}to{transform:rotate(29deg)}}
+@keyframes ny-year-enter{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}
+
+/* The modal is an event stage, not a dashboard card. */
+.wrc-ny-dialog{width:min(94vw,630px);max-width:calc(100vw - 16px);max-height:calc(100dvh - 26px);border:1px solid #c9c4ff60;border-radius:25px;background:radial-gradient(ellipse at 50% 0,var(--ny-haze),transparent 54%),linear-gradient(160deg,#171932,var(--ny-night) 76%);box-shadow:0 24px 96px #0009,0 0 40px #7267c52a;scrollbar-color:#887da3 #151832;overscroll-behavior:contain}
+.wrc-ny-dialog[open]{animation:ny-dialog-in .4s cubic-bezier(.15,.85,.25,1) both}
+.wrc-ny-dialog::backdrop{background:#050719d9;backdrop-filter:blur(8px)}
+.wrc-ny-dialog>header{background:#16192ff2;backdrop-filter:blur(12px);padding:10px 18px;gap:12px;border-bottom:1px solid #e3d6ff25;letter-spacing:.045em;font-size:12px;font-weight:750;color:#e5e3f7}
+.wrc-ny-dialog>header span{outline:none;overflow-wrap:anywhere;line-height:1.4}
+.wrc-ny-dialog>header button{flex:none;color:#f8f3ff!important;border:1px solid #e3d6ff38!important;background:#ffffff0d!important}
+.ny-body{padding:clamp(16px,4vw,27px);gap:10px;min-width:0;animation:ny-scene-in .38s cubic-bezier(.2,.8,.2,1) both}
+.ny-body h2{color:#fff;font-size:clamp(26px,6.6vw,41px);font-weight:850;line-height:1.07;letter-spacing:-.045em;margin:10px 0 12px;overflow-wrap:anywhere}
+.ny-body p{color:#d8dcef;font-size:15px;line-height:1.55}
+.ny-body small{color:#d1cee8}.ny-oracle>small,.ny-reveal>small:first-of-type{color:var(--ny-neon);font-size:11px;letter-spacing:1.7px}
+.ny-body button:not([data-ny-close]):not(.ny-link),.ny-body button[data-ny-close]{min-height:50px;border-radius:14px!important;color:#18152a!important;background:linear-gradient(108deg,var(--ny-gold),#fff1c8 48%,var(--ny-gold))!important;border-color:#fff8!important;box-shadow:0 4px 16px #f6cc7831!important;transition:filter .2s,transform .2s;white-space:normal;line-height:1.3}
+.ny-body button:active:not(:disabled){transform:translateY(1px)}.ny-body .ny-link{min-height:44px;font-size:13px!important}
+.ny-body button.ny-skip{background:#ffffff0d!important;color:#fff!important;border-color:#fff3!important;box-shadow:none!important;font-weight:650!important;font-size:13px!important}
+.ny-body button:disabled{opacity:.58;cursor:default}
+.ny-body button:focus-visible,.ny-body input:focus-visible,.ny-body textarea:focus-visible,.wrc-ny-dialog>header button:focus-visible{outline:3px solid var(--ny-neon);outline-offset:2px}
+.ny-body .ny-status{color:var(--ny-gold)!important;font-size:13px!important;overflow-wrap:anywhere}
+@keyframes ny-dialog-in{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes ny-scene-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+.ny-timeline{position:relative;height:4px;margin:12px 0 5px;background:#ffffff20;border-radius:99px;overflow:hidden}
+.ny-timeline i{display:block;width:100%;height:100%;background:linear-gradient(90deg,var(--ny-violet),var(--ny-neon),var(--ny-gold));transform-origin:left;animation:ny-timeline var(--duration) linear both;border-radius:99px}
+@keyframes ny-timeline{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
+/* Ceremonial illustration and reveal: the symbol emerges in the actual stage,
+   independently of heading wrapping or screen dimensions. */
+.ny-ritual-stage{position:relative;isolation:isolate;overflow:hidden;margin:17px 0 18px;padding:12px 5px;border-radius:22px;min-height:200px;background:radial-gradient(ellipse at 50% 61%,#344b77 0%,#262449 45%,#15152c 81%);border:1px solid #cae7ff28;box-shadow:inset 0 -18px 45px #0e112960}
+.ny-ritual-stage .ny-sky{opacity:.68}
+.ny-stage-halo{position:absolute;z-index:-1;inset:20% 19% 4%;border:1px solid #a6e9ec35;border-radius:50%;box-shadow:0 0 30px #77cefa1f;transform:scaleY(.62);background:radial-gradient(ellipse, #aeffe020,transparent 65%)}
+.ny-ritual-stage .ny-ritual{width:min(100%,385px);height:auto;max-height:300px;position:relative;margin:0 auto;filter:drop-shadow(0 9px 16px #0007)}
+.ny-oracle.pour .ny-ritual-stage>.ny-ritual{animation:ny-scene-fade 5.2s both}
+.ny-oracle.pour .ny-stage-halo{animation:ny-halo-pulse 5.2s both}
+.ny-oracle.pour .ny-ritual-stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 58%,#c9ffff8a,transparent 43%);animation:ny-cast-flash 5.2s both}
+.ny-forming{left:50%;top:52%;translate:-50% -50%;width:150px;z-index:3;animation:ny-form-metal 5.2s both}
+.ny-forming .ny-medallion{margin:0 auto;box-shadow:none;background:none;border:0}
+.ny-reveal{position:relative;isolation:isolate;overflow:hidden;padding:15px 0 2px}
+.ny-reveal .ny-sky{opacity:.64}
+.ny-reveal-art{position:relative;display:grid;place-items:center;width:min(100%,242px);aspect-ratio:1;margin:7px auto 10px;isolation:isolate}
+.ny-reveal-art::before,.ny-reveal-art::after,.ny-reveal-art>i{content:"";position:absolute;inset:4%;border-radius:50%;border:1px solid #f3dfab72;box-shadow:0 0 28px #c5d2ff28}
+.ny-reveal-art::before{inset:1%;border-style:dashed;animation:ny-ring-rotate 18s linear 1 both}
+.ny-reveal-art::after{inset:10%;border-color:#9eece875;animation:ny-reveal .8s .13s both}
+.ny-reveal-art>i{inset:0;border:0;z-index:-1;background:repeating-conic-gradient(from 0deg,#fff0 0deg 9deg,#fff3 9deg 10deg,#fff0 10deg 19deg);mask-image:radial-gradient(circle,transparent 0 38%,#000 45%,transparent 68%);animation:ny-rays-in 1.3s .15s ease-out both}
+.ny-reveal-art .ny-medallion{width:75%;height:auto;aspect-ratio:1;margin:0;background:radial-gradient(circle at 27% 18%,#465e80,#20284a 61%,#151b37);box-shadow:0 0 35px #afecea38,inset 0 0 23px #d5faff24;border:2px solid #d5e0ec8c;animation:ny-medal-in .9s cubic-bezier(.12,.85,.26,1) both}
+.ny-reveal-art .ny-medallion svg{width:68%;height:68%;filter:drop-shadow(0 1px 0 #fff8) drop-shadow(4px 8px 7px #0009)}
+.ny-reveal h2{margin:8px 0 5px}
+.ny-reveal>strong{font-size:clamp(17px,4.6vw,21px);color:var(--ny-gold);font-weight:800;line-height:1.3}
+.ny-reveal>p{max-width:410px;margin:12px auto 19px;font-size:clamp(16px,4vw,18px)}
+.ny-reveal>small:last-of-type{font-size:11px;letter-spacing:0;color:#c5c6e0;display:block;margin-bottom:13px;font-weight:450}
+@keyframes ny-medal-in{from{opacity:0;transform:scale(.7) rotate(-12deg);filter:brightness(1.7)}to{opacity:1;transform:none;filter:none}}
+@keyframes ny-ring-rotate{to{transform:rotate(170deg)}}
+@keyframes ny-rays-in{from{opacity:0;transform:scale(.66) rotate(-20deg)}45%{opacity:1}to{opacity:.65;transform:scale(1) rotate(0)}}
+@keyframes ny-halo-pulse{0%,24%{opacity:.55;transform:scaleY(.62)}49%{opacity:1;transform:scale(1.18,.79)}100%{opacity:.1;transform:scale(1.08,.7)}}
+@keyframes ny-cast-flash{0%,27%,75%,100%{opacity:0}48%{opacity:.68}62%{opacity:.12}}
+
+/* WRC's existing character, framed like a miniature animated film. */
+.ny-postal{height:clamp(240px,61vw,330px);border:1px solid #f2d89e40;border-radius:22px;margin:8px 0 14px;background:radial-gradient(ellipse at 67% 31%,#bca26a46,transparent 38%),linear-gradient(#171737,#344463 65%,#20273e);box-shadow:inset 0 0 45px #110c305e}
+.ny-postal .ny-sky{opacity:.68}
+.ny-postal-horizon{position:absolute;z-index:-1;inset:0;background:linear-gradient(0deg,#191b2e 0%,#212c45 13%,transparent 14%),radial-gradient(ellipse at 50% 91%,#9fbbe445 0,transparent 62%);pointer-events:none}
+.ny-postal-horizon::before{content:"";position:absolute;inset:26% 0 13%;background:repeating-linear-gradient(90deg,#202b47 0 11%,#293550 11% 22%,#18243f 22% 33%);opacity:.8;clip-path:polygon(0 100%,0 57%,7% 57%,7% 33%,17% 33%,17% 52%,26% 52%,26% 17%,33% 4%,40% 17%,40% 48%,52% 48%,52% 29%,64% 29%,64% 60%,75% 60%,75% 37%,85% 13%,94% 37%,94% 55%,100% 55%,100% 100%)}
+.ny-floor{left:0;width:100%;height:55px;bottom:0;background:radial-gradient(ellipse,#09121b9e,transparent 68%);filter:none}
+.ny-postal .ny-postman{width:clamp(105px,29%,158px);height:clamp(157px,52%,228px);left:25%;bottom:21px;filter:drop-shadow(4px 8px 6px #0006)}
+.ny-postal .ny-mailbox{left:auto;right:13%;bottom:18px;filter:drop-shadow(6px 6px 4px #0005)}
+.ny-postal .ny-moving-letter{left:calc(50% - 33px);top:calc(100% - 147px);box-shadow:0 6px 20px #0006,0 0 12px #ffe2af5e}
+.ny-postal .ny-folding-paper{top:calc(50% - 90px)}
+.ny-postal .ny-box-roof{background:linear-gradient(110deg,#598e93,#2a536d 61%,#21334f)}
+.ny-postal .ny-box-flap{background:linear-gradient(#8ba8af,#4d698c)}
+.ny-postal .ny-box-slot{box-shadow:inset 0 1px 4px #000}
+.ny-rest{height:clamp(205px,43vw,245px)}
+.ny-rest .ny-sky .ny-star,.ny-rest .ny-sky .ny-firework{animation:none}
+.ny-animation-caption{font-size:clamp(17px,4.6vw,21px)!important;font-weight:720;letter-spacing:-.02em;color:#fff4d8!important;padding:1px 6px;margin-bottom:3px!important}
+@keyframes ny-walk{0%{transform:translateX(-210%)}35%,72%{transform:translateX(0)}100%{transform:translateX(350%)}}
+@keyframes ny-post-in{0%,32%{opacity:0;transform:translate(1em,40px) scale(.3)}39%{opacity:1;transform:translate(1em,30px) scale(.7)}58%{opacity:1;transform:translate(clamp(48px,16vw,172px),-12px) scale(.75)}65%,100%{opacity:0;transform:translate(clamp(48px,16vw,172px),-12px) scale(.1)}}
+@keyframes ny-post-out{0%,34%{opacity:0;transform:translate(clamp(48px,16vw,172px),-12px) scale(.1)}45%{opacity:1;transform:translate(clamp(48px,16vw,172px),-12px) scale(.75)}60%{opacity:1;transform:translate(1em,30px) scale(.7)}70%,100%{opacity:0;transform:translate(1em,45px) scale(.1)}}
+.ny-mailbox-button{height:235px!important;background:radial-gradient(ellipse at 50% 34%,#455e7d,#1b2141 65%)!important;border-color:#cdd8ff48!important}
+.ny-body button.ny-mailbox-button:not(.ny-link){background:radial-gradient(ellipse at 50% 34%,#455e7d,#1b2141 65%)!important}
+.ny-mailbox-button>span:last-child{color:#fff5da!important;font-weight:800;bottom:15px}
+.ny-mailbox-button .ny-mailbox{filter:drop-shadow(4px 6px 3px #0005);transition:transform .2s}
+@media(hover:hover){.ny-mailbox-button:hover .ny-mailbox{transform:translateY(-4px)}}
+
+/* The private writing surface becomes warm paper; technical steps remain
+   clearly separated, legible and explicitly confirmed. */
+.ny-letter{min-width:0}
+.ny-writing-paper,.ny-paper{color-scheme:light;position:relative;background:linear-gradient(125deg,#fff9e9,#efe3cc);border:1px solid #e5d3b1;border-radius:13px;box-shadow:0 8px 25px #0003,inset 0 0 24px #b49b6329;padding:16px;margin:18px 0}
+.ny-writing-paper label{color:#5f4a36;font-size:12px;font-weight:800;letter-spacing:.025em;margin:0 0 10px}
+.ny-writing-paper textarea{display:block;background:repeating-linear-gradient(0deg,transparent 0 28px,#8d735e29 28px 29px);color:#322a2b;border:0;border-radius:0;padding:0 0 0 1px;font-family:Georgia,serif;font-size:17px;line-height:29px;min-height:203px;max-width:100%;caret-color:#4b3562}
+.ny-writing-paper textarea::placeholder{color:#766139}
+.ny-writing-paper small{color:#6b5945;font-size:11px;margin:10px 0 0}
+.ny-security{border:1px solid #cdc6ff31;border-radius:14px;padding:13px 15px 9px;background:#0d112e6b}
+.ny-security .ny-recovery{border:0;padding:0;margin:0}.ny-recovery{overflow-wrap:anywhere}
+.ny-recovery summary{color:#f8e6bf;font-size:14px;line-height:1.4}
+.ny-recovery input{min-width:0;border-color:#c1bde05c;font-size:13px}
+.ny-security .ny-code-check{align-items:flex-start;color:#e3def3;font-size:13px;line-height:1.45;margin:15px 0 7px}
+.ny-code-check input{flex:0 0 20px;accent-color:var(--ny-gold);margin:0}
+.ny-body .ny-recovery #nyCopy{background:#ffffff11!important;color:#fff2cf!important;min-height:44px;box-shadow:none!important;font-size:13px!important;border-color:#fff3!important}
+.ny-paper{padding:23px;font-size:18px;line-height:1.72;min-height:100px;animation:ny-scene-in .5s ease both}
+.ny-dashboard-delivery .ny-postal{max-width:none}
+@media(max-width:390px){.ny-card{padding:9px}.ny-hero{padding:12px 15px;min-height:130px}.ny-body{padding:16px}.ny-ritual-stage{min-height:165px}.ny-reveal-art{width:min(100%,204px)}.ny-writing-paper{padding:13px}.ny-security{padding:12px}.ny-postal .ny-mailbox{right:10%}}
+@media(max-height:700px){.wrc-ny-dialog{max-height:calc(100dvh - 16px)}.ny-body h2{font-size:clamp(24px,6vw,32px)}.ny-reveal-art{width:min(100%,184px)}.ny-ritual-stage .ny-ritual{max-height:218px}.ny-postal:not(.ny-rest){height:235px}}
+@media(prefers-reduced-motion:reduce){
+ .ny-card,.ny-card *,.wrc-ny-dialog,.wrc-ny-dialog *,.wrc-ny-dialog *::before,.wrc-ny-dialog *::after{animation:none!important;transition:none!important}
+ .ny-firework,.ny-forming,.ny-timeline{display:none!important}.ny-star{opacity:.5}.ny-hero h2 span{filter:none}
+}
+.ny-reveal{padding-inline:4px;padding-bottom:5px}
