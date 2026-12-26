@@ -226,21 +226,32 @@
   const summarizePlayerV1 = (player, throws, games) => averageSummary(averageSeries(player, throws, games));
   window.WRCDartAverage = Object.freeze({
     summarizePlayer: summarizePlayerV1, summarizePlayerV1,
-    renderOpeningAverages,
+    renderOpeningAverages, wrappedHighlights,
     formatAverage
   });
 
-  function visitDistribution(games){
-    const values=[];
+  function completeVisits(games){
+    const visits=[];
     for(const g of games){
       const turns=new Map();
       for(const d of g.darts){const k=Number(d.turn_number);if(!turns.has(k))turns.set(k,[]);turns.get(k).push(d);}
-      for(const darts of turns.values()){
+      for(const [turn,darts] of turns){
         if(darts.length!==3||new Set(darts.map(d=>Number(d.dart_position))).size!==3||![1,2,3].every(p=>darts.some(d=>Number(d.dart_position)===p)))continue;
-        const score=darts.some(d=>d.is_bust)?0:darts.reduce((n,d)=>n+Number(d.scored_value||0),0);
-        if(Number.isFinite(score)&&score>=0&&score<=180)values.push(score);
+        const values=darts.slice().sort((a,b)=>a.dart_position-b.dart_position).map(d=>Number(d.scored_value));
+        if(!values.every(v=>Number.isInteger(v)&&v>=0&&v<=60))continue;
+        const bust=darts.some(d=>d.is_bust),score=bust?0:values.reduce((n,v)=>n+v,0);
+        visits.push({score,values,bust,date:g.date,gameId:String(g.game.id),turn,player:g.player});
       }
     }
+    return visits;
+  }
+  function wrappedHighlights(player,throws,games){
+    const visits=completeVisits(averageSeries(player,throws,games));
+    const valid=visits.filter(v=>!v.bust&&v.score>0).sort((a,b)=>b.score-a.score||a.date.localeCompare(b.date)||a.gameId.localeCompare(b.gameId)||a.turn-b.turn);
+    return {best:valid[0]||null,count:visits.length,count75:valid.filter(v=>v.score>=75).length,count100:valid.filter(v=>v.score>=100).length};
+  }
+  function visitDistribution(games){
+    const values=completeVisits(games).map(v=>v.score);
     const bins=[0,0,0,0,0,0];
     for(const v of values)bins[v===0?0:v<25?1:v<50?2:v<75?3:v<100?4:5]++;
     values.sort((a,b)=>a-b);

@@ -206,7 +206,7 @@
       || document.body.classList.contains("wrc-birthday-intro-active")
       || document.body.classList.contains("wrc-member-birthday-active")
       || document.querySelector(".bigpop.show")
-      || document.querySelector(".wr-dialog[open], .wr-library[open]")
+      || document.querySelector(".wr-dialog[open], .wr-library[open], .wr-announcement[open]")
       || overlay?.classList.contains("is-visible")
     ) return false;
 
