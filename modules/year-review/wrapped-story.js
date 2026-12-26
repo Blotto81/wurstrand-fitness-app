@@ -36,7 +36,7 @@
   // All numbers are drawn from the frozen source, with explicit detailed coverage.
   const monthName=m=>new Date(m+'-01T12:00:00Z').toLocaleDateString('de-DE',{month:'long',timeZone:'UTC'});
   const shortMonth=m=>new Date(m+'-01T12:00:00Z').toLocaleDateString('de-DE',{month:'short',timeZone:'UTC'}).replace('.','');
-  const shortDate=d=>new Date(d+'T12:00:00Z').toLocaleDateString('de-DE',{day:'numeric',month:'short',timeZone:'UTC'});
+  const shortDate=d=>new Date(d+'T12:00:00Z').toLocaleDateString('de-DE',{day:'numeric',month:'long',timeZone:'UTC'});
   const labels={steps:'Schritte',bike:'km Rad',squats:'Kniebeugen',pushups:'Liegestütze',exercises:'Übungseinheiten'};
   const metricValue=(key,value)=>n(value,key==='bike'?1:0);
   function personalV2(r,name){
@@ -45,38 +45,39 @@
     const oldAward=r.awards.find(a=>a.player===name);
     const scenes=[{kind:'portrait',theme:'gold',eyebrow:'MEIN WRC WRAPPED · '+r.year,title:`${name}.\nDein Jahr in Bewegung.`,hero:name,text:'Die Momente und Zahlen, die dein WRC-Jahr ausmachen.'}];
     const totals=Object.keys(labels).filter(k=>p[k]>0).map(k=>[metricValue(k,p[k]),labels[k]]);
-    if(totals.length||p.points>0)scenes.push({kind:'overview',theme:'lime',eyebrow:'DEINE JAHRESBILANZ',title:'Das hast du geschafft.',value:p.points,decimals:1,unit:'WRC-Punkte',tiles:totals,text:p.giftPoints?`${n(p.giftPoints,1)} Geschenkpunkte sind in der Gesamtpunktzahl enthalten.`:''});
+    if(totals.length||p.points>0)scenes.push({kind:'overview',theme:'lime',eyebrow:'DEINE JAHRESBILANZ',title:'Das hast du geschafft.',value:p.points,decimals:1,unit:'WRC-Punkte',tiles:totals,text:p.giftPoints?`Inklusive ${n(p.giftPoints,1)} ${p.giftPoints===1?'Geschenkpunkt':'Geschenkpunkte'}.`:''});
     if(e.activeDays>0&&e.days>0){
       const percent=e.activeDays/e.days*100;
       const range=`${shortDate(e.from)} – ${shortDate(e.through)}`;
       const details=[];
       if(e.variedDays>0)details.push([n(e.variedDays),'Tage mit mindestens zwei Aktivitätsarten']);
       if(p.activityStreak>=7&&p.activityStreak<e.activeDays)details.push([n(p.activityStreak),'aktive Tage am Stück']);
-      scenes.push({kind:'ring',theme:'ember',eyebrow:'DEIN ALLTAG · '+range.toUpperCase(),title:e.activeDays===e.days?'Jeden einzelnen Tag.':e.activeDays>=e.days*.75?'Bewegung gehört dazu.':'Jeder aktive Tag zählt.',ring:{value:e.activeDays,max:e.days,center:n(percent,1)+' %',label:`${n(e.activeDays)} von ${n(e.days)} Tagen aktiv`},tiles:details.slice(0,2),text:`An ${n(e.activeDays)} Tagen hast du eine Aktivität erfasst. Zeitraum: ${range}.${r.year===2026?' Für Februar bis April gibt es nur Sammelwerte, keine Tagesdaten.':''}`});
+      scenes.push({kind:'ring',theme:'ember',eyebrow:'DEIN ALLTAG · '+range.toUpperCase(),title:e.activeDays===e.days?'Jeden einzelnen Tag.':e.activeDays>=e.days*.75?'Bewegung gehört dazu.':'Jeder aktive Tag zählt.',ring:{value:e.activeDays,max:e.days,center:n(percent,1)+' %',label:`${n(e.activeDays)} von ${n(e.days)} Tagen aktiv`},tiles:details.slice(0,2),text:`${e.variedDays>0?'Aktivitätsarten: Schritte, Rad, Kraft und Übungen. ':''}${r.year===2026?'Februar bis April sind nur als Sammelwerte erfasst.':''}`.trim()});
     }
     const chartMonths=e.months.filter(m=>Number.isFinite(m.points));
     if(chartMonths.filter(m=>m.points>0).length>=2){
       const best=chartMonths.reduce((a,b)=>a.points>=b.points?a:b);
       const last=e.through.slice(0,7),monthEnd=new Date(Date.UTC(+e.through.slice(0,4),+e.through.slice(5,7),0)).getUTCDate(),partial=Number(e.through.slice(8))<monthEnd;
       const mix=Object.keys(labels).filter(k=>best[k]>0&&best.contribution[k]>0).sort((a,b)=>best.contribution[b]-best.contribution[a]).slice(0,2).map(k=>metricValue(k,best[k])+' '+labels[k]);
-      scenes.push({kind:'chart',theme:'sky',eyebrow:'DEIN JAHR IM VERLAUF',title:`${monthName(best.month)} war dein stärkster Monat.`,chart:{unit:'Aktivitätspunkte',items:chartMonths.map(m=>({label:shortMonth(m.month)+(m.month===last&&partial?'*':''),value:m.points,highlight:m.month===best.month}))},text:`${n(best.points,1)} Aktivitätspunkte${mix.length?' – vor allem durch diese Leistungen: '+mix.join(' und '):''}. Vergleich der detailliert erfassten Monate.${r.year===2026?' Februar–April nur als Sammelwert.':''}${partial?' * Letzter Monat bis '+shortDate(e.through)+'.':''}`});
+      scenes.push({kind:'chart',theme:'sky',eyebrow:'DEIN JAHR IM VERLAUF',title:`Dein stärkster Monat: ${monthName(best.month)}.`,chart:{unit:'Aktivitätspunkte',items:chartMonths.map(m=>({label:shortMonth(m.month)+(m.month===last&&partial?'*':''),value:m.points,highlight:m.month===best.month}))},text:`${n(best.points,1)} Aktivitätspunkte${mix.length?' – vor allem durch diese Leistungen: '+mix.join(' und '):''}. Vergleich der detailliert erfassten Monate.${r.year===2026?' Februar–April nur als Sammelwert.':''}${partial?' * Letzter Monat bis '+shortDate(e.through)+'.':''}`});
     }
     if(e.peaks.length){
       scenes.push({kind:'records',theme:'violet',eyebrow:'PERSÖNLICHE BESTTAGE',title:'Deine stärksten Momente.',records:e.peaks.map(x=>({value:metricValue(x.metric,x.value),label:labels[x.metric],date:shortDate(x.date),metric:x.metric})),text:`Deine höchsten belegten Tageswerte vom ${shortDate(e.from)} bis ${shortDate(e.through)}.`});
     }
     if(e.sharedDays>0&&r.players.length>1){
-      scenes.push({kind:'together',theme:'gold',eyebrow:'DEIN PLATZ IN DER RUNDE',title:'Dein Team. Dein Alltag.',names:r.players.map(x=>x.name),ring:{value:e.sharedDays,max:e.activeDays,center:n(e.sharedDays),label:'Tage, an denen auch jemand aus dem Team aktiv war'},tiles:e.allTeamDays>0?[[n(e.allTeamDays),'Tage, an denen ihr alle aktiv wart']]:[],text:'Gemeinsame aktive Kalendertage, unabhängig davon, wo ihr trainiert habt.'});
+      scenes.push({kind:'together',theme:'gold',eyebrow:'DEIN PLATZ IN DER RUNDE',title:'Dein Team. Dein Alltag.',names:r.players.map(x=>x.name),ring:{value:e.sharedDays,max:e.activeDays,center:n(e.sharedDays),label:'Tage, an denen auch jemand aus dem Team aktiv war'},tiles:e.allTeamDays>0?[[n(e.allTeamDays),'Tage, an denen ihr alle aktiv wart']]:[],text:'Gezählt werden Tage mit Aktivitätseinträgen, unabhängig vom Trainingsort.'});
     }
     const ownFacts=r.facts.filter(f=>f.player===name&&f.occasions?.includes('personal-wrapped'));
     const arena=ownFacts.filter(f=>f.provider==='arena');
     const milestone=[];
     if(p.bonusStreak>=7)milestone.push({value:n(p.bonusStreak),label:'Bonustage in deiner längsten Serie'});
-    if(p.patches.length)milestone.push({value:n(p.patches.length),label:'neue Abzeichen'});
-    if(arena.length)milestone.push({value:n(arena.length),label:'erreichte Challenge-Ziele'});
-    if(p.dailyCount>0)milestone.push({value:n(p.dailyCount),label:'erfolgreiche Tagesaufgaben'});
+    if(p.patches.length)milestone.push({value:n(p.patches.length),label:p.patches.length===1?'neues Abzeichen':'neue Abzeichen'});
+    if(arena.length)milestone.push({value:n(arena.length),label:arena.length===1?'erreichtes Challenge-Ziel':'erreichte Challenge-Ziele'});
+    if(p.dailyCount>0)milestone.push({value:n(p.dailyCount),label:p.dailyCount===1?'erfolgreiche Tagesaufgabe':'erfolgreiche Tagesaufgaben'});
     if(milestone.length){
       const meaningful=milestone.slice(0,3);
-      scenes.push({kind:'milestones',theme:'ember',eyebrow:'DRANGEBLIEBEN',title:'Mehr als Bewegung.',tiles:meaningful.map(x=>[x.value,x.label]),text:[p.bonusStreak>=7?'Nur tatsächlich erreichte Bonustage zählen.':'',arena.length?arena.slice(0,2).map(x=>x.label).filter(Boolean).join(' · '):''].filter(Boolean).join(' ')});
+      const completedNames=arena.slice(0,2).map(x=>String(x.text||'').replace(/\s·\s\d{4}-\d{2}-\d{2}$/,'')).filter(Boolean);
+      scenes.push({kind:'milestones',theme:'ember',eyebrow:'DRANGEBLIEBEN',title:'Mehr als Bewegung.',tiles:meaningful.map(x=>[x.value,x.label]),text:[p.bonusStreak>=7?'Nur tatsächlich erreichte Bonustage zählen.':'',completedNames.length?'Geschafft: '+completedNames.join(' · ')+'.':''].filter(Boolean).join(' ')});
     }else{
       const events=ownFacts.filter(f=>['halloween','spring-easter'].includes(f.provider));
       if(events.length)scenes.push({kind:'milestones',theme:'gold',eyebrow:'WRC-MOMENTE',title:'Auch das war dein Jahr.',tiles:events.slice(0,2).map(f=>[n(f.value),f.unit]),text:''});
