@@ -95,8 +95,89 @@
     scenes.push({kind:'finale',theme:'heart',eyebrow:'DEIN WRC-JAHR · '+r.year,title:`Danke,\n${name}.`,hero:name,text: 'Schön, dass du zu dieser Runde gehörst. Wir freuen uns auf die nächste Geschichte mit dir.',signature:'Wursti & Bertha 🌭❤️'});
     return scenes;
   }
-  function personal(r,name){return r.personalStoryVersion===2?personalV2(r,name):personalV1(r,name);}
-  function team(r){const t=r.team;
+  // V3 editorial: meaningful cross-category stories, no activity-day counting.
+  const shareMin={steps:10000,bike:25,squats:100,pushups:100,exercises:10};
+  function contributions(r,p){
+    return Object.keys(labels).flatMap(metric=>{
+      const sum=r.players.reduce((s,x)=>s+Number(x[metric]||0),0);
+      if(sum<shareMin[metric]||p[metric]/sum<.12)return [];
+      return [{metric,value:p[metric],sum,share:p[metric]/sum}];
+    }).sort((a,b)=>b.share-a.share||a.metric.localeCompare(b.metric));
+  }
+  function strength(r,p){
+    const c=contributions(r,p)[0];
+    if(c)return {name:p.name,value:metricValue(c.metric,c.value),label:labels[c.metric],detail:n(c.share*100,1)+' % der persönlichen Jahreswerte',metric:c.metric,share:c.share};
+    const peak=p.editorial?.peaks?.slice().sort((a,b)=>b.value/shareMin[b.metric]-a.value/shareMin[a.metric])[0];
+    if(peak)return {name:p.name,value:metricValue(peak.metric,peak.value),label:labels[peak.metric]+' an einem Tag',detail:shortDate(peak.date),metric:peak.metric};
+    if(p.points>0)return {name:p.name,value:n(p.points,1),label:'WRC-Punkte',detail:'Jahresbilanz'};
+    return {name:p.name,value:'',label:'Teil des Teams',detail:''};
+  }
+  function shareScene(r,p){
+    const c=contributions(r,p)[0];
+    if(c&&r.players.length>1){
+      const peak=p.editorial?.peaks.find(x=>x.metric===c.metric);
+      return {kind:'contribution',theme:'violet',eyebrow:'DEIN BEITRAG ZUM TEAM',title:'Hier hast du besonders viel beigetragen.',ring:{value:c.value,max:c.sum,center:n(c.share*100,1)+' %',label:labels[c.metric]+' · dein Anteil an euren persönlichen Jahreswerten'},tiles:[[metricValue(c.metric,c.value),labels[c.metric]+' von dir'],[metricValue(c.metric,c.sum),labels[c.metric]+' von euch allen']],text:peak?'Dein stärkster belegter Tag in dieser Disziplin: '+shortDate(peak.date)+' mit '+metricValue(c.metric,peak.value)+' '+labels[c.metric]+'.':'Anteil an den addierten persönlichen Jahreswerten.'};
+    }
+    const s=strength(r,p);
+    if(!s.value||!s.metric||!s.detail)return null;
+    return {kind:'records',theme:'violet',eyebrow:'DEIN BESTER BELEGTER TAG',title:'Ein Moment zum Merken.',records:[{value:s.value,label:s.label,date:s.detail,metric:s.metric}],text:''};
+  }
+  function dartScene(r,facts,teamMode){
+    const title=teamMode?'Unser Dartjahr.':'Dein Dartjahr.';
+    const games=teamMode?r.dartTeamGames:facts[0]?.value;
+    if(!(games>0)||!facts.length)return null;
+    const bests=facts.map(f=>f.spotlight?.best).filter(Boolean).sort((a,b)=>b.score-a.score||a.date.localeCompare(b.date)||a.player.localeCompare(b.player));
+    const best=bests[0];
+    const count75=facts.reduce((s,f)=>s+(f.spotlight?.count75||0),0);
+    const ties=best?bests.filter(b=>b.score===best.score).map(b=>b.player):[];
+    const sub=best?(teamMode?best.player+' · '+shortDate(best.date):shortDate(best.date)):'';
+    const stats=[[n(games),teamMode?'gespeicherte Partien':'gespielte Partien']];
+    if(count75)stats.push([n(count75),'Aufnahmen mit 75+ Punkten']);
+    else if(!teamMode)stats.push([n(facts[0].wins),'Siege']);
+    return {kind:'dartHighlight',theme:'sky',eyebrow:'AM OCHE · JAHRESHIGHLIGHT',title,dart:best?{score:best.score,values:best.values,subtitle:sub}:null,tiles:stats,text:best?(teamMode?'Stärkste belegte volle 3-Dart-Aufnahme im Team.':'Deine stärkste belegte volle 3-Dart-Aufnahme.')+' 301/501 mit Wurfprotokoll; überworfen zählt nicht als Bestmarke.'+(ties.length>1?' Dieselbe Bestmarke erreichten auch '+ties.filter(x=>x!==best.player).join(', ')+'.':'')+(count75?' 75+ ist bei euch die Kniebeugen-Marke.':''):'Aus den gespeicherten Ergebnissen aller Modi.'};
+  }
+  function personalV3(r,name){
+    const p=r.players.find(p=>p.name===name);if(!p)throw Error('Spieler fehlt im Archiv');
+    const base=personalV2(r,name);
+    const award=r.awards.find(a=>a.player===name);
+    const next=base.filter(s=>!['ring','together','records','games','award','finale'].includes(s.kind));
+    const spotlight=shareScene(r,p),i=next.findIndex(s=>s.kind==='chart');
+    if(spotlight)next.splice(i>=0?i+1:Math.min(2,next.length),0,spotlight);
+    const dart=dartScene(r,r.facts.filter(f=>f.player===name&&f.provider==='dart'),false);
+    if(dart)next.push(dart);
+    if(award&&!['welcome','activeDays','comeback'].includes(award.key))next.push(base.find(s=>s.kind==='award'));
+    next.push(base.at(-1));
+    return next.filter(Boolean);
+  }
+  function teamV3(r){
+    const t=r.team,names=r.players.map(p=>p.name),scenes=[{kind:'intro',theme:'violet',eyebrow:'UNSER WRC WRAPPED · '+r.year,title:'Ein Team.\nViele Geschichten.',names,text:'Was ihr gemeinsam bewegt habt – und die Momente, die dieses Jahr besonders machen.'}];
+    const totals=Object.keys(labels).filter(k=>t[k]>0).map(k=>[metricValue(k,t[k]),labels[k]]);
+    if(totals.length||t.points>0)scenes.push({kind:'overview',theme:'lime',eyebrow:'EURE JAHRESBILANZ',title:'Das haben wir zusammen geschafft.',value:t.points,decimals:1,unit:'WRC-Punkte',tiles:totals,text:t.giftPoints?'Inklusive '+n(t.giftPoints,1)+' Geschenkpunkte.':''});
+    const months=new Map();
+    for(const p of r.players)for(const m of p.editorial?.months||[])months.set(m.month,(months.get(m.month)||0)+m.points);
+    const sorted=[...months].sort((a,b)=>a[0].localeCompare(b[0]));
+    if(sorted.filter(([,v])=>v>0).length>=2){
+      const [best,points]=sorted.reduce((a,b)=>a[1]>=b[1]?a:b);
+      const last=r.through.slice(0,7),partial=Number(r.through.slice(8))<new Date(Date.UTC(+last.slice(0,4),+last.slice(5,7),0)).getUTCDate();
+      scenes.push({kind:'chart',theme:'sky',eyebrow:'EUER JAHR IM VERLAUF',title:'Euer stärkster Monat: '+monthName(best)+'.',chart:{unit:'Gemeinsame Aktivitätspunkte',items:sorted.map(([m,v])=>({label:shortMonth(m)+(partial&&m===last?'*':''),value:v,highlight:m===best}))},text:n(points,1)+' Aktivitätspunkte zusammen. Vergleich der detailliert erfassten Monate.'+(r.year===2026?' Februar–April nur als Sammelwert.':'')+(partial?' * Letzter Monat bis '+shortDate(r.through)+'.':'')});
+    }
+    const strengths=r.players.map(p=>strength(r,p));
+    if(strengths.some(s=>s.value))scenes.push({kind:'strengths',theme:'gold',eyebrow:'DAS MACHT UNS AUS',title:'Jeder bringt etwas ein.',strengths,text:'Je ein persönlicher Schwerpunkt. Prozentwerte zeigen den Anteil an euren addierten persönlichen Jahreswerten in der jeweiligen Disziplin.'});
+    const arena=r.facts.filter(f=>f.provider==='arena'&&f.occasions?.includes('team-wrapped'));
+    const tiles=[];
+    if(arena.length)tiles.push([n(arena.length),'erreichte persönliche Challenge-Ziele']);
+    if(t.patches)tiles.push([n(t.patches),'neue Abzeichen']);
+    if(t.streakEarned)tiles.push([n(t.streakEarned),'verdiente Bonustage']);
+    if(!tiles.length&&t.dailyCount>0)tiles.push([n(t.dailyCount),'erfolgreiche Tagesaufgaben']);
+    const completed=[...new Set(arena.map(f=>String(f.text||'').replace(/\s·\s\d{4}-\d{2}-\d{2}$/,'')))].filter(Boolean).slice(0,2);
+    if(tiles.length)scenes.push({kind:'milestones',theme:'ember',eyebrow:'MEHR ALS PUNKTE',title:'Gemeinsam etwas erreichen.',tiles:tiles.slice(0,3),text:completed.length?'Unter anderem: '+completed.join(' · ')+'.':''});
+    const dart=dartScene(r,r.facts.filter(f=>f.provider==='dart'),true);
+    if(dart)scenes.push(dart);
+    scenes.push({kind:'finale',theme:'heart',eyebrow:'UNSER WRC-JAHR · '+r.year,title:'Auf uns.\nUnd auf das nächste Kapitel.',names,text:'Vier unterschiedliche Wege, eine gemeinsame Geschichte. Schön, dass es euch gibt.',signature:'Wursti & Bertha 🌭❤️'});
+    return scenes;
+  }
+  function personal(r,name){return r.personalStoryVersion>=3?personalV3(r,name):r.personalStoryVersion===2?personalV2(r,name):personalV1(r,name);}
+  function team(r){if(r.personalStoryVersion>=3)return teamV3(r);const t=r.team;
     const scenes=[{kind:'intro',theme:'violet',eyebrow:'UNSER WRC WRAPPED · '+r.year,title:'Die Truppe.\nDie Zahlen.\nDie Eskalation.',text:'Die große Wurstrand-Gala. Ohne roten Teppich. Dafür mit erstaunlich viel Bewegung.',names:r.players.map(p=>p.name)},
       {kind:'number',theme:'lime',eyebrow:'ZUSAMMEN ZIEMLICH WEIT',title:'Das waren\nWIR.',value:t.steps,unit:'gemeinsame Schritte',text:'Jeder davon ein kleiner Beitrag. Zusammen eine verdammt große Zahl.'},
       {kind:'journey',theme:'sky',eyebrow:'DIE GEMEINSAME TOUR',title:'Der Wurstrand\nrollt.',value:t.bike,decimals:1,unit:'Kilometer auf dem Fahrrad',text:t.bike>=100?`Das entspricht ${n(t.bike/100,1)} Touren à 100 Kilometer. Rein rechnerisch. Die Pausen sind eure Sache.`:'Jeder gespeicherte Kilometer gehört in diese Geschichte.'},

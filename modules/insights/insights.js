@@ -60,7 +60,14 @@
     for(const p of result.players){for(const [id,value,unit] of [['steps',p.steps,'Schritte'],['bike',p.bike,'km auf dem Rad'],['bonus-series',p.bonusStreak,'verdiente Bonustage in einer Serie'],['patches',p.patches.length,'neue Patches']])if(value>0)result.facts.push({id,player:p.name,from:start,through:end,value,unit,occasions:['birthday','christmas','personal-wrapped','team-wrapped','honor','message']});}
     for(const [id,provider] of providers){const facts=provider({result,archive,inYear,options});for(const f of facts||[])if(members.includes(f.player)&&Number.isFinite(f.value)&&f.value>0&&(!f.date||inYear(f.date)))result.facts.push({...f,provider:id});}
     result.awards=awards(result);
-    if(options.personalStoryVersion===2)personalEditorial(result,archive,score);
+    if(options.personalStoryVersion>=2){
+      personalEditorial(result,archive,score);
+      result.personalStoryVersion=options.personalStoryVersion;
+      if(options.personalStoryVersion>=3){
+        const ids=new Set((options.games||[]).filter(g=>g.kind==='dart'&&members.includes(g.player)&&inYear(g.date)&&g.place>=1&&g.place<=6).map(g=>String(g.id)));
+        result.dartTeamGames=ids.size;
+      }
+    }
     return result;
   }
   // Personal show V2 is a presentation projection of the SAME frozen source.
@@ -142,6 +149,8 @@
         label:'Am Oche zu Hause.',text:wins+' '+(wins===1?'Sieg':'Siege')+' aus belegten Partien.',
         average:avg?.average??null,first9:avg?.first9.opening??null,first12:avg?.first12.opening??null,
         first9Games:avg?.first9.starts??0,first12Games:avg?.first12.starts??0,
+        ...(options.personalStoryVersion>=3&&archived&&root.WRCDartAverage?.wrappedHighlights&&Array.isArray(options.dart_throws)
+          ?{spotlight:root.WRCDartAverage.wrappedHighlights(p.name,options.dart_throws,gameRows)}:{}),
         from,through,date:[...games.values()].map(g=>g.date).sort().at(-1),
         occasions:archived?['personal-wrapped','team-wrapped']:['christmas','honor','message']}];
     });
