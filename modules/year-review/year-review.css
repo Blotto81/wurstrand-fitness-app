@@ -128,3 +128,15 @@
   .wr-dialog[data-kind=chart] .wr-chart{margin-top:12px}.wr-dialog[data-kind=chart] .wr-chart ol{gap:4px}
   .wr-dialog[data-kind=chart] .wr-scene p,.wr-dialog[data-kind=overview] .wr-scene p,.wr-dialog[data-kind=ring] .wr-scene p,.wr-dialog[data-kind=records] .wr-scene p,.wr-dialog[data-kind=together] .wr-scene p{margin-top:12px;font-size:13px;line-height:1.55}
 }
+/* Avoid breaking large annual totals; keep comparison figures integrated into the team artwork. */
+.wr-dialog[data-kind=overview] .wr-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+.wr-dialog[data-kind=overview] .wr-tiles>div{min-width:0}
+.wr-dialog[data-kind=overview] .wr-tiles strong{white-space:nowrap;overflow-wrap:normal;font-size:clamp(24px,3vw,40px)}
+.wr-together-details{width:100%;display:grid;justify-items:center;gap:12px}
+.wr-together-details .wr-cast{margin-top:12px}
+.wr-together-details .wr-tiles{width:min(100%,360px);margin:0}
+.wr-together-details .wr-tiles>div{min-width:0;text-align:center;padding:11px}
+.wr-together-details .wr-tiles strong{font-size:clamp(27px,4vw,44px)}
+.wr-together-details .wr-tiles span{font-size:12px;margin-top:3px}
+@media(max-width:800px){.wr-dialog[data-kind=overview] .wr-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.wr-dialog[data-kind=overview] .wr-tiles strong{font-size:clamp(19px,5.7vw,32px)}.wr-together-details{gap:7px}.wr-together-details .wr-tiles>div{padding:7px}.wr-together-details .wr-tiles strong{font-size:24px}.wr-together-details .wr-tiles span{font-size:11px}}

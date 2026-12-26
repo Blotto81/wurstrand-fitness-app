@@ -20,7 +20,7 @@
     const number=s.value!==undefined&&s.value!==null?`<div class="wr-number"><strong data-wr-value>${format(s.value,s.decimals||0)}</strong><span>${esc(s.unit)}</span></div>`:'';
     const names=s.names?`<div class="wr-cast">${s.names.map(name=>`<figure>${portrait(name)}<figcaption>${esc(name)}</figcaption></figure>`).join('')}</div>`:'';
     const hero=s.hero?`<figure class="wr-editorial-hero">${portrait(s.hero)}</figure>`:'';
-    const ring=s.ring?(()=>{const fraction=s.ring.max>0?Math.max(0,Math.min(1,s.ring.value/s.ring.max)):0;return `<div class="wr-ring-block"><div class="wr-ring" style="--wr-fraction:${(fraction*100).toFixed(3)}%" role="img" aria-label="${esc(s.ring.label)}"><strong>${esc(s.ring.center)}</strong></div><div class="wr-ring-label">${esc(s.ring.label)}</div></div>`;})():'';
+    const ring=s.ring?(()=>{const fraction=s.ring.max>0?Math.max(0,Math.min(1,s.ring.value/s.ring.max)):0;return `<div class="wr-ring-block"><div class="wr-ring" style="--wr-fraction:${(fraction*100).toFixed(3)}%" role="img" aria-label="${esc(s.ring.center+' · '+s.ring.label)}"><strong>${esc(s.ring.center)}</strong></div><div class="wr-ring-label">${esc(s.ring.label)}</div></div>`;})():'';
     const chart=s.chart?(()=>{const max=Math.max(1,...s.chart.items.map(x=>Math.max(0,x.value)));return `<div class="wr-chart"><div class="wr-chart-unit">${esc(s.chart.unit)}</div><ol aria-label="Monatliche Aktivitätspunkte">${s.chart.items.map(x=>`<li class="${x.highlight?'wr-chart-best':''}"><span>${esc(x.label)}</span><div class="wr-chart-track" aria-hidden="true"><i style="--wr-bar:${(Math.max(0,x.value)/max*100).toFixed(3)}%"></i></div><b>${format(x.value,1)}</b></li>`).join('')}</ol></div>`;})():'';
     const records=s.records?`<div class="wr-record-grid">${s.records.map(x=>`<div class="wr-record-tile" data-metric="${esc(x.metric)}"><small>${esc(x.date)}</small><strong>${esc(x.value)}</strong><span>${esc(x.label)}</span></div>`).join('')}</div>`:'';
     let content;
@@ -32,7 +32,7 @@
       const description=s.text?`<p>${esc(s.text)}</p>`:'';
       const patches=s.patches?`<div class="wr-patches">${s.patches.map(p=>`<div><span aria-hidden="true">✦</span><strong>${esc(p.name)}</strong><small>${esc(p.date)}</small></div>`).join('')}</div>`:'';
       if(s.kind==='portrait')content=`<div class="wr-editorial-cover"><div>${title}${description}</div>${hero}</div>`;
-      else if(s.kind==='together')content=title+`<div class="wr-together-layout">${ring}${names}</div>`+tiles+description;
+      else if(s.kind==='together')content=title+`<div class="wr-together-layout">${ring}<div class="wr-together-details">${names}${tiles}</div></div>`+description;
       else content=`${s.kind==='intro'?'<div class="wr-orbit" aria-hidden="true">WRC<span>WRAPPED</span></div>':''}${title}${number}${ring}${chart}${records}${tiles}${patches}${names}${hero}${description}${s.signature?`<div class="wr-signature">${esc(s.signature)}</div>`:''}`;
     }
     if(s.collectible){

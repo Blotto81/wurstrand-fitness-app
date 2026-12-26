@@ -56,4 +56,11 @@ assert.ok(!S.personal(later,'A').find(s=>s.kind==='chart').chart.items.at(-1).la
 assert.doesNotMatch(S.personal(later,'A').find(s=>s.kind==='chart').text,/\* Letzter/);
 const almost=I.build({...opts,entries:Array.from({length:236},(_,i)=>entry('A',new Date(Date.UTC(2026,4,1+i)).toISOString().slice(0,10),{steps:3000})),personalStoryVersion:2});
 assert.equal(S.personal(almost,'A').find(s=>s.kind==='ring').ring.center,'99,6 %');
+I.register('arena',({options})=>options.arena||[]);
+const challenge=I.build({...opts,personalStoryVersion:2,arena:[{id:'a',player:'A',value:1,unit:'erreichte Arena-Ziele',label:'Dein Ziel. Geschafft.',text:'Mein Winterziel · 2026-12-20',date:'2026-12-20',occasions:['personal-wrapped']}],bonuses:[{recipient:'A',gift_date:'2026-12-20',points:1}]});
+const cs=S.personal(challenge,'A');
+assert.match(cs.find(x=>x.kind==='milestones').text,/Geschafft: Mein Winterziel/);
+assert.match(cs.find(x=>x.kind==='overview').text,/1 Geschenkpunkt\./);
+assert.doesNotMatch(cs.find(x=>x.kind==='milestones').text,/Dein Ziel. Geschafft|2026-12-20/);
+assert.doesNotMatch(JSON.stringify(cs),/Dez\.\./);
 console.log('PASS personal editorial v2: immutable archive and old awards/team, precise coverage, merged daily data, real monthly peaks, shared days, diverse bounded scenes, sparse data, full and partial months, no rounding to false 100%.');
