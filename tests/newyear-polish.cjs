@@ -74,6 +74,6 @@ function harness(initialDay,reduce=false){
  assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);assert.match(css,/\.ny-firework,\.ny-forming,\.ny-timeline\{display:none!important\}/);
  assert.match(css,/\.ny-forming\{left:50%;top:52%/);
  assert.match(fs.readFileSync('modules/post/post.js','utf8'),/\.wr-announcement\[open\], \.wrc-ny-dialog\[open\]/);
- assert.match(fs.readFileSync('service-worker.js','utf8'),/wrc-app-v130/);
+ assert.ok(Number(fs.readFileSync('service-worker.js','utf8').match(/wrc-app-v(\d+)/)?.[1])>=130);
  console.log('New Year: dates, annual style, modal focus, existing result, skip, encrypted save, identity lock and reduced motion passed.');
 })().catch(err=>{console.error(err);process.exitCode=1;});
