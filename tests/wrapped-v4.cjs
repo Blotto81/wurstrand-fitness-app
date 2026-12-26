@@ -7,6 +7,9 @@ assert.match(js,/dialog\.dataset\.skin==='4'\?festivalArt\(\):''/);
 assert.match(js,/wr-festival-art" aria-hidden="true"/);
 assert.match(js,/library\.dataset\.skin='4'/);
 assert.match(js,/announcement\.dataset\.skin='4'/);
+assert.match(js,/PUNKTE<br>MIT 3 DARTS/);
+assert.match(js,/wr-dart-explanation/);
+assert.doesNotMatch(js,/s\.dart\.values\.map/);
 for(const kind of colors){assert.ok(css.includes('[data-skin="4"][data-kind="'+kind+'"]'),kind);}
 assert.match(css,/\.wr-festival-art\{[^}]*pointer-events:none/);
 assert.match(css,/prefers-reduced-motion:reduce\)\{\.wr-dialog\[data-skin="4"\]/);

@@ -16,8 +16,13 @@ assert.deepEqual(fresh.awards,old.awards);assert.deepEqual(fresh.team,old.team);
 const forbidden=/aktive (Archiv|Kalender)?tage|Aktivitätstage|Tage, an denen|aktivem Tag|aktive Tage|Tage Pause/i;
 for(const p of fresh.players){const s=S.personal(fresh,p.name);assert.ok(s.length<=8);assert.ok(!forbidden.test(JSON.stringify(s)));assert.equal(s.filter(x=>x.kind==='dartHighlight').length,1);assert.equal(s.at(-1).kind,'finale');}
 const team=S.team(fresh);assert.ok(team.length<=7);assert.ok(!forbidden.test(JSON.stringify(team)));assert.equal(team.find(x=>x.kind==='strengths').strengths.length,4);assert.equal(team.filter(x=>x.kind==='dartHighlight').length,1);
-const ds=team.find(x=>x.kind==='dartHighlight');assert.equal(ds.dart.score,160);assert.deepEqual(Array.from(ds.dart.values),[60,60,40]);assert.deepEqual(Array.from(ds.tiles[0]),['1','gespeicherte Partien']);assert.deepEqual(Array.from(ds.tiles[1]),['2','Aufnahmen mit 75+ Punkten']);
+const ds=team.find(x=>x.kind==='dartHighlight');assert.equal(ds.dart.score,160);assert.deepEqual(Array.from(ds.dart.values),[60,60,40]);assert.deepEqual(Array.from(ds.tiles[0]),['1','gespeicherte Dartpartien']);assert.deepEqual(Array.from(ds.tiles[1]),['2','Drei-Dart-Runden mit mindestens 75 Punkten']);
 assert.equal(S.personal(fresh,'A').find(x=>x.kind==='dartHighlight').dart.score,100);
+assert.match(ds.dart.summary,/beste aufgezeichnete Runde mit drei Darts/);
+assert.match(ds.text,/Eine Partie besteht aus vielen Runden/);
+assert.doesNotMatch(ds.text,/Kniebeugen|volle 3-Dart-Aufnahme/);
+assert.match(S.personal(fresh,'A').find(x=>x.kind==='dartHighlight').dart.summary,/Deine beste/);
+
 assert.equal(A.wrappedHighlights('A',dart_throws,dart_games.slice(0,1)).count,2);
 assert.equal(D.noticeAllowed(2026,'2026-12-26',new Date('2026-12-26T22:59:59Z')),false);
 assert.equal(D.noticeAllowed(2026,'2026-12-27',new Date('2026-12-26T22:59:59Z')),false);
