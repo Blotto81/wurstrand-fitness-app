@@ -193,3 +193,37 @@
 .wr-announcement[open]{animation:wr-enter .4s ease}
 @media(max-width:360px){.wr-announce-art,.wr-announce-body{padding:18px}.wr-announce-art{min-height:180px}}
 @media(prefers-reduced-motion:reduce){.wr-announcement[open]{animation:none}}
+/* Fit the new editorial into the visible stage, including shorter desktop windows.
+   Content remains scrollable at very small sizes rather than being clipped. */
+.wr-dialog[data-story="3"] .wr-scene{padding:clamp(22px,3.2vw,39px) clamp(22px,4.5vw,58px)}
+.wr-dialog[data-story="3"] .wr-eyebrow{margin-bottom:16px}
+.wr-dialog[data-story="3"] .wr-chapter-rail{margin-top:20px}
+.wr-dialog[data-story="3"] .wr-scene p{margin-top:16px;line-height:1.55}
+.wr-dialog[data-story="3"][data-kind=overview] .wr-number{margin-top:16px}
+.wr-dialog[data-story="3"][data-kind=overview] .wr-number strong{font-size:clamp(46px,8.5vw,94px)}
+.wr-dialog[data-story="3"][data-kind=overview] .wr-tiles{margin-top:16px}
+.wr-dialog[data-story="3"][data-kind=overview] .wr-tiles>div{padding:11px}
+.wr-dialog[data-story="3"][data-kind=finale] .wr-scene h2{font-size:clamp(36px,5.4vw,65px)}
+.wr-dialog[data-story="3"][data-kind=finale] .wr-cast{margin-top:19px}
+.wr-dialog[data-story="3"][data-kind=finale] .wr-signature{margin-top:14px}
+@media(max-height:820px) and (min-width:601px){
+ .wr-dialog[data-story="3"] .wr-scene{padding:22px 38px}
+ .wr-dialog[data-story="3"] .wr-scene h2{font-size:clamp(32px,4.2vw,52px)}
+ .wr-dialog[data-story="3"] .wr-tiles,.wr-dialog[data-story="3"] .wr-chart,.wr-dialog[data-story="3"] .wr-strengths,.wr-dialog[data-story="3"] .wr-dart-score{margin-top:13px}
+ .wr-dialog[data-story="3"] .wr-scene p{font-size:14px;margin-top:12px}
+ .wr-dialog[data-story="3"] .wr-eyebrow,.wr-dialog[data-story="3"] .wr-chapter-rail{margin-bottom:10px;margin-top:10px}
+ .wr-dialog[data-story="3"] .wr-dart-score{grid-template-columns:minmax(0,170px) minmax(0,1fr)}
+ .wr-dialog[data-story="3"] .wr-ring{width:158px}
+ .wr-dialog[data-story="3"] .wr-editorial-hero{max-width:225px}
+}
+@media(max-width:600px){
+ .wr-dialog[data-story="3"] .wr-scene{padding:20px 19px}
+ .wr-dialog[data-story="3"] .wr-eyebrow{margin-bottom:12px}
+ .wr-dialog[data-story="3"] .wr-scene p{font-size:13px;margin-top:12px}
+ .wr-dialog[data-story="3"] .wr-chapter-rail{margin-top:14px}
+ .wr-dialog[data-story="3"][data-kind=overview] .wr-tiles{gap:7px;margin-top:12px}
+ .wr-dialog[data-story="3"][data-kind=overview] .wr-tiles>div{padding:8px}
+ .wr-dialog[data-story="3"][data-kind=overview] .wr-number strong{font-size:clamp(47px,12vw,76px)}
+ .wr-dialog[data-story="3"][data-kind=finale] .wr-scene h2{font-size:clamp(33px,8.4vw,50px)}
+ .wr-dialog[data-story="3"][data-kind=intro] .wr-scene{padding-top:75px}
+}

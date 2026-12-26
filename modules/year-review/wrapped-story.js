@@ -173,7 +173,7 @@
     if(tiles.length)scenes.push({kind:'milestones',theme:'ember',eyebrow:'MEHR ALS PUNKTE',title:'Gemeinsam etwas erreichen.',tiles:tiles.slice(0,3),text:completed.length?'Unter anderem: '+completed.join(' · ')+'.':''});
     const dart=dartScene(r,r.facts.filter(f=>f.provider==='dart'),true);
     if(dart)scenes.push(dart);
-    scenes.push({kind:'finale',theme:'heart',eyebrow:'UNSER WRC-JAHR · '+r.year,title:'Auf uns.\nUnd auf das nächste Kapitel.',names,text:'Vier unterschiedliche Wege, eine gemeinsame Geschichte. Schön, dass es euch gibt.',signature:'Wursti & Bertha 🌭❤️'});
+    scenes.push({kind:'finale',theme:'heart',eyebrow:'UNSER WRC-JAHR · '+r.year,title:'Auf uns.\nBis zum nächsten Kapitel.',names,text:'Vier unterschiedliche Wege, eine gemeinsame Geschichte. Schön, dass es euch gibt.',signature:'Wursti & Bertha 🌭❤️'});
     return scenes;
   }
   function personal(r,name){return r.personalStoryVersion>=3?personalV3(r,name):r.personalStoryVersion===2?personalV2(r,name):personalV1(r,name);}
