@@ -423,3 +423,16 @@
 }
 @media(max-width:360px){.wr-dialog[data-skin="4"] .wr-cast figcaption{font-size:9px}.wr-dialog[data-skin="4"] .wr-foil-pack{max-width:155px}}
 @media(prefers-reduced-motion:reduce){.wr-dialog[data-skin="4"] .wr-foil-pack,.wr-dialog[data-skin="4"] .wr-festival-twinkle{animation:none!important}}
+
+/* V4: dart highlight reads as one memorable round rather than a score-entry board. */
+.wr-dialog[data-skin="4"][data-kind="dartHighlight"] .wr-dart-target small{font-size:clamp(9px,1.3vw,12px);line-height:1.15;letter-spacing:.045em}
+.wr-dialog[data-skin="4"][data-kind="dartHighlight"] .wr-dart-details{gap:7px;max-width:320px}
+.wr-dialog[data-skin="4"][data-kind="dartHighlight"] .wr-dart-details>span{font-size:clamp(17px,3vw,29px);line-height:1.15}
+.wr-dialog[data-skin="4"][data-kind="dartHighlight"] .wr-dart-details .wr-dart-explanation{font-size:clamp(14px,2.1vw,20px);line-height:1.35;margin:0;font-weight:600}
+.wr-dialog[data-skin="4"][data-kind="dartHighlight"] .wr-tiles>div{min-width:0}
+.wr-dialog[data-skin="4"][data-kind="dartHighlight"] .wr-tiles span{font-size:clamp(13px,1.7vw,16px);line-height:1.3}
+@media(max-width:600px){
+ .wr-dialog[data-skin="4"][data-kind="dartHighlight"] .wr-dart-score{grid-template-columns:minmax(104px,.8fr) minmax(0,1.2fr);gap:15px}
+ .wr-dialog[data-skin="4"][data-kind="dartHighlight"] .wr-dart-target{max-width:160px}
+ .wr-dialog[data-skin="4"][data-kind="dartHighlight"] .wr-dart-explanation{font-size:14px}
+}

@@ -130,11 +130,14 @@
     const best=bests[0];
     const count75=facts.reduce((s,f)=>s+(f.spotlight?.count75||0),0);
     const ties=best?bests.filter(b=>b.score===best.score).map(b=>b.player):[];
-    const sub=best?(teamMode?best.player+' · '+shortDate(best.date):shortDate(best.date)):'';
-    const stats=[[n(games),teamMode?'gespeicherte Partien':'gespielte Partien']];
-    if(count75)stats.push([n(count75),'Aufnahmen mit 75+ Punkten']);
+    const sub=best?(teamMode?best.player+' am '+shortDate(best.date):'Am '+shortDate(best.date)):'';
+    const stats=[[n(games),'gespeicherte Dartpartien']];
+    if(count75)stats.push([n(count75),'Drei-Dart-Runden mit mindestens 75 Punkten']);
     else if(!teamMode)stats.push([n(facts[0].wins),'Siege']);
-    return {kind:'dartHighlight',theme:'sky',eyebrow:'AM OCHE · JAHRESHIGHLIGHT',title,dart:best?{score:best.score,values:best.values,subtitle:sub}:null,tiles:stats,text:best?(teamMode?'Stärkste belegte volle 3-Dart-Aufnahme im Team.':'Deine stärkste belegte volle 3-Dart-Aufnahme.')+' 301/501 mit Wurfprotokoll; überworfen zählt nicht als Bestmarke.'+(ties.length>1?' Dieselbe Bestmarke erreichten auch '+ties.filter(x=>x!==best.player).join(', ')+'.':'')+(count75?' 75+ ist bei euch die Kniebeugen-Marke.':''):'Aus den gespeicherten Ergebnissen aller Modi.'};
+    const tieNote=ties.length>1?' Auch '+ties.filter(x=>x!==best.player).join(', ')+' erzielte'+(ties.length>2?'n':'')+' diese Punktzahl.':'';
+    return {kind:'dartHighlight',theme:'sky',eyebrow:'DARTS · JAHRESHIGHLIGHT',title,
+      dart:best?{score:best.score,values:best.values,subtitle:sub,summary:teamMode?'Eure beste aufgezeichnete Runde mit drei Darts.':'Deine beste aufgezeichnete Runde mit drei Darts.'}:null,
+      tiles:stats,text:best?(count75?'Eine Partie besteht aus vielen Runden. Gezählt wurden nur gültige Drei-Dart-Runden aus 301/501 mit gespeicherten Einzelwürfen.':'Die Bestmarke stammt aus den gültigen Drei-Dart-Runden mit gespeicherten Einzelwürfen in 301/501.')+tieNote:'Aus den gespeicherten Ergebnissen aller Modi.'};
   }
   function personalV3(r,name){
     const p=r.players.find(p=>p.name===name);if(!p)throw Error('Spieler fehlt im Archiv');
