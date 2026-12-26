@@ -49,3 +49,82 @@
 .wr-dialog[data-kind=record] .wr-stage{background:radial-gradient(ellipse at center,#7e623944,transparent 65%),#121923}
 .wr-dialog[data-kind=journey] .wr-stage:before{animation:wr-track 5s ease-in-out infinite alternate}
 @keyframes wr-track{to{transform:translateX(7%) rotate(-30deg)}}
+
+/* Personal editorial v2 · new scene layouts, existing theatre and team gala preserved. */
+.wr-editorial-cover{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);width:100%;gap:clamp(20px,4vw,48px);align-items:center}
+.wr-editorial-hero{margin:0;position:relative;display:grid;place-items:center;justify-self:center;width:min(100%,290px);aspect-ratio:3/4;border:1px solid #e8c98370;border-radius:26px;background:radial-gradient(ellipse at 50% 30%,#eac87945,transparent 65%),#121923;box-shadow:0 20px 50px #0007;overflow:hidden}
+.wr-editorial-hero .wr-portrait{width:100%;height:100%;object-fit:cover;border:0;border-radius:0}
+.wr-editorial-hero .wr-initial{width:100%;height:100%;font-size:clamp(64px,12vw,120px);color:var(--wr-accent)}
+.wr-dialog[data-kind=portrait] .wr-stage{background:radial-gradient(ellipse at 80% 35%,#9a793a50,transparent 65%),linear-gradient(130deg,#283749,#0f161e 70%)}
+.wr-dialog[data-kind=portrait] .wr-scene h2{font-size:clamp(38px,6.1vw,76px)}
+.wr-dialog[data-kind=overview] .wr-scene h2,.wr-dialog[data-kind=chart] .wr-scene h2,.wr-dialog[data-kind=records] .wr-scene h2,.wr-dialog[data-kind=together] .wr-scene h2,.wr-dialog[data-kind=milestones] .wr-scene h2,.wr-dialog[data-kind=games] .wr-scene h2,.wr-dialog[data-kind=ring] .wr-scene h2{font-size:clamp(34px,5.2vw,64px)}
+.wr-dialog[data-kind=overview] .wr-number{margin-top:20px}
+.wr-dialog[data-kind=overview] .wr-number strong{font-size:clamp(52px,10vw,112px)}
+.wr-dialog[data-kind=overview] .wr-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:22px}
+.wr-dialog[data-kind=overview] .wr-tiles strong{font-size:clamp(24px,3vw,40px)}
+.wr-dialog[data-kind=overview] .wr-tiles span{font-size:13px}
+.wr-ring-block{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:clamp(18px,4vw,38px);width:min(100%,660px);margin-top:24px}
+.wr-ring{width:clamp(115px,23vw,212px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--wr-accent) 0 var(--wr-fraction),#ffffff16 var(--wr-fraction) 100%);position:relative;box-shadow:0 8px 35px #0006}
+.wr-ring::before{content:'';position:absolute;inset:10%;border-radius:50%;background:#151d29;box-shadow:inset 0 0 18px #0005}
+.wr-ring strong{position:relative;z-index:1;color:var(--wr-accent);font-size:clamp(31px,5.4vw,60px);font-variant-numeric:tabular-nums;letter-spacing:-.05em;line-height:1;text-align:center}
+.wr-ring-label{font-size:clamp(18px,3vw,30px);line-height:1.2;font-weight:800;color:#f6eee0;max-width:320px}
+.wr-chart{width:min(100%,720px);margin-top:24px}
+.wr-chart-unit{font-size:12px;color:#d6deea;margin-bottom:8px}
+.wr-chart ol{list-style:none;padding:0;margin:0;display:grid;gap:7px}
+.wr-chart li{display:grid;grid-template-columns:44px minmax(0,1fr) 70px;gap:12px;align-items:center;font-size:13px;color:#e1e6ed}
+.wr-chart li>b{text-align:right;font-size:14px;font-variant-numeric:tabular-nums}
+.wr-chart-track{height:15px;background:#ffffff0b;border-radius:4px;overflow:hidden}
+.wr-chart-track i{display:block;width:var(--wr-bar);height:100%;background:#879cb5;border-radius:4px;transform-origin:left;animation:wr-bar-in .7s ease both}
+.wr-chart-best .wr-chart-track i{background:var(--wr-accent);box-shadow:0 0 10px var(--wr-accent)}
+.wr-chart-best span,.wr-chart-best b{color:var(--wr-accent);font-weight:900}
+@keyframes wr-bar-in{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.wr-record-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;max-width:740px;gap:12px;margin-top:24px}
+.wr-record-tile{padding:18px;border:1px solid #ffffff26;border-radius:15px;background:linear-gradient(145deg,#ffffff0d,#ffffff02);display:grid;gap:5px}
+.wr-record-tile small{color:#d7d0de;font-size:12px}
+.wr-record-tile strong{font-weight:950;color:var(--wr-accent);font-size:clamp(31px,6vw,58px);letter-spacing:-.04em;line-height:1.05;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.wr-record-tile span{font-size:14px;font-weight:600}
+.wr-together-layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;width:100%;align-items:center}
+.wr-together-layout .wr-ring-block{grid-template-columns:1fr;justify-items:center;text-align:center}
+.wr-together-layout .wr-ring-label{font-size:clamp(15px,2.4vw,22px)}
+.wr-together-layout .wr-cast{justify-content:center;gap:9px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:260px;justify-self:center}
+.wr-together-layout .wr-cast figure{min-width:0}
+.wr-together-layout .wr-cast .wr-portrait{width:74px;height:91px}
+.wr-together-layout .wr-cast figcaption{font-size:11px}
+.wr-dialog[data-kind=finale] .wr-editorial-hero{margin-top:20px;width:min(118px,35vw);aspect-ratio:1;border-radius:50%;justify-self:auto}
+.wr-dialog[data-kind=finale] .wr-editorial-hero .wr-portrait{object-position:center 25%}
+.wr-dialog[data-kind=milestones] .wr-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px}
+.wr-dialog[data-kind=milestones] .wr-tiles>div{min-width:0}
+.wr-dialog[data-kind=milestones] .wr-tiles strong{font-size:clamp(36px,6vw,66px)}
+@media(max-width:600px){
+  .wr-editorial-cover{grid-template-columns:1fr;gap:18px}
+  .wr-dialog[data-kind=portrait] .wr-editorial-hero{width:min(175px,48vw);aspect-ratio:3/4}
+  .wr-dialog[data-kind=portrait] .wr-scene h2{font-size:clamp(34px,9vw,54px)}
+  .wr-dialog[data-kind=overview] .wr-tiles{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:16px;gap:8px}
+  .wr-dialog[data-kind=overview] .wr-tiles>div{min-width:0;padding:10px}
+  .wr-dialog[data-kind=overview] .wr-tiles strong{font-size:clamp(22px,6.5vw,36px)}
+  .wr-dialog[data-kind=overview] .wr-tiles span{font-size:12px}
+  .wr-dialog[data-kind=overview] .wr-number span{margin-top:6px}
+  .wr-ring-block{margin-top:18px;gap:16px}
+  .wr-ring{width:clamp(100px,36vw,155px)}
+  .wr-ring strong{font-size:clamp(26px,8vw,42px)}
+  .wr-ring-label{font-size:18px}
+  .wr-chart{margin-top:18px}.wr-chart ol{gap:6px}.wr-chart li{grid-template-columns:36px minmax(0,1fr) 55px;gap:8px;font-size:12px}.wr-chart li>b{font-size:12px}.wr-chart-track{height:13px}
+  .wr-record-grid{margin-top:18px;gap:9px}.wr-record-tile{padding:11px;gap:4px}.wr-record-tile strong{font-size:clamp(27px,8vw,43px)}.wr-record-tile span{font-size:12px}
+  .wr-together-layout{gap:10px}.wr-together-layout .wr-ring-label{font-size:14px}.wr-together-layout .wr-cast{gap:7px;margin-top:18px}.wr-together-layout .wr-cast .wr-portrait,.wr-together-layout .wr-cast .wr-initial{width:52px;height:65px}.wr-together-layout .wr-cast figcaption{font-size:10px}
+  .wr-dialog[data-kind=milestones] .wr-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .wr-dialog[data-kind=milestones] .wr-tiles strong{font-size:32px}
+}
+@media(prefers-reduced-motion:reduce){.wr-chart-track i{animation:none!important}}
+/* Player art is already a square WRC collectible; keep the entire illustration visible. */
+.wr-editorial-hero{aspect-ratio:1;border-radius:20px;max-width:290px}
+.wr-editorial-hero .wr-portrait{object-fit:contain;aspect-ratio:1}
+.wr-together-layout .wr-cast .wr-portrait{height:74px;aspect-ratio:1;object-fit:contain}
+.wr-dialog[data-kind=finale] .wr-editorial-hero{border-radius:12px}
+@media(max-width:600px){.wr-dialog[data-kind=portrait] .wr-editorial-hero{width:min(190px,52vw);aspect-ratio:1}.wr-together-layout .wr-cast .wr-portrait{height:52px}}
+@media(max-width:600px) and (max-height:700px){
+  .wr-dialog[data-kind=portrait] .wr-scene,.wr-dialog[data-kind=overview] .wr-scene,.wr-dialog[data-kind=chart] .wr-scene,.wr-dialog[data-kind=records] .wr-scene,.wr-dialog[data-kind=ring] .wr-scene,.wr-dialog[data-kind=together] .wr-scene,.wr-dialog[data-kind=games] .wr-scene,.wr-dialog[data-kind=milestones] .wr-scene{padding:18px 20px}
+  .wr-dialog[data-kind=chart] .wr-scene h2,.wr-dialog[data-kind=overview] .wr-scene h2,.wr-dialog[data-kind=records] .wr-scene h2,.wr-dialog[data-kind=together] .wr-scene h2,.wr-dialog[data-kind=milestones] .wr-scene h2,.wr-dialog[data-kind=games] .wr-scene h2{font-size:clamp(29px,8vw,40px)}
+  .wr-dialog[data-kind=chart] .wr-eyebrow,.wr-dialog[data-kind=overview] .wr-eyebrow,.wr-dialog[data-kind=records] .wr-eyebrow,.wr-dialog[data-kind=ring] .wr-eyebrow,.wr-dialog[data-kind=together] .wr-eyebrow{margin-bottom:12px}
+  .wr-dialog[data-kind=chart] .wr-chart{margin-top:12px}.wr-dialog[data-kind=chart] .wr-chart ol{gap:4px}
+  .wr-dialog[data-kind=chart] .wr-scene p,.wr-dialog[data-kind=overview] .wr-scene p,.wr-dialog[data-kind=ring] .wr-scene p,.wr-dialog[data-kind=records] .wr-scene p,.wr-dialog[data-kind=together] .wr-scene p{margin-top:12px;font-size:13px;line-height:1.55}
+}
