@@ -59,7 +59,56 @@
     t.dailyCount=Array.isArray(options.dailys)?result.players.reduce((s,p)=>s+p.dailyCount,0):null;t.patches=result.players.reduce((s,p)=>s+p.patches.length,0);t.records=result.players.reduce((s,p)=>s+p.records.length,0);
     for(const p of result.players){for(const [id,value,unit] of [['steps',p.steps,'Schritte'],['bike',p.bike,'km auf dem Rad'],['bonus-series',p.bonusStreak,'verdiente Bonustage in einer Serie'],['patches',p.patches.length,'neue Patches']])if(value>0)result.facts.push({id,player:p.name,from:start,through:end,value,unit,occasions:['birthday','christmas','personal-wrapped','team-wrapped','honor','message']});}
     for(const [id,provider] of providers){const facts=provider({result,archive,inYear,options});for(const f of facts||[])if(members.includes(f.player)&&Number.isFinite(f.value)&&f.value>0&&(!f.date||inYear(f.date)))result.facts.push({...f,provider:id});}
-    result.awards=awards(result);return result;
+    result.awards=awards(result);
+    if(options.personalStoryVersion===2)personalEditorial(result,archive,score);
+    return result;
+  }
+  // Personal show V2 is a presentation projection of the SAME frozen source.
+  // Never changes the historical scoring, awards, other occasions or the shared archive.
+  function personalEditorial(result,archive,score){
+    const from=result.year===2026?result.year+'-05-01':result.year+'-01-01';
+    const through=result.through;
+    const days=Math.max(0,distance(from,through)+1);
+    const members=new Set(result.players.map(p=>p.name));
+    const rows=archive.filter(e=>members.has(e.person)&&e.date>=from&&e.date<=through);
+    const byDate=new Map();
+    for(const e of rows){
+      if(score(e).total<=0)continue;
+      if(!byDate.has(e.date))byDate.set(e.date,new Set());
+      byDate.get(e.date).add(e.person);
+    }
+    const metrics=['steps','bike','squats','pushups'];
+    const types=e=>Number(+e.steps>0)+Number(+e.bike>0)+Number(+e.squats>0||+e.pushups>0)+Number(!!e.exercise);
+    for(const p of result.players){
+      const own=rows.filter(e=>e.person===p.name);
+      const active=own.filter(e=>score(e).total>0);
+      const dates=[...new Set(active.map(e=>e.date))];
+      const monthMap=new Map();
+      for(const e of own){
+        const m=e.date.slice(0,7),data=monthMap.get(m)||{month:m,points:0,steps:0,bike:0,squats:0,pushups:0,exercises:0,contribution:{steps:0,bike:0,squats:0,pushups:0,exercises:0}};
+        const s=score(e);data.points+=s.total;
+        for(const k of metrics)data[k]+=+e[k]||0;
+        data.exercises+=e.exercise?1:0;
+        for(const [k,part] of [['steps','stepPts'],['bike','bikePts'],['squats','squatPts'],['pushups','pushPts'],['exercises','exercisePts']])data.contribution[k]+=Number(s[part])||0;
+        monthMap.set(m,data);
+      }
+      const months=[];
+      for(let m=from.slice(0,7);m<=through.slice(0,7);){
+        const data=monthMap.get(m)||{month:m,points:0,steps:0,bike:0,squats:0,pushups:0,exercises:0,contribution:{}};
+        months.push({...data,points:round(data.points),bike:round(data.bike)});
+        const next=new Date(m+'-01T12:00:00Z');next.setUTCMonth(next.getUTCMonth()+1);m=next.toISOString().slice(0,7);
+      }
+      const peaks=metrics.flatMap(metric=>{
+        const top=own.reduce((best,e)=>+e[metric]>(+best?.[metric]||0)?e:best,null);
+        return top?[{metric,date:top.date,value:round(+top[metric])}]:[];
+      });
+      p.editorial={from,through,days,activeDays:dates.length,
+        sharedDays:dates.filter(d=>byDate.get(d)?.size>=2).length,
+        allTeamDays:dates.filter(d=>byDate.get(d)?.size===members.size&&members.size>=2).length,
+        variedDays:active.filter(e=>types(e)>=2).length,
+        months,peaks};
+    }
+    result.personalStoryVersion=2;
   }
   function awards(result){
     const definitions=[['bonusStreak',7,['Der Glutminister','Die ewige Grillwache'],'verdiente Bonustage in einer Serie','Bertha hat den Feuerlöscher vorsorglich weggeräumt.'],['bike',1,['Die Kettenreaktion','Der Sattel-Souverän'],'Kilometer auf dem Rad','Dein Sattel hat einen Urlaubsantrag eingereicht.'],['steps',1,['Der Sohlen-Sprinter','Die wandernde Wurst'],'Schritte','Selbst deine Schuhe möchten kurz sitzen.'],['dailyCount',1,['Der Missionsmeister','Der Daily-Detektiv'],'erfolgreiche Dailys','Auftrag erledigt. Bertha hatte nichts anderes erwartet.'],['exercises',1,['Der Trainings-Taktgeber','Die Übungs-Instanz'],'Übungseinheiten','Die Ausrede war da. Du warst trotzdem aktiv.'],['activeDays',2,['Der Wiederkommer','Die WRC-Konstante'],'aktive Tage','Immer wieder da. Genau davon lebt der Wurstrand.']];
