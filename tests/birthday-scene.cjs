@@ -11,7 +11,7 @@ let phase='setup';try{
  phase='full animation';await open();await page.waitForSelector('.wb-dialog[open]');assert.equal(await page.locator('.wb-candle').count(),1);
  assert.equal(await page.evaluate(()=>WRCBirthday.birthdayAge([{date:'2035-01-01'}],2027)),1);
  assert.equal(await page.evaluate(()=>WRCPost.show({sender:'Wursti',rarity:'legendär',text:['unwanted']})),false);
- for(const name of ['inhale','gust','puff','out','reply']){await page.waitForSelector('.wb-dialog[data-phase="'+name+'"]');if(name==='out')assert.equal(await page.locator('.wb-flame').first().evaluate(n=>getComputedStyle(n).opacity),'0');}
+ for(const name of ['inhale','gust','puff','out','reply','finale']){await page.waitForSelector('.wb-dialog[data-phase="'+name+'"]');if(name==='out')assert.equal(await page.locator('.wb-flame').first().evaluate(n=>getComputedStyle(n).opacity),'0');}
  await page.waitForSelector('.wrc-post-overlay.is-visible');assert.equal(await page.locator('.wb-dialog').count(),0);assert.match(await page.locator('#wrcPostText').textContent(),/1 Jahr/);
  assert.ok(await page.evaluate(()=>localStorage.getItem('wrcBirthdayShown_2027_thorsten')));
  phase='reload and player';await page.reload();await page.waitForTimeout(1200);assert.equal(await page.locator('.wb-dialog').count(),0);assert.equal(await page.locator('.wrc-post-overlay.is-visible').count(),0);
@@ -25,5 +25,5 @@ let phase='setup';try{
  await page.getByRole('button',{name:'Geburtstagsbrief öffnen',exact:true}).click();await page.waitForSelector('.wrc-post-overlay.is-visible');assert.equal(await page.evaluate(()=>JSON.stringify(Object.entries(localStorage).filter(([k])=>k.startsWith('wrcBirthday')))),before);
  await page.evaluate(()=>{WRCPost.close();WRCBirthday.onEntriesLoaded([])});await page.waitForTimeout(1200);assert.equal(await page.locator('.wb-dialog').count(),0);
  phase='close and open letter';await page.goto(base+'/tests/birthday-scene-preview.html?birthday=1&birthday-year=2029');await page.waitForSelector('.wb-dialog[open]');await page.getByRole('button',{name:'Geburtstagsszene schließen'}).click();await page.getByRole('button',{name:'🎂 Geburtstagsbrief öffnen',exact:true}).click();await page.waitForSelector('.wrc-post-overlay.is-visible');
- assert.deepEqual(errors,[]);console.log('PASS: annual age/candles, 9.8s scene/dialogue/flames, post collision guard, skip/close/recovery, reload/player/year, inactive day, preview isolation, reduced motion and 320–1280px layout.');
+ assert.deepEqual(errors,[]);console.log('PASS: annual age/candles, 11.6s scene/dialogue/flames, post collision guard, skip/close/recovery, reload/player/year, inactive day, preview isolation, reduced motion and 320–1280px layout.');
  }catch(e){console.error('FAIL '+phase+': '+e.stack);process.exitCode=1;}finally{await browser.close();server.close();}})();

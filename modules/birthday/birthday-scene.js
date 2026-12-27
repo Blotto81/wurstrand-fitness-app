@@ -14,9 +14,9 @@
     if (active || !Number.isInteger(age) || age < 1) return false;
     const origin = document.activeElement, dialog = document.createElement('dialog');
     const timers = [];
-    dialog.className = 'wb-dialog';
+    dialog.className = 'wb-dialog';dialog.dataset.edition=String(age%3);
     dialog.setAttribute('aria-labelledby', 'wb-title');
-    dialog.innerHTML = '<div class="wb-top"><span>WURSTI & BERTHA LADEN EIN</span><button type="button" data-wb-close aria-label="Geburtstagsszene schließen">Schließen</button></div><p class="wb-eyebrow">'+age+'. WRC-GEBURTSTAG · 1. FEBRUAR</p><h2 id="wb-title">🎉 Happy Wurstday, WRC!</h2><div class="wb-stage">'+artwork(age)+'</div><div class="wb-lines" aria-live="polite"><p data-wb-line>Eine Torte. Zwei Profis. Was soll schon schiefgehen?</p></div><button class="wb-next" type="button" data-wb-next>Überspringen</button>';
+    dialog.innerHTML = '<div class="wb-top"><span>WURSTI & BERTHA LADEN EIN</span><button type="button" data-wb-close aria-label="Geburtstagsszene schließen">Schließen</button></div><p class="wb-eyebrow">'+age+'. WRC-GEBURTSTAG · 1. FEBRUAR</p><h2 id="wb-title">🎉 Happy Wurstday, WRC!</h2><div class="wb-stage"><div class="wb-party" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div class="wb-age-badge" aria-hidden="true"><strong>'+age+'</strong><small>WRC</small></div>'+artwork(age)+'<div class="wb-party-burst" aria-hidden="true">'+Array.from({length:28},(_,i)=>'<i style="--x:'+((i*37+3)%100)+'%;--r:'+(i*67)+'deg;--delay:'+(i%8*.04)+'s"></i>').join("")+'</div></div><div class="wb-lines" aria-live="polite"><p data-wb-line>Eine Torte. Zwei Profis. Was soll schon schiefgehen?</p></div><div class="wb-progress" aria-hidden="true"><i></i></div><button class="wb-next" type="button" data-wb-next>Überspringen</button>';
     const finish = reason => {
       if (active !== dialog) return;
       timers.forEach(clearTimeout);
@@ -51,9 +51,10 @@
        [3000,'gust','Huuuu! — Bertha: „WURSTI!“'],
        [4500,'puff','Bertha: „Pff.“'],
        [5500,'out','Bertha: „Man muss nicht alles mit Gewalt lösen, Wursti.“'],
-       [7200,'reply','Wursti: „Ich wollte nur den Kalorienverbrauch erhöhen.“']
+       [7200,'reply','Wursti: „Ich wollte nur den Kalorienverbrauch erhöhen.“'],
+       [9350,'finale','Alles Gute, WRC! Auf viele weitere gemeinsame Momente.']
       ].forEach(([ms,name,text])=>timers.push(setTimeout(()=>phase(name,text),ms)));
-      timers.push(setTimeout(()=>finish('next'),9800));
+      timers.push(setTimeout(()=>finish('next'),11600));
     }
     return true;
   }
