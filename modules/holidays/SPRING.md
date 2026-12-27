@@ -33,3 +33,11 @@ Die Vorschau verwendet getrennten lokalen Speicher und blockiert Datenbankaufruf
 - node tests/spring-browser.cjs <Pfad zum Playwright-Modul>: isolierter Chrome-Test, mobile Breiten, Tastatur, reduzierte Animationen, kompletter Eventablauf. Externe Requests sind gesperrt. Keine Oster-Screenshots oder Fundortausgaben.
 
 Die bestehenden Feiertags-, Weihnachts- und Wrapped-Tests bleiben Teil der Regression. Produktive Daten wurden durch diese Tests nicht verändert.
+
+## Festival-Inszenierung ab 2027
+
+Die Rosenmontagsbühne besitzt jährlich wechselnde Farbvarianten, sechs Kapitel (Auftakt, vier einzelne Auftritte, Finale), eine zeitgesteuerte Show mit Pause, manueller Fortsetzung und direktem Überspringen. Ein bestätigter Erstaufruf wartet bei konkurrierendem Dialog auf einen freien Moment; reguläre Wiederholungen bleiben verfügbar. Der kompakte Dashboard-Einstieg hält die ausführlichen Kostümkarten in einem aufklappbaren Überblick. Originalprofilbilder und jährliche Rollenzuordnung sind unverändert.
+
+Der Osterbereich trennt eigenen und gemeinsamen Fortschritt sichtbar. Die Feier für einen Fund erscheint erst nach bestätigtem Beleg und zeigt die tatsächlich gespeicherten Werte, nie Ort oder Besitzer eines fremden Eis. Der bereits entdeckte Schatz bleibt nur einmal einlösbar. Eiersymbole haben eindeutige dekorative SVG-IDs; die acht Fundorte und unveränderte Touch-Ziele bleiben geheim. Auf Wunsch reduzierte Bewegung, keine Musik oder zusätzlichen Downloads.
+
+Anlassprüfung: rein redaktionelle/visuelle Änderungen und bessere Bedienbarkeit. Bestehende Oster- und Geburtstagsbelege, Punkte und Insights für Geburtstage, Weihnachten, beide Wrapped-Ausgaben und Ehrungen bleiben unverändert. Keine neuen Kennzahlen, Auszeichnungen oder SQL-Migration.

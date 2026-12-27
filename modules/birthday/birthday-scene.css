@@ -21,3 +21,55 @@
 @keyframes wb-smoke{to{opacity:0;transform:translateY(-8px)}}
 @media(max-width:380px){.wb-dialog{padding:18px}.wb-top{gap:6px}.wb-top span{font-size:9px}.wb-top button{padding:8px 10px}.wb-lines{font-size:15px}}
 @media(prefers-reduced-motion:reduce){.wb-dialog *{animation:none!important;transition:none!important}}
+
+/* The WRC anniversary is a miniature birthday film with its own palette.
+   Keep the established 11.6s choreography, original artwork and skip contract. */
+.wb-dialog{--wb-yellow:#ffe18a;--wb-pink:#ffb5cc;--wb-mint:#a7ead1;--wb-purple:#cfbaff;--wb-night:#40265c;--wb-ink:#33204a}
+.wb-dialog[data-edition="0"]{--wb-yellow:#fff18a;--wb-pink:#ffbfae;--wb-mint:#a0e8e4;--wb-purple:#a2b9ff;--wb-night:#253a60}
+.wb-dialog[data-edition="2"]{--wb-yellow:#ffde9d;--wb-pink:#e7afe9;--wb-mint:#c3efb1;--wb-purple:#b5c8ff;--wb-night:#493259}
+.wb-dialog{width:min(625px,calc(100vw - 20px));max-height:calc(100dvh - 20px);padding:19px 24px 23px;border:2px solid #fff0b49c;border-radius:26px;color:#fff4e6;background:radial-gradient(ellipse at 70% 0,#935d9b8c,transparent 58%),linear-gradient(150deg,var(--wb-night),#25203c);box-shadow:0 24px 85px #0009,0 0 25px #e6aefb3d;scrollbar-color:#d8b8e3 #39264e;overscroll-behavior:contain}
+.wb-top{position:sticky;top:-19px;z-index:5;padding:7px 10px;background:#3c294ff0;border-bottom:1px solid #fff0bc31;border-radius:12px}
+.wb-top span{font-size:11px;font-weight:800;line-height:1.3;color:#ffdfaa}
+.wb-top button{font-size:13px;font-weight:750;border-color:#fff3ac45;background:#ffffff13;color:#fff2dc}
+.wb-eyebrow{font-size:11px;font-weight:800;letter-spacing:.13em;color:var(--wb-yellow);margin:18px 0 9px}
+.wb-dialog h2{color:#fff3d4;font-size:clamp(28px,6.8vw,42px);font-weight:900;letter-spacing:-.05em;line-height:1.06;margin:0 0 13px}
+.wb-stage{position:relative;isolation:isolate;overflow:hidden;border:1px solid #fff0b64d;border-radius:20px;margin:6px 0 15px;padding:13px 10px 0;background:radial-gradient(ellipse at 50% 64%,#b07caa,transparent 52%),linear-gradient(150deg,#714e85,#312848 78%);box-shadow:inset 0 0 38px #231d39a1;min-width:0}
+.wb-stage svg{position:relative;width:min(100%,480px);margin:0 auto;overflow:hidden;filter:drop-shadow(0 6px 8px #0004)}
+.wb-stage::after{content:"";position:absolute;inset:auto 0 0;height:22%;z-index:-1;background:repeating-linear-gradient(90deg,#d9af8a24 0 11%,#705b8127 11% 22%);clip-path:polygon(0 50%,100% 0,100% 100%,0 100%)}
+.wb-party{position:absolute;inset:0;pointer-events:none;z-index:-1;overflow:hidden}
+.wb-party i{position:absolute}
+.wb-party i:nth-child(1){width:70%;aspect-ratio:1;border:29px solid var(--wb-pink);border-radius:49% 51% 58% 42%;right:-31%;top:-49%;transform:rotate(-25deg);opacity:.43;box-shadow:0 0 0 8px #fff3,inset 0 0 0 8px #fff3}
+.wb-party i:nth-child(2){width:68%;aspect-ratio:1;border:20px solid var(--wb-mint);border-radius:50%;left:-24%;bottom:-56%;transform:rotate(22deg) scaleY(.66);opacity:.36}
+.wb-party i:nth-child(3){width:12px;height:7px;top:15%;left:17%;background:var(--wb-yellow);transform:rotate(22deg);box-shadow:100px 40px 0 var(--wb-pink),180px 14px 0 var(--wb-mint),80px 110px 0 var(--wb-purple),-26px 130px 0 var(--wb-pink),230px 90px 0 var(--wb-yellow);animation:wb-decoration-drift 3s ease-in-out 2 alternate}
+.wb-party i:nth-child(4),.wb-party i:nth-child(5){width:37px;height:50px;border-radius:50% 50% 48% 48%;background:radial-gradient(ellipse at 27% 18%,#fff8,transparent 37%),var(--wb-pink);top:17%;left:8%;box-shadow:2px 4px 8px #0002;transform:rotate(-14deg);animation:wb-balloon 2.4s ease-in-out 3 alternate both}
+.wb-party i:nth-child(5){top:24%;left:auto;right:9%;background:radial-gradient(ellipse at 27% 18%,#fff8,transparent 37%),var(--wb-mint);transform:rotate(15deg);animation-delay:.4s}
+.wb-party i:nth-child(4)::after,.wb-party i:nth-child(5)::after{content:"";position:absolute;top:49px;left:50%;height:44px;width:1px;background:#fff8;transform:rotate(4deg);transform-origin:top}
+.wb-age-badge{position:absolute;top:10px;left:50%;transform:translateX(-50%) rotate(-5deg);z-index:2;display:grid;place-items:center;gap:0;min-width:60px;padding:7px 11px;background:var(--wb-yellow);border:2px solid #fff4c4;border-radius:14px;color:var(--wb-ink);box-shadow:3px 4px 0 #422954;font-weight:900;animation:wb-age-arrive .7s cubic-bezier(.15,.83,.3,1) both}
+.wb-age-badge strong{font-size:clamp(24px,6vw,35px);line-height:1;letter-spacing:-.05em}.wb-age-badge small{font-size:9px;letter-spacing:.12em}
+.wb-lines{min-height:77px;display:grid;align-content:center;justify-items:center;gap:2px;padding:9px 13px;background:#ffffff0b;border:1px solid #fff0be27;border-radius:14px;font-size:clamp(15px,4vw,18px);font-weight:650;line-height:1.45}
+.wb-lines p{margin:3px 0;color:#ffefd6}
+.wb-progress{height:5px;border-radius:10px;background:#fff2;margin-top:12px;overflow:hidden}
+.wb-progress i{height:100%;width:100%;display:block;background:linear-gradient(90deg,var(--wb-pink),var(--wb-yellow),var(--wb-mint));transform-origin:left;animation:wb-progress 11.6s linear both}
+.wb-next{min-height:48px;color:var(--wb-ink);background:linear-gradient(120deg,var(--wb-yellow),#fff6c5);font-weight:850!important;box-shadow:0 3px 0 #946c74;border:1px solid #fff4c3;margin-top:12px}
+.wb-stage .wb-flame{filter:drop-shadow(0 0 5px #ffe4a8) drop-shadow(0 0 9px #ffd17a);animation:wb-flicker .45s ease-in-out infinite alternate}
+.wb-dialog[data-phase="gust"] .wb-stage{animation:wb-gust .55s ease-out both}
+.wb-dialog[data-phase="gust"] .wb-wind{animation:wb-wind-flow .6s ease-out 2 both;stroke-dasharray:12 6}
+.wb-dialog[data-phase="out"] .wb-stage{background:radial-gradient(ellipse at 50% 64%,#c090ad,transparent 56%),linear-gradient(150deg,#755183,#342848 78%)}
+.wb-dialog[data-phase="finale"] .wb-flame{opacity:0}
+.wb-dialog[data-phase="finale"] .wb-age-badge{animation:wb-age-arrive .55s cubic-bezier(.12,.85,.23,1) both}
+.wb-dialog[data-phase="finale"] .wb-lines{background:var(--wb-yellow);border-color:#fff3bd}
+.wb-dialog[data-phase="finale"] .wb-lines p{color:var(--wb-ink);font-weight:850}
+.wb-party-burst{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3;display:none}
+.wb-dialog[data-phase="finale"] .wb-party-burst{display:block}
+.wb-party-burst i{position:absolute;left:var(--x);top:-14px;width:7px;height:13px;background:var(--wb-yellow);border-radius:2px;animation:wb-finale-confetti 1.35s var(--delay) ease-out both}
+.wb-party-burst i:nth-child(3n){background:var(--wb-pink)}.wb-party-burst i:nth-child(4n){background:var(--wb-mint);border-radius:50%}.wb-party-burst i:nth-child(5n){background:var(--wb-purple)}
+@keyframes wb-decoration-drift{to{transform:translateY(-8px) rotate(47deg)}}
+@keyframes wb-balloon{to{transform:translateY(-9px) rotate(-5deg)}}
+@keyframes wb-age-arrive{from{opacity:0;transform:translateX(-50%) scale(.6) rotate(-18deg)}to{opacity:1;transform:translateX(-50%) rotate(-5deg)}}
+@keyframes wb-progress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes wb-gust{0%,100%{transform:none}25%{transform:translateX(-2px) rotate(-.5deg)}55%{transform:translateX(2px) rotate(.5deg)}}
+@keyframes wb-wind-flow{from{stroke-dashoffset:24;opacity:.1}to{stroke-dashoffset:0;opacity:.95}}
+@keyframes wb-finale-confetti{0%{opacity:0;transform:translateY(-4px) rotate(0)}12%{opacity:1}to{opacity:0;transform:translateY(370px) rotate(var(--r))}}
+@media(max-width:600px){.wb-dialog{padding:14px 16px 18px}.wb-top{top:-14px}.wb-stage{padding:8px 0 0}.wb-age-badge{top:7px;min-width:48px;padding:5px 8px}.wb-lines{min-height:68px;padding:9px}.wb-eyebrow{margin-top:14px}}
+@media(max-height:700px){.wb-stage svg{max-height:240px}.wb-dialog h2{font-size:27px}.wb-lines{min-height:58px}}
+@media(prefers-reduced-motion:reduce){.wb-dialog,.wb-dialog *,.wb-dialog *::before,.wb-dialog *::after{animation:none!important;transition:none!important}.wb-progress,.wb-party-burst{display:none!important}}

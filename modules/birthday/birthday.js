@@ -67,6 +67,7 @@
     return [
       `Heute wird die WRC ${age} ${age === 1 ? "Jahr" : "Jahre"} alt.`,
       `Vor ${age} ${age === 1 ? "Jahr" : "Jahren"} begann unsere gemeinsame WRC-Geschichte.`,
+      "Aus vier ganz unterschiedlichen Menschen wurde eine Runde, die sich gegenseitig motiviert, gemeinsam spielt und die kleinen und großen Erfolge feiert.",
       "Danke, dass du Teil dieser Geschichte bist."
     ];
   }

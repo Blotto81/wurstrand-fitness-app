@@ -38,7 +38,7 @@ Tests: `node tests/member-birthdays.cjs`. Zusätzlich Browserprüfungen für Sho
 
 Der Gründungstag ist der 1. Februar 2026. `birthday.js` berechnet das Alter unabhängig von Trainingsdaten und prüft den Berliner Kalendertag. Das bestehende Header-Thema und der jährliche Wechsel zwischen Wursti und Bertha bleiben erhalten.
 
-`birthday-scene.js/css` ergänzt die 9,8 Sekunden lange Torten-Szene, maximal acht gezeichnete Wurstkerzen plus tatsächliche Alterszahl, Überspringen, Schließen und eine statische Variante bei reduzierter Bewegung. Originale Post-Texte und die legendäre Darstellung laufen weiterhin durch `WRCPost.show`. Während des Intros wird keine weitere Post darübergelegt.
+`birthday-scene.js/css` ergänzt die 11,6 Sekunden lange Torten-Szene, maximal acht gezeichnete Wurstkerzen plus tatsächliche Alterszahl, Überspringen, Schließen und eine statische Variante bei reduzierter Bewegung. Originale Post-Texte und die legendäre Darstellung laufen weiterhin durch `WRCPost.show`. Während des Intros wird keine weitere Post darübergelegt.
 
 Speicherung wie bisher lokal je Spieler/Jahr: `wrcBirthdayShown_<Jahr>_<Spieler>` wird erst nach erfolgreicher Übergabe des Briefes gesetzt. Der zusätzliche Schlüssel `wrcBirthdayIntro_<Jahr>_<Spieler>` bestätigt das beendete oder geschlossene Intro. Nach Schließen bleibt der Brief über einen sichtbaren Button zugänglich; nach Neuladen wird der noch fehlende Brief direkt angeboten. Es wird keine geräteübergreifende Datenbank-Speicherung eingeführt.
 
@@ -56,3 +56,9 @@ Die Vorschauseite lädt keine Datenbank und setzt keine produktiven Geburtstagsb
 `node tests/birthday-scene.cjs <Pfad zum Playwright-Modul>` prüft im isolierten Chrome den kompletten Ablauf, Flammen, Dialogreihenfolge, Briefübergabe, Überspringen, Schließen, Neuladen, Spieler-/Jahreswechsel, Vorschauisolation, reduzierte Bewegung und Breiten von 320 bis 1280 Pixeln. Externe Netzwerkzugriffe sind gesperrt.
 
 Keine SQL-Migration erforderlich. Saison-/Header-Gestaltung, Punkteberechnung und Dart-Code bleiben unverändert.
+
+## Geburtstagsfestival ab 2027
+
+Persönliche Geburtstage zeigen eine kompakte Festtagskarte, bestätigte Geschenkfortschritte und optional das Lebenswerk. Das vorhandene Geschenk kann direkt dort oder wie bisher beim Eintragen vergeben werden; beide Wege verwenden dieselbe autoritative Einzelvergabe. Die sieben Kapitel der persönlichen Show erhalten eine eigene Komposition, einen Fortschrittsanzeiger, Porträts aus vorhandenen WRC-Bildern und einen ruhigen Abschluss. Das Lebenswerk verwendet dieselben Gesamtsummen und echten Rekorde, stellt keine dokumentierten Aktivitätstage als Leistung heraus. Ohne hinterlegten individuellen Brief erscheint ausdrücklich ein neutraler WRC-Gruß, kein erfundener Brief der Freunde. Private Brieftexte und Seen-Status bleiben unverändert.
+
+Beim WRC-Gründungstag erhält die bestehende Geburtstagsminiatur ein gemeinsames visuelles Finale. 11,6 Sekunden mit überspringbarer Animation, tatsächlichem Jubiläumsalter und identischem Übergang zur vorhandenen Post. Bewegungsreduktion und Schutz vor konkurrierenden Dialogen gelten weiterhin. Jährliche Varianten nur in der Präsentation. Keine neuen Punkt- oder Anlass-Fakten.
