@@ -21,6 +21,8 @@
   let cachedThrows = [];
   let cachedGames = [];
   let fitnessSessions = [];
+  let checkoutGapMode = "501";
+  let checkoutGaps = [];
 
   const escapeHtml = value => String(value)
     .replaceAll("&", "&amp;")
@@ -417,6 +419,108 @@
     return '<section class="dart-visual-insights" style="padding:12px"><h4>🎯 Fehlwürfe &amp; Überwerfen</h4><div style="'+grid+'">'+tile("miss","Fehlwürfe (Miss)",total.misses+" von "+total.darts+" Pfeilen")+tile("bust","Überwerfen (Bust)",total.visits?total.busts+" von "+total.visits+" Aufnahmen":"Keine 301/501-Aufnahmen")+'</div>'+(people.length>1?'<div style="'+card+';margin-top:10px"><strong>Spielervergleich</strong><div style="display:grid;grid-template-columns:minmax(0,1.2fr) 1fr 1fr;gap:8px;margin-top:8px"><small>Spieler</small><small style="color:'+colors.miss+'">Fehlwürfe</small><small style="color:'+colors.bust+'">Überwerfen</small>'+people.map(p=>'<strong style="overflow-wrap:anywhere">'+escapeHtml(p.name)+'</strong><span>'+value(p,"miss")+'</span><span>'+value(p,"bust")+'</span>').join("")+'</div></div>':"")+(daily.length>1?'<details class="dart-stat-disclosure" data-dart-detail="accuracy-trend"><summary>Entwicklung &amp; letzter Spieltag</summary>'+chart("miss")+chart("bust")+'<h4 style="margin:14px 0 8px">Letzter Spieltag im Vergleich</h4><div style="'+grid+'">'+compare("miss")+compare("bust")+'</div></details>':"")+'<small style="display:block;margin-top:10px;opacity:.75">Fehlwürfe: Anteil aller Pfeile ohne Punkte. Überwerfen: Anteil der 301/501-Aufnahmen, die unter 0 führen.</small></section>';
   }
 
+  // Replay the shared, chronological visit log only up to the FIRST checkout.
+  // Never infer a score from the eventual finishing order or a later visit.
+  function checkoutGapRecords(games, throws) {
+    const byGame = new Map();
+    for (const dart of throws) {
+      const id = String(dart.game_id);
+      if (!byGame.has(id)) byGame.set(id, []);
+      byGame.get(id).push(dart);
+    }
+    const records = [];
+    for (const game of games) {
+      const mode = /^WRC Caller (301|501)$/i.exec(String(game.mode || ""))?.[1];
+      if (!mode || !Array.isArray(game.dart_results)) continue;
+      const results = game.dart_results;
+      const names = results.map(row => row.player);
+      const winners = results.filter(row => Number(row.place) === 1);
+      const darts = byGame.get(String(game.id));
+      if (!darts?.length || names.length < 2 || new Set(names).size !== names.length ||
+          names.some(name => typeof name !== "string" || !name.trim()) || winners.length !== 1) continue;
+      const turns = new Map();
+      for (const dart of darts) {
+        const number = Number(dart.turn_number);
+        if (!turns.has(number)) turns.set(number, []);
+        turns.get(number).push(dart);
+      }
+      const scores = new Map(names.map(name => [name, Number(mode)]));
+      const visits = [];
+      let winner = null, expected = 1, valid = true;
+      for (const [turn, group] of [...turns].sort((a,b) => a[0]-b[0])) {
+        const ordered = group.slice().sort((a,b) => Number(a.dart_position)-Number(b.dart_position));
+        const player = ordered[0]?.player;
+        if (turn !== expected++ || !scores.has(player) || ordered.length > 3 ||
+            ordered.some((dart,i) => dart.player !== player || Number(dart.dart_position) !== i+1)) {
+          valid = false; break;
+        }
+        const start = scores.get(player);
+        let rest = start, bust = false, finish = false;
+        for (let i=0;i<ordered.length;i++) {
+          const d = ordered[i], base = Number(d.base_value), mult = Number(d.multiplier), score = Number(d.scored_value);
+          if (!Number.isInteger(score) || score !== base*mult ||
+              !(base===0 && score===0 || base===25 && [1,2].includes(mult) ||
+                Number.isInteger(base) && base>=1 && base<=20 && [1,2,3].includes(mult))) {
+            valid=false; break;
+          }
+          if (Boolean(d.is_bust) !== (rest-score<0)) { valid=false; break; }
+          if (rest-score<0) { rest=start; bust=true; }
+          else { rest-=score; finish=rest===0; }
+          if ((bust||finish) && i!==ordered.length-1) { valid=false; break; }
+        }
+        if (!valid || (!bust && !finish && ordered.length!==3)) { valid=false; break; }
+        scores.set(player,rest);
+        visits.push({turn,player,start,rest,bust,darts:ordered});
+        if (finish) { winner=player; break; }
+      }
+      if (!valid || winner!==winners[0].player) continue;
+      const standings = results.map(row => ({player:row.player,rest:scores.get(row.player),place:Number(row.place)}))
+        .sort((a,b) => a.rest-b.rest || a.player.localeCompare(b.player,"de"));
+      const remaining = Math.max(...standings.map(row => row.rest));
+      records.push({id:String(game.id),mode,date:String(game.game_date||game.created_at||"").slice(0,10),winner,
+        remaining,lastPlayers:standings.filter(row=>row.rest===remaining).map(row=>row.player),standings,visits});
+    }
+    return records.sort((a,b) => b.remaining-a.remaining || a.date.localeCompare(b.date) ||
+      a.id.localeCompare(b.id,"de",{numeric:true}));
+  }
+
+  window.WRCDartCheckoutGap = Object.freeze({records:checkoutGapRecords});
+
+  const gapDate = date => /^\d{4}-\d{2}-\d{2}$/.test(date)
+    ? date.split("-").reverse().join(".") : "Datum unbekannt";
+
+  function checkoutGapPodium() {
+    const records = checkoutGaps.filter(record=>record.mode===checkoutGapMode);
+    const top = records.slice(0,3);
+    return `<section class="dart-visual-insights dart-gap-section" aria-label="All-Time-Rekorde">
+      <div class="dart-gap-header"><h4>Größter Rückstand</h4><span>All Time</span></div>
+      <p class="dart-content-note">Restpunkte des Letzten, als der Erste auscheckte.</p>
+      <div class="dart-gap-modes" aria-label="Spielmodus">${["501","301"].map(mode=>`<button type="button" data-gap-mode="${mode}" aria-pressed="${mode===checkoutGapMode}">${mode}</button>`).join("")}</div>
+      ${top.length?`<div class="dart-gap-podium" aria-label="Top ${top.length} · verschiedene Partien">${top.map((record,i)=>`<button type="button" data-gap-game="${escapeHtml(record.id)}" data-rank="${i+1}" class="dart-gap-step" aria-label="Platz ${i+1}: ${escapeHtml(record.lastPlayers.join(" und "))}, ${record.remaining} Restpunkte. Spiel vom ${gapDate(record.date)} öffnen"><span class="dart-gap-player">${escapeHtml(record.lastPlayers.join(" & "))}</span><strong>${record.remaining}</strong><small>Rest</small><span class="dart-gap-plinth"><b>${i+1}</b><span>Spiel ↗</span></span></button>`).join("")}</div>`:"<p class='dart-gap-empty'>Noch keine vollständig protokollierte "+checkoutGapMode+"-Partie.</p>"}
+      <small class="dart-gap-source">${records.length} auswertbare ${records.length===1?"Partie":"Partien"} · eine Platzierung je Spiel</small>
+    </section>`;
+  }
+
+  function openGapGame(id, trigger) {
+    const record = checkoutGaps.find(r=>r.id===String(id));
+    const host = document.getElementById("dartStatsPanel");
+    if (!record || !host) return;
+    host.querySelector(".dart-gap-dialog")?.remove();
+    const dialog = document.createElement("dialog");
+    dialog.className="dart-gap-dialog";
+    dialog.setAttribute("aria-label","Dartpartie vom "+gapDate(record.date));
+    const rows = record.standings.map(row=>`<tr><th scope="row">${escapeHtml(row.player)}</th><td>${row.rest}</td><td>${row.place>=1?row.place+".":"–"}</td></tr>`).join("");
+    dialog.innerHTML=`<div class="dart-gap-dialog-head"><div><small>${record.mode} · ${gapDate(record.date)}</small><h3>Partie #${escapeHtml(record.id)}</h3></div><button type="button" data-gap-close aria-label="Schließen">×</button></div>
+      <div class="dart-gap-winner"><b>${escapeHtml(record.winner)}</b> checkte als Erstes aus.</div>
+      <table class="dart-gap-table"><thead><tr><th scope="col">Spieler</th><th scope="col">Rest beim Checkout</th><th scope="col">Endplatz</th></tr></thead><tbody>${rows}</tbody></table>
+      <details class="dart-stat-disclosure"><summary>Wurfverlauf bis zum Checkout (${record.visits.length} Aufnahmen)</summary><div class="dart-gap-visits">${record.visits.map(v=>`<div><span>${v.turn}. ${escapeHtml(v.player)}<small>${escapeHtml(v.darts.map(fieldLabel).join(" · "))}</small></span><b>${v.bust?"Bust · ":""}${v.rest} Rest</b></div>`).join("")}</div></details>`;
+    (host.querySelector('.dart-stats-page') || host).append(dialog);
+    dialog.querySelector("[data-gap-close]").addEventListener("click",()=>dialog.close());
+    dialog.addEventListener("close",()=>{dialog.remove();if(trigger?.isConnected)trigger.focus({preventScroll:true});},{once:true});
+    dialog.addEventListener("click",event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();}});
+    dialog.showModal();
+  }
+
   function replayFinishes(rows,games){
     const legal=new Set([25,50,...Array.from({length:20},(_,i)=>i+1).flatMap(n=>[n,n*2,n*3])]);
     const gameMap=new Map(games.map(g=>[String(g.id),g])), groups=new Map();
@@ -593,7 +697,7 @@
     let body;
     if (activeView==="scoring") body = averageChart()+scoringDetails(rows);
     else if (activeView==="hits") body = periodFilter()+hitsView(rows);
-    else if (activeView==="finishes") body = periodFilter()+finishProfile(rows,names);
+    else if (activeView==="finishes") body = checkoutGapPodium()+periodFilter()+finishProfile(rows,names);
     else body = (window.WRCDartFitness?.archive(fitnessSessions,selectedPlayers)||"")+
       '<div class="dart-session-fitness">'+periodFilter({session:true,label:"Zeitraum für Kniebeugen"})+(window.WRCDartFitness?.stats(fitnessSessions,selectedPlayers,sessionPeriod)||"")+'</div>';
 
@@ -610,6 +714,8 @@
 
   function bind(mount) {
     const preserveFocus = (attr,value) => render(`[${attr}="${CSS.escape(String(value))}"]`);
+    mount.querySelectorAll("[data-gap-mode]").forEach(button => button.addEventListener("click", () => { checkoutGapMode=button.dataset.gapMode; preserveFocus("data-gap-mode",checkoutGapMode); }));
+    mount.querySelectorAll("[data-gap-game]").forEach(button => button.addEventListener("click", () => openGapGame(button.dataset.gapGame,button)));
     mount.querySelectorAll("[data-average-window]").forEach(button => button.addEventListener("click", () => { averageWindow = button.dataset.averageWindow; preserveFocus("data-average-window",averageWindow); }));
     mount.querySelectorAll("[data-average-view]").forEach(button => button.addEventListener("click", () => { averageView = button.dataset.averageView; preserveFocus("data-average-view",averageView); }));
     mount.querySelectorAll("[data-opening-count]").forEach(button => button.addEventListener("click", () => { openingCount = Number(button.dataset.openingCount) === 12 ? 12 : 9; preserveFocus("data-opening-count",openingCount); }));
@@ -653,8 +759,10 @@
       try {
         [cachedThrows, cachedGames] = await Promise.all([
           fetchAll("dart_throws", "id,game_id,player,turn_number,dart_position,base_value,multiplier,scored_value,is_miss,is_bust,created_at", "id"),
-          fetchAll("dart_games", "id,game_date,mode,created_at", "created_at")
+          fetchAll("dart_games", "id,game_date,mode,created_at,dart_results(player,place)", "id")
         ]);
+        cachedGames.sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||""))||String(b.id).localeCompare(String(a.id),"de",{numeric:true}));
+        checkoutGaps=checkoutGapRecords(cachedGames,cachedThrows);
         try { fitnessSessions=await fetchAll("dart_fitness_sessions","id,ended_at,events,session_summary","ended_at"); } catch(e) { console.warn(e); }
         dataReady=true; loadFailed=false;
         render();

@@ -169,3 +169,39 @@
 #dartStatsPanel .dart-fitness-stats .dart-stat-pair {margin-top:10px}
 #dartStatsPanel .dart-fitness-pairs>div {display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--ds-border);font-size:.87rem}
 #dartStatsPanel .dart-fitness-pairs>div:last-child {border-bottom:0}
+
+/* All-time checkout gap: compact podium, opens the exact source game. */
+#dartStatsPanel .dart-gap-header{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+#dartStatsPanel .dart-gap-header h4{margin:0 0 4px}
+#dartStatsPanel .dart-gap-header>span{font-size:.76rem;font-weight:650;color:var(--ds-muted);white-space:nowrap}
+#dartStatsPanel .dart-gap-modes{display:flex;gap:6px;margin:12px 0 8px}
+#dartStatsPanel .dart-gap-modes button{min-height:40px;flex:1;background:transparent;color:var(--ds-text);border:1px solid var(--ds-border);border-radius:8px;font-weight:700;cursor:pointer}
+#dartStatsPanel .dart-gap-modes button[aria-pressed=true]{background:#164e63;border-color:#72c6e8;color:#fff}
+#dartStatsPanel .dart-gap-podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:6px;margin:14px 0 9px}
+#dartStatsPanel .dart-gap-step{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;text-align:center;gap:2px;min-width:0;width:100%;padding:0;border:0;background:transparent;color:var(--ds-text);cursor:pointer}
+#dartStatsPanel .dart-gap-step[data-rank="1"]{grid-column:2;grid-row:1;--step:#e5b95e;--height:64px}
+#dartStatsPanel .dart-gap-step[data-rank="2"]{grid-column:1;grid-row:1;--step:#b4c6df;--height:48px}
+#dartStatsPanel .dart-gap-step[data-rank="3"]{grid-column:3;grid-row:1;--step:#d29a73;--height:35px}
+#dartStatsPanel .dart-gap-player{font-size:clamp(.72rem,2.7vw,.96rem);font-weight:750;line-height:1.15;overflow-wrap:anywhere;max-width:100%}
+#dartStatsPanel .dart-gap-step>strong{font-variant-numeric:tabular-nums;font-size:clamp(1.35rem,5vw,2.15rem);line-height:1.1;color:var(--step)}
+#dartStatsPanel .dart-gap-step>small{font-size:.7rem;color:var(--ds-muted)}
+#dartStatsPanel .dart-gap-plinth{width:100%;box-sizing:border-box;min-height:calc(var(--height) + 22px);display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:6px 3px 8px;gap:4px;border:1px solid var(--step);border-radius:9px 9px 4px 4px;background:linear-gradient(180deg,color-mix(in srgb,var(--step) 24%,transparent),color-mix(in srgb,var(--step) 5%,transparent));color:var(--ds-text)}
+#dartStatsPanel .dart-gap-plinth b{font-size:1.15rem;color:var(--step)} 
+#dartStatsPanel .dart-gap-plinth span{font-size:.74rem;white-space:nowrap;text-decoration:underline;text-underline-offset:2px}
+#dartStatsPanel .dart-gap-step:focus-visible,#dartStatsPanel .dart-gap-modes button:focus-visible{outline:2px solid var(--ds-accent);outline-offset:3px;border-radius:8px}
+#dartStatsPanel .dart-gap-source{display:block;color:var(--ds-muted);font-size:.73rem;line-height:1.4}
+#dartStatsPanel .dart-gap-empty{min-height:56px;display:grid;place-items:center;text-align:center;color:var(--ds-muted);font-size:.86rem}
+#dartStatsPanel .dart-gap-dialog{width:min(490px,calc(100vw - 24px));max-height:85dvh;margin:auto;padding:16px;box-sizing:border-box;overflow:auto;border:1px solid var(--ds-border,rgba(148,163,184,.3));border-radius:16px;background:var(--ds-panel,#1c293c);color:var(--ds-text,#f1f5f9);box-shadow:0 18px 65px #0009}
+#dartStatsPanel .dart-gap-dialog::backdrop{background:rgba(7,12,24,.76)}
+#dartStatsPanel .dart-gap-dialog-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#dartStatsPanel .dart-gap-dialog-head h3{margin:4px 0 10px;color:inherit}
+#dartStatsPanel .dart-gap-dialog-head small{color:var(--ds-muted,#aabbd0)}
+#dartStatsPanel .dart-gap-dialog-head button{width:44px;height:44px;border:1px solid var(--ds-border);border-radius:9px;background:transparent;color:inherit;font-size:1.5rem;cursor:pointer}
+#dartStatsPanel .dart-gap-winner{padding:10px 12px;border-radius:10px;background:rgba(229,185,94,.12);margin:7px 0 12px}
+#dartStatsPanel .dart-gap-table{border-collapse:collapse;width:100%;font-size:.88rem;text-align:right;font-variant-numeric:tabular-nums}
+#dartStatsPanel .dart-gap-table th,#dartStatsPanel .dart-gap-table td{padding:9px 5px;border-bottom:1px solid var(--ds-border,rgba(148,163,184,.24))}
+#dartStatsPanel .dart-gap-table th:first-child{text-align:left;overflow-wrap:anywhere}
+#dartStatsPanel .dart-gap-table thead th{font-size:.73rem;color:var(--ds-muted,#aabbd0)}
+#dartStatsPanel .dart-gap-visits{display:grid;gap:0}
+#dartStatsPanel .dart-gap-visits>div{display:flex;align-items:center;justify-content:space-between;gap:6px;border-bottom:1px solid var(--ds-border,rgba(148,163,184,.24));padding:8px 0;font-size:.81rem}
+#dartStatsPanel .dart-gap-visits small{display:block;color:var(--ds-muted,#aabbd0);margin-top:3px}
