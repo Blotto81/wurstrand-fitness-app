@@ -423,6 +423,7 @@
   // Never infer a score from the eventual finishing order or a later visit.
   function checkoutGapRecords(games, throws) {
     const byGame = new Map();
+    const legalScores = new Set([0,25,50,...Array.from({length:20},(_,i)=>i+1).flatMap(n=>[n,n*2,n*3])]);
     for (const dart of throws) {
       const id = String(dart.game_id);
       if (!byGame.has(id)) byGame.set(id, []);
@@ -458,9 +459,10 @@
         let rest = start, bust = false, finish = false;
         for (let i=0;i<ordered.length;i++) {
           const d = ordered[i], base = Number(d.base_value), mult = Number(d.multiplier), score = Number(d.scored_value);
-          if (!Number.isInteger(score) || score !== base*mult ||
+          const scoreOnly = d.base_value==null && d.multiplier==null;
+          if (!Number.isInteger(score) || !legalScores.has(score) || (!scoreOnly && (score !== base*mult ||
               !(base===0 && score===0 || base===25 && [1,2].includes(mult) ||
-                Number.isInteger(base) && base>=1 && base<=20 && [1,2,3].includes(mult))) {
+                Number.isInteger(base) && base>=1 && base<=20 && [1,2,3].includes(mult))))) {
             valid=false; break;
           }
           if (Boolean(d.is_bust) !== (rest-score<0)) { valid=false; break; }
@@ -468,7 +470,7 @@
           else { rest-=score; finish=rest===0; }
           if ((bust||finish) && i!==ordered.length-1) { valid=false; break; }
         }
-        if (!valid || (!bust && !finish && ordered.length!==3)) { valid=false; break; }
+        if (!valid || (!bust && !finish && ordered.length!==3 && !turns.has(turn+1))) { valid=false; break; }
         scores.set(player,rest);
         visits.push({turn,player,start,rest,bust,darts:ordered});
         if (finish) { winner=player; break; }
@@ -484,20 +486,90 @@
       a.id.localeCompare(b.id,"de",{numeric:true}));
   }
 
-  window.WRCDartCheckoutGap = Object.freeze({records:checkoutGapRecords});
+  // Dense ranking: all games on the same score share a step; retain source
+  // links separately, even when the same player reaches it multiple times.
+  function gapPodiumGroups(records, mode) {
+    const groups = new Map();
+    for (const record of records) if (String(record.mode) === String(mode)) {
+      if (!groups.has(record.remaining)) groups.set(record.remaining, []);
+      groups.get(record.remaining).push(record);
+    }
+    return [...groups].sort((a,b)=>b[0]-a[0]).slice(0,3).map(([remaining,games],i)=>({
+      rank:i+1,remaining,games,players:[...new Set(games.flatMap(record=>record.lastPlayers))]
+    }));
+  }
+
+  function gapRankForGame(records,id) {
+    const record = records.find(r=>r.id===String(id));
+    if (!record) return null;
+    const group=gapPodiumGroups(records,record.mode).find(g=>g.games.some(r=>r.id===record.id));
+    if (!group) return null;
+    return {id:record.id,mode:record.mode,remaining:record.remaining,lastPlayers:record.lastPlayers,winner:record.winner,
+      rank:group.rank,tied:group.games.length>1,groupPlayers:group.players};
+  }
+
+  // Versioned compact archive source: full saved games up to the annual cutoff,
+  // including guests' visits so omitted turns cannot fabricate a gap.
+  function archivedGapRecords(history) {
+    if (!Array.isArray(history)) return [];
+    const games=history.filter(g=>Array.isArray(g.dart_results)&&Array.isArray(g.throws));
+    const darts=games.flatMap(g=>g.throws.filter(t=>Array.isArray(t)&&t.length===5).map(t=>({
+      game_id:g.id,player:t[0],turn_number:t[1],dart_position:t[2],scored_value:t[3],is_bust:t[4]
+    })));
+    return checkoutGapRecords(games,darts);
+  }
+
+  // Only noteworthy, established all-time bests (new or equalled) at the
+  // cutoff. Compare like modes, never confuse a year best with an all-time best.
+  function gapYearHighlights(records,year,through) {
+    const eligible=records.filter(r=>r.date && r.date<=through);
+    return ["501","301"].flatMap(mode=>{
+      const sorted=eligible.filter(r=>r.mode===mode).sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id,"de",{numeric:true}));
+      if (sorted.length<4) return [];
+      const best=Math.max(...sorted.map(r=>r.remaining));
+      if(best<Math.ceil(Number(mode)*.4))return [];
+      let prior=0,count=0;
+      const highlights=[];
+      for(const r of sorted){
+        if(r.remaining===best&&r.date.startsWith(String(year)+"-")&&count>=3){
+          highlights.push({id:r.id,mode:r.mode,date:r.date,winner:r.winner,remaining:r.remaining,lastPlayers:r.lastPlayers,tied:r.remaining===prior});
+        }
+        prior=Math.max(prior,r.remaining);count++;
+      }
+      return highlights;
+    }).sort((a,b)=>b.remaining/Number(b.mode)-a.remaining/Number(a.mode)||a.date.localeCompare(b.date)||a.id.localeCompare(b.id,"de",{numeric:true}));
+  }
+
+  async function confirmedGapRank(id) {
+    await load();
+    if (dataReady && !checkoutGaps.some(r=>r.id===String(id))) await load();
+    return dataReady?gapRankForGame(checkoutGaps,id):null;
+  }
+  function openGapPodium(mode) {
+    checkoutGapMode=String(mode)==="301"?"301":"501";
+    window.WRCOpenSharedDartStatistics?.();
+    if(typeof selectDartCockpit==="function")selectDartCockpit("finishes",true);
+    if(activeView==="finishes"&&dataReady)render();
+  }
+
+  window.WRCDartCheckoutGap = Object.freeze({records:checkoutGapRecords,podium:gapPodiumGroups,rank:gapRankForGame,
+    archivedRecords:archivedGapRecords,yearHighlights:gapYearHighlights,confirmedRank:confirmedGapRank,openPodium:openGapPodium});
 
   const gapDate = date => /^\d{4}-\d{2}-\d{2}$/.test(date)
     ? date.split("-").reverse().join(".") : "Datum unbekannt";
 
   function checkoutGapPodium() {
-    const records = checkoutGaps.filter(record=>record.mode===checkoutGapMode);
-    const top = records.slice(0,3);
+    const records=checkoutGaps.filter(record=>record.mode===checkoutGapMode);
+    const top=gapPodiumGroups(records,checkoutGapMode);
+    const link=(record,label)=>`<button type="button" class="dart-gap-link" data-gap-game="${escapeHtml(record.id)}" aria-label="${escapeHtml(record.lastPlayers.join(" und "))}, ${record.remaining} Restpunkte. Spiel vom ${gapDate(record.date)} öffnen">${escapeHtml(label)} ↗</button>`;
     return `<section class="dart-visual-insights dart-gap-section" aria-label="All-Time-Rekorde">
       <div class="dart-gap-header"><h4>Größter Rückstand</h4><span>All Time</span></div>
-      <p class="dart-content-note">Restpunkte des Letzten, als der Erste auscheckte.</p>
+      <p class="dart-content-note"><strong>Der Rekord, den keiner will.</strong> Wie viele Restpunkte hatte der Letzte in dem Moment, in dem der Erste genau 0 erreichte? Spätere Würfe und Endplatzierungen zählen nicht.</p>
       <div class="dart-gap-modes" aria-label="Spielmodus">${["501","301"].map(mode=>`<button type="button" data-gap-mode="${mode}" aria-pressed="${mode===checkoutGapMode}">${mode}</button>`).join("")}</div>
-      ${top.length?`<div class="dart-gap-podium" aria-label="Top ${top.length} · verschiedene Partien">${top.map((record,i)=>`<button type="button" data-gap-game="${escapeHtml(record.id)}" data-rank="${i+1}" class="dart-gap-step" aria-label="Platz ${i+1}: ${escapeHtml(record.lastPlayers.join(" und "))}, ${record.remaining} Restpunkte. Spiel vom ${gapDate(record.date)} öffnen"><span class="dart-gap-player">${escapeHtml(record.lastPlayers.join(" & "))}</span><strong>${record.remaining}</strong><small>Rest</small><span class="dart-gap-plinth"><b>${i+1}</b><span>Spiel ↗</span></span></button>`).join("")}</div>`:"<p class='dart-gap-empty'>Noch keine vollständig protokollierte "+checkoutGapMode+"-Partie.</p>"}
-      <small class="dart-gap-source">${records.length} auswertbare ${records.length===1?"Partie":"Partien"} · eine Platzierung je Spiel</small>
+      ${top.length?`<div class="dart-gap-podium" aria-label="Top ${top.length} · Gleichstand teilt einen Platz">${top.map(group=>`<article data-rank="${group.rank}" class="dart-gap-step" aria-label="Platz ${group.rank}: ${escapeHtml(group.players.join(" und "))}, ${group.remaining} Restpunkte">
+        <span class="dart-gap-player">${escapeHtml(group.players.join(" & "))}</span><strong>${group.remaining}</strong><small>Rest</small>
+        <div class="dart-gap-plinth"><b>${group.rank}</b><div class="dart-gap-links">${group.games.map((record,i)=>link(record,group.games.length===1?"Spiel":record.lastPlayers.join(" & ")+" · "+gapDate(record.date).slice(0,6)+(group.games.filter(g=>g.date===record.date).length>1?" #"+record.id:""))).join("")}</div></div></article>`).join("")}</div>`:"<p class='dart-gap-empty'>Noch keine vollständig protokollierte "+checkoutGapMode+"-Partie.</p>"}
+      <small class="dart-gap-source">${records.length} auswertbare ${records.length===1?"Partie":"Partien"} · Gleichstände teilen den Platz, je Partie ein Wert.</small>
     </section>`;
   }
 

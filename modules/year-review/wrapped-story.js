@@ -126,6 +126,26 @@
     const title=teamMode?'Unser Dartjahr.':'Dein Dartjahr.';
     const games=teamMode?r.dartTeamGames:facts[0]?.value;
     if(!(games>0)||!facts.length)return null;
+    // V6 only: let a rare, verified, unwanted all-time record tell the darts
+    // story instead of adding another slide or ridiculing anyone in an award.
+    if(r.personalStoryVersion>=5){
+      const unique=new Map(facts.flatMap(f=>f.checkoutGaps||[]).map(g=>[g.id,g]));
+      const gaps=[...unique.values()].sort((a,b)=>b.remaining/Number(b.mode)-a.remaining/Number(a.mode)||a.date.localeCompare(b.date)||a.id.localeCompare(b.id,"de",{numeric:true}));
+      const gap=gaps[0];
+      if(gap){
+        const equal=gaps.filter(g=>g.mode===gap.mode&&g.remaining===gap.remaining);
+        const names=[...new Set(equal.flatMap(g=>g.lastPlayers))];
+        const description=equal.length>1
+          ?names.join(" & ")+" teilen sich diesen All-Time-Wert."
+          :teamMode?gap.lastPlayers.join(" & ")+" · "+shortDate(gap.date):"Am "+shortDate(gap.date);
+        const tie=gap.tied?"All-Time-Bestmarke eingestellt.":"Neuer All-Time-Höchstwert.";
+        return {kind:'dartHighlight',theme:'sky',eyebrow:'DARTS · DER REKORD, DEN KEINER WILL',title,
+          dart:{score:gap.remaining,gap:true,subtitle:description,summary:gap.mode+' · '+tie},
+          tiles:[[n(games),'gespeicherte Dartpartien'],[""+gap.mode,"Spielmodus"]],
+          text:equal.length>1?"Der höchste Restpunktestand beim ersten Checkout. Spätere Würfe und Endplatzierungen zählen nicht."
+            :gap.winner+" checkte zuerst aus. So viele Restpunkte hatte der Letzte in genau diesem Moment. Spätere Würfe zählen nicht."};
+      }
+    }
     const bests=facts.map(f=>f.spotlight?.best).filter(Boolean).sort((a,b)=>b.score-a.score||a.date.localeCompare(b.date)||a.player.localeCompare(b.player));
     const best=bests[0];
     const count75=facts.reduce((s,f)=>s+(f.spotlight?.count75||0),0);

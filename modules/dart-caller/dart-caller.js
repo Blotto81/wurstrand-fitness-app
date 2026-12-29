@@ -52,6 +52,7 @@
       saving: false,
       saved: false,
       savedGameId: null,
+      checkoutGapNotice: null,
       saveError: ""
     };
   }
@@ -383,6 +384,14 @@
     return {name:player.name,place:player.place,rest, darts:darts.length,average:darts.length?points*3/darts.length:null,over50,over75,over100,highestTurn,highestFinish,triples:darts.filter(d=>Number(d.multiplier)===3&&Number(d.baseValue)>0).length,misses:darts.filter(d=>d.isMiss||Number(d.baseValue)===0).length,busts,chances,finishes,finishRate:chances?100*finishes/chances:null};
   }
 
+  function checkoutGapNoticeMarkup() {
+    const gap=state.checkoutGapNotice;
+    if(!gap || !state.saved || String(state.savedGameId)!==gap.id) return "";
+    const names=escapeHtml(gap.lastPlayers.join(" & "));
+    const title=gap.tied?"Gleichstand auf Platz "+gap.rank:gap.rank===1?"Neuer ungewollter All-Time-Rekord":"Neu auf dem All-Time-Treppchen · Platz "+gap.rank;
+    return `<aside class="wrc-match-gap-notice" role="status"><small>${escapeHtml(title)} · ${gap.mode}</small><div><strong>${gap.remaining}</strong><span>Restpunkte · ${names}</span></div><p>So viel hatte der Letzte noch, als ${escapeHtml(gap.winner)} zuerst auf 0 war. Spätere Würfe zählen nicht.</p><button type="button" class="dart-caller-secondary" data-caller-gap-podium>Treppchen ansehen →</button></aside>`;
+  }
+
   function matchStatsMarkup(ranking) {
     const stats=ranking.map(p=>matchPlayerStats(p,state.throwLog||[],state.mode));
     const color={Thorsten:"#38bdf8",Basti:"#22c55e",Marian:"#f97316",Fabi:"#a78bfa"};
@@ -411,7 +420,7 @@
         return `<td${isBest?' class="wrc-match-best"':''}>${fmt(val,dec)}${key==="finishRate"&&val!==null?"%":""}${key==="finishRate"&&val!==null?`<small>${p.finishes}/${p.chances}</small>`:""}</td>`;
       }).join("")}</tr>`;
     };
-    return `<section class="wrc-match-stats" aria-label="Match Stats – diese Partie"><div class="wrc-match-title"><small>WRC CALLER · ${state.mode}</small><h3>MATCH STATS</h3><span>Nur diese Partie</span></div><div class="wrc-match-scroll" tabindex="0" role="region" aria-label="Spielervergleich"><table class="wrc-match-table" style="--wrc-match-cols:${stats.length}"><thead><tr><th scope="col">Statistik</th>${stats.map(p=>`<th scope="col" style="--wrc-match-player:${color[p.name]||"#cbd5e1"}"><span>${placeMedal(p.place)}</span><b>${escapeHtml(p.name)}</b><small>${p.rest===0?"Aus":p.rest+" Rest"}</small></th>`).join("")}</tr></thead><tbody>${rows.map(renderRow).join("")}</tbody></table></div><div class="wrc-match-notes"><span>Grün = Bestwert · 50+/75+/100+ zählen ab der jeweiligen Marke (überlappend).</span><span>Finishquote = genau auf 0 / direkte Ein-Dart-Chancen. – = nicht vorhanden.</span></div></section>`;
+    return `<section class="wrc-match-stats" aria-label="Match Stats – diese Partie"><div class="wrc-match-title"><small>WRC CALLER · ${state.mode}</small><h3>MATCH STATS</h3><span>Nur diese Partie</span></div><div class="wrc-match-scroll" tabindex="0" role="region" aria-label="Spielervergleich"><table class="wrc-match-table" style="--wrc-match-cols:${stats.length}"><thead><tr><th scope="col">Statistik</th>${stats.map(p=>`<th scope="col" style="--wrc-match-player:${color[p.name]||"#cbd5e1"}"><span>${placeMedal(p.place)}</span><b>${escapeHtml(p.name)}</b><small>${p.rest===0?"Aus":p.rest+" Rest"}</small></th>`).join("")}</tr></thead><tbody>${rows.map(renderRow).join("")}</tbody></table></div>${checkoutGapNoticeMarkup()}<div class="wrc-match-notes"><span>Grün = Bestwert · 50+/75+/100+ zählen ab der jeweiligen Marke (überlappend).</span><span>Finishquote = genau auf 0 / direkte Ein-Dart-Chancen. – = nicht vorhanden.</span></div></section>`;
   }
 
   function winnerMarkup() {
@@ -669,6 +678,7 @@
     });
     mount.querySelector("[data-start-game]")?.addEventListener("click", launchGame);
     mount.querySelector("[data-caller-stats]")?.addEventListener("click", () => window.WRCOpenSharedDartStatistics?.());
+    mount.querySelector("[data-caller-gap-podium]")?.addEventListener("click", () => window.WRCDartCheckoutGap?.openPodium(state.mode));
     mount.querySelector("[data-rematch]")?.addEventListener("click", startGame);
     mount.querySelector("[data-play-placements]")?.addEventListener("click", continuePlacements);
     mount.querySelector("[data-finish-by-score]")?.addEventListener("click", finishByCurrentScore);
@@ -730,6 +740,7 @@
     state.saving = false;
     state.saved = false;
     state.savedGameId = null;
+    state.checkoutGapNotice = null;
     state.saveError = "";
     state.screen = "game";
     clearSavedGame();
@@ -1133,6 +1144,13 @@
     if (typeof window.WRCRefreshDartHistory === "function") await window.WRCRefreshDartHistory();
     if (typeof window.loadDartStatistics === "function") window.loadDartStatistics();
     window.dispatchEvent(new CustomEvent("wrc:dart-game-saved", { detail: { mode: state.mode } }));
+    try {
+      const gap=await window.WRCDartCheckoutGap?.confirmedRank(game.id);
+      if(gap && generation===saveGeneration && state.completed && state.saved && String(state.savedGameId)===String(game.id)) {
+        state.checkoutGapNotice=gap;
+        render();
+      }
+    } catch(error) { console.warn("WRC Checkout-Rekord konnte nicht bestätigt werden",error); }
   }
 
   function snapshot(removedLabel) {
@@ -1182,6 +1200,7 @@
     state.saving = false;
     state.saved = false;
     state.savedGameId = null;
+    state.checkoutGapNotice = null;
     state.saveError = "";
     state.transition = null;
     state.lastInput = null;

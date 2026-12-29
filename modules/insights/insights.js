@@ -191,16 +191,18 @@
   register('games', ({result,inYear,options}) => {
     if(!Array.isArray(options.games))return [];
     return result.players.flatMap(p=>{
-      const games=new Map(options.games.filter(g=>(options.archiveVersion!==5||g.kind==='uno')&&g.player===p.name&&inYear(g.date)&&g.place>=1&&g.place<=6).map(g=>[g.kind+':'+g.id,g]));
-      return games.size?[{id:'games',player:p.name,value:games.size,unit:options.archiveVersion===5?'gespeicherte UNO-Partien':'gespeicherte Dart-/UNO-Partien',label:'Auch am Spieltisch dabei.',text:[...games.values()].filter(g=>g.place===1).length+' davon auf Platz 1. Aus gespeicherten Ergebnissen.',from:result.year+'-01-01',through:result.through,occasions:['personal-wrapped','team-wrapped','birthday','christmas','honor','message']}]:[];
+      const games=new Map(options.games.filter(g=>(!(options.archiveVersion>=5)||g.kind==='uno')&&g.player===p.name&&inYear(g.date)&&g.place>=1&&g.place<=6).map(g=>[g.kind+':'+g.id,g]));
+      return games.size?[{id:'games',player:p.name,value:games.size,unit:options.archiveVersion>=5?'gespeicherte UNO-Partien':'gespeicherte Dart-/UNO-Partien',label:'Auch am Spieltisch dabei.',text:[...games.values()].filter(g=>g.place===1).length+' davon auf Platz 1. Aus gespeicherten Ergebnissen.',from:result.year+'-01-01',through:result.through,occasions:['personal-wrapped','team-wrapped','birthday','christmas','honor','message']}]:[];
     });
   });
   // Archive v5 captures saved placements and exact x01 throw rows in the same server snapshot.
   // Live occasions use dated saved placements, never estimates or draft games.
   register('dart', ({result,inYear,options}) => {
-    const archived=options.archiveVersion===5;
+    const archived=options.archiveVersion>=5;
     const rows=archived?options.games:options.liveDartGames;
     if(!Array.isArray(rows))return [];
+    const gapHighlights=options.archiveVersion===6 && root.WRCDartCheckoutGap && Array.isArray(options.dart_gap_history)
+      ?root.WRCDartCheckoutGap.yearHighlights(root.WRCDartCheckoutGap.archivedRecords(options.dart_gap_history),result.year,result.through):[];
     return result.players.flatMap(p=>{
       const games=new Map(rows.filter(g=>g.kind==='dart'&&g.player===p.name&&inYear(g.date)&&g.place>=1&&g.place<=6).map(g=>[String(g.id),g]));
       if(!games.size)return [];
@@ -215,6 +217,7 @@
         first9Games:avg?.first9.starts??0,first12Games:avg?.first12.starts??0,
         ...(options.personalStoryVersion>=3&&archived&&root.WRCDartAverage?.wrappedHighlights&&Array.isArray(options.dart_throws)
           ?{spotlight:root.WRCDartAverage.wrappedHighlights(p.name,options.dart_throws,gameRows)}:{}),
+        ...(options.archiveVersion===6?{checkoutGaps:gapHighlights.filter(g=>g.lastPlayers.includes(p.name))}:{}),
         from,through,date:[...games.values()].map(g=>g.date).sort().at(-1),
         occasions:archived?['personal-wrapped','team-wrapped']:['christmas','honor','message']}];
     });

@@ -205,3 +205,14 @@
 #dartStatsPanel .dart-gap-visits{display:grid;gap:0}
 #dartStatsPanel .dart-gap-visits>div{display:flex;align-items:center;justify-content:space-between;gap:6px;border-bottom:1px solid var(--ds-border,rgba(148,163,184,.24));padding:8px 0;font-size:.81rem}
 #dartStatsPanel .dart-gap-visits small{display:block;color:var(--ds-muted,#aabbd0);margin-top:3px}
+
+#dartStatsPanel article.dart-gap-step{cursor:default}
+#dartStatsPanel .dart-gap-links{display:grid;gap:3px;width:100%;min-width:0}
+#dartStatsPanel .dart-gap-link{font:inherit;font-size:.73rem;color:var(--ds-text);border:0;background:transparent;text-decoration:underline;text-underline-offset:2px;cursor:pointer;padding:7px 3px;min-height:36px;width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.15}
+#dartStatsPanel .dart-gap-link:focus-visible{outline:2px solid var(--ds-accent);outline-offset:1px;border-radius:6px}
+#dartStatsPanel .dart-gap-plinth .dart-gap-links{flex:0 0 auto}
+
+/* Align the steps even when a score has several source matches. */
+#dartStatsPanel .dart-gap-plinth{height:calc(var(--height) + 60px);min-height:0;justify-content:flex-end}
+#dartStatsPanel .dart-gap-plinth .dart-gap-links{max-height:calc(var(--height) + 19px);overflow:auto;overscroll-behavior:contain}
+#dartStatsPanel .dart-gap-plinth .dart-gap-link{min-height:30px;padding:5px 3px}

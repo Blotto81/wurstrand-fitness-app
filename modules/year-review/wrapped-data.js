@@ -2,7 +2,7 @@
   'use strict';
   const flights=new Map();
   const key=(year,player,mode)=>`wrcWrapped_v1_${year}_${player}_${mode}`;
-  function valid(data,year,player,mode){return data&&data.year===year&&data.player===player&&data.mode===mode&&typeof data.available==='boolean'&&(!data.available||([1,2,3,4,5].includes(data.snapshot?.version)&&data.snapshot.year===year&&data.snapshot.through===`${year}-12-23`&&Array.isArray(data.snapshot.entries)&&Array.isArray(data.snapshot.players)&&(data.snapshot.version!==5||(Array.isArray(data.snapshot.dart_games)&&Array.isArray(data.snapshot.dart_throws)))));}
+  function valid(data,year,player,mode){return data&&data.year===year&&data.player===player&&data.mode===mode&&typeof data.available==='boolean'&&(!data.available||([1,2,3,4,5,6].includes(data.snapshot?.version)&&data.snapshot.year===year&&data.snapshot.through===`${year}-12-23`&&Array.isArray(data.snapshot.entries)&&Array.isArray(data.snapshot.players)&&(data.snapshot.version<5||(Array.isArray(data.snapshot.dart_games)&&Array.isArray(data.snapshot.dart_throws)))&&(data.snapshot.version!==6||Array.isArray(data.snapshot.dart_gap_history))));}
   function inSeason(year,date=new Date(),earliest=year>=2027?27:25){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date);const get=t=>Number(parts.find(p=>p.type===t).value);return get('year')===year&&get('month')===12&&get('day')>=earliest;}
   // Announcements are independent of Christmas, including already unlocked 2026 shows.
   function noticeAllowed(year,serverDate,date=new Date()){

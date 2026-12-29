@@ -29,3 +29,28 @@ assert.equal(both[0].lastPlayers.join(","),"B,C","Ties on the same game share on
 assert.equal(both[1].id,"1");
 assert.equal(records([{...game,mode:"Cricket"}],darts).length,0);
 console.log("Checkout-gap record tests passed.");
+
+const G=context.window.WRCDartCheckoutGap;
+const duplicate={...tie,id:3,game_date:"2027-01-03",dart_results:tie.dart_results.map(r=>({...r,player:r.player==="B"?"D":r.player}))};
+const moved=tieDarts.map(d=>({...d,game_id:3,player:d.player==="B"?"D":d.player}));
+const tiedRecords=records([game,tie,duplicate],[...darts,...tieDarts,...moved]);
+const podium=G.podium(tiedRecords,"301");
+assert.equal(podium.length,2);
+assert.equal(podium[0].rank,1);
+assert.equal(podium[0].games.length,2);
+assert.equal(podium[0].players.join(","),"B,C,D");
+assert.equal(podium[1].rank,2);
+assert.equal(G.rank(tiedRecords,"3").rank,1);
+assert.equal(G.rank(tiedRecords,"3").tied,true);
+assert.equal(G.rank(tiedRecords,"1").rank,2);
+const compact=[game,tie,duplicate].map(g=>({...g,throws:[...darts,...tieDarts,...moved].filter(d=>d.game_id===g.id).map(d=>[d.player,d.turn_number,d.dart_position,d.scored_value,d.is_bust])}));
+assert.equal(JSON.stringify(G.archivedRecords(compact).map(r=>[r.id,r.remaining])),JSON.stringify(tiedRecords.map(r=>[r.id,r.remaining])));
+const gap=(id,date,remaining,lastPlayers,mode="501")=>({id:String(id),date,mode,remaining,lastPlayers,winner:"A"});
+const history=[gap(1,"2026-01-01",180,["B"]),gap(2,"2026-02-01",200,["C"]),gap(3,"2026-03-01",225,["D"]),gap(4,"2027-01-01",252,["B"]),gap(5,"2027-02-01",252,["C"]),gap(6,"2027-02-02",250,["D"]),gap(7,"2028-01-01",300,["B"])];
+const highlights=G.yearHighlights(history,2027,"2027-12-23");
+assert.equal(highlights.length,2);
+assert.equal(highlights[0].tied,false);assert.equal(highlights[1].tied,true);
+assert.equal(G.yearHighlights(history,2028,"2028-12-23")[0].remaining,300);
+assert.equal(G.yearHighlights(history,2027,"2027-01-02").length,1);
+assert.equal(G.yearHighlights([gap(1,"2027-01-01",252,["B"])],2027,"2027-12-23").length,0,"first isolated game is not a notable established record");
+console.log("Shared ranks and rare frozen all-time highlights passed.");
