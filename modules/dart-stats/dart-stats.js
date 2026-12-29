@@ -24,6 +24,7 @@
   let checkoutGapMode = "501";
   let checkoutGaps = [];
   let checkoutFinishes = [];
+  let lowestRounds = [];
 
   const escapeHtml = value => String(value)
     .replaceAll("&", "&amp;")
@@ -423,7 +424,7 @@
 
   // Replay chronological, validated visits once. The gap freezes at the first checkout;
   // every subsequent actual checkout has its own complete prefix and dart count.
-  function replayCheckoutGames(games, throws) {
+  function replayCheckoutGames(games, throws, includeLowest=false) {
     const byGame = new Map();
     const legalScores = new Set([0,25,50,...Array.from({length:20},(_,i)=>i+1).flatMap(n=>[n,n*2,n*3])]);
     for (const dart of throws) {
@@ -431,7 +432,7 @@
       if (!byGame.has(id)) byGame.set(id, []);
       byGame.get(id).push(dart);
     }
-    const records = [], finishes = [];
+    const records = [], finishes = [], scoringRounds = [];
     for (const game of games) {
       const mode = /^WRC Caller (301|501)$/i.exec(String(game.mode || ""))?.[1];
       if (!mode || !Array.isArray(game.dart_results)) continue;
@@ -491,11 +492,59 @@
           checkout:start,dartsUsed:counts.get(player),route:ordered.map(d=>d.base_value==null?String(d.scored_value):achievementFieldLabel(d)),
           values:ordered.map(d=>Number(d.scored_value)),visits:visits.filter(v=>v.player===player)});
       }
+      // Only a prefix of a saved game with a verified winner may contribute.
+      // A real zero-scoring visit is different from a rolled-back bust.
+      if(includeLowest && winner)for(const v of visits){
+        if(v.bust||v.rest<=0||v.darts.length!==3)continue;
+        scoringRounds.push({id:String(game.id),mode,date:String(game.game_date||game.created_at||"").slice(0,10),
+          player:v.player,turn:v.turn,score:v.start-v.rest});
+      }
     }
     return {gaps:records.sort((a,b) => b.remaining-a.remaining || a.date.localeCompare(b.date) ||
-      a.id.localeCompare(b.id,"de",{numeric:true})),finishes};
+      a.id.localeCompare(b.id,"de",{numeric:true})),finishes,scoringRounds};
   }
   function checkoutGapRecords(games,throws){return replayCheckoutGames(games,throws).gaps;}
+
+  // The three lowest *different* scores, not three arbitrary visits.
+  // Counts include every matching validated visit and every saved participant.
+  function lowestRoundGroups(rounds){
+    const groups=new Map();
+    for(const round of rounds){
+      if(!Number.isInteger(round.score)||round.score<0)continue;
+      if(!groups.has(round.score))groups.set(round.score,new Map());
+      const names=groups.get(round.score);
+      names.set(round.player,(names.get(round.player)||0)+1);
+    }
+    return [...groups].sort((a,b)=>a[0]-b[0]).slice(0,3).map(([score,names],i)=>({
+      rank:i+1,score,players:[...names].map(([player,count])=>({player,count})).sort((a,b)=>b.count-a.count||a.player.localeCompare(b.player,"de"))
+    }));
+  }
+  window.WRCDartLowestRounds=Object.freeze({
+    records:(games,darts)=>replayCheckoutGames(games,darts,true).scoringRounds,
+    groups:lowestRoundGroups
+  });
+
+  // Dedicated overview only: no dashboard, occasion provider or archived story.
+  function renderLowestRounds(){
+    const overview=document.getElementById("dartStatsOverview");
+    if(!overview)return;
+    let section=document.getElementById("dartLowestRounds");
+    if(!dataReady || !lowestRounds.length){section?.remove();return;}
+    if(!section){
+      section=document.createElement("section");section.id="dartLowestRounds";
+      section.className="dart-stats-section dart-lowest-section";
+      section.setAttribute("aria-label","Niedrigste Drei-Dart-Aufnahmen aller Zeiten");
+      const recent=overview.querySelector(":scope > details.dart-stats-section");
+      if(recent)overview.insertBefore(section,recent);else overview.append(section);
+    }
+    section.innerHTML=`<div class="dart-gap-header"><h3>Niedrigste Aufnahmen</h3><span>All Time · 301/501</span></div>
+      <p class="dart-content-note">3 geworfene Darts, ohne Finish und ohne Überwerfen. Fehlwürfe zählen mit.</p>
+      <div class="dart-lowest-podium" aria-label="Top drei niedrigste unterschiedliche Punktzahlen">${lowestRounds.map(g=>`<article data-rank="${g.rank}" class="dart-lowest-step" aria-label="Platz ${g.rank}: ${g.score} Punkte">
+        <div class="dart-lowest-value"><strong>${g.score}</strong><small>Punkte</small></div>
+        <div class="dart-lowest-plinth"><b>${g.rank}</b></div>
+        <ul class="dart-lowest-names">${g.players.map(p=>`<li><span>${escapeHtml(p.player)}</span><b>${p.count}×</b></li>`).join("")}</ul>
+      </article>`).join("")}</div>`;
+  }
 
   // Keep the award lists on distinct scores, with no arbitrary tie-breaks.
   function achievementGroups(records,mode,metric,players=PLAYERS) {
@@ -860,6 +909,7 @@
   }
 
   function render(focusSelector = null) {
+    renderLowestRounds();
     const mount = document.getElementById("dartThrowStats");
     if (!mount) return;
     if (!dataReady) {
@@ -940,8 +990,9 @@
           fetchAll("dart_games", "id,game_date,mode,created_at,dart_results(player,place)", "id")
         ]);
         cachedGames.sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||""))||String(b.id).localeCompare(String(a.id),"de",{numeric:true}));
-        const replay=replayCheckoutGames(cachedGames,cachedThrows);
+        const replay=replayCheckoutGames(cachedGames,cachedThrows,true);
         checkoutGaps=replay.gaps; checkoutFinishes=replay.finishes;
+        lowestRounds=lowestRoundGroups(replay.scoringRounds);
         try { fitnessSessions=await fetchAll("dart_fitness_sessions","id,ended_at,events,session_summary","ended_at"); } catch(e) { console.warn(e); }
         dataReady=true; loadFailed=false;
         render();
