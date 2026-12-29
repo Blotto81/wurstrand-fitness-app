@@ -58,7 +58,7 @@
     t.calendarDays=new Set(archive.filter(e=>members.includes(e.person)&&inYear(e.date)&&score(e).total>0).map(e=>e.date)).size;
     t.dailyCount=Array.isArray(options.dailys)?result.players.reduce((s,p)=>s+p.dailyCount,0):null;t.patches=result.players.reduce((s,p)=>s+p.patches.length,0);t.records=result.players.reduce((s,p)=>s+p.records.length,0);
     for(const p of result.players){for(const [id,value,unit] of [['steps',p.steps,'Schritte'],['bike',p.bike,'km auf dem Rad'],['bonus-series',p.bonusStreak,'verdiente Bonustage in einer Serie'],['patches',p.patches.length,'neue Patches']])if(value>0)result.facts.push({id,player:p.name,from:start,through:end,value,unit,occasions:['birthday','christmas','personal-wrapped','team-wrapped','honor','message']});}
-    for(const [id,provider] of providers){const facts=provider({result,archive,inYear,options});for(const f of facts||[])if(members.includes(f.player)&&Number.isFinite(f.value)&&f.value>0&&(!f.date||inYear(f.date)))result.facts.push({...f,provider:id});}
+    for(const [id,provider] of providers){const facts=provider({result,archive,inYear,options});for(const f of facts||[])if(members.includes(f.player)&&Number.isFinite(f.value)&&f.value>0&&(!f.date||inYear(f.date)||(!options.archiveVersion&&f.scope==="occasion-window"&&dateOK(f.date)&&f.date<=end)))result.facts.push({...f,provider:id});}
     result.awards=awards(result);
     if(options.personalStoryVersion>=2){
       personalEditorial(result,archive,score);
@@ -201,7 +201,7 @@
     const archived=options.archiveVersion>=5;
     const rows=archived?options.games:options.liveDartGames;
     if(!Array.isArray(rows))return [];
-    const gapHighlights=options.archiveVersion===6 && root.WRCDartCheckoutGap && Array.isArray(options.dart_gap_history)
+    const gapHighlights=options.archiveVersion>=6 && root.WRCDartCheckoutGap && Array.isArray(options.dart_gap_history)
       ?root.WRCDartCheckoutGap.yearHighlights(root.WRCDartCheckoutGap.archivedRecords(options.dart_gap_history),result.year,result.through):[];
     return result.players.flatMap(p=>{
       const games=new Map(rows.filter(g=>g.kind==='dart'&&g.player===p.name&&inYear(g.date)&&g.place>=1&&g.place<=6).map(g=>[String(g.id),g]));
@@ -217,10 +217,26 @@
         first9Games:avg?.first9.starts??0,first12Games:avg?.first12.starts??0,
         ...(options.personalStoryVersion>=3&&archived&&root.WRCDartAverage?.wrappedHighlights&&Array.isArray(options.dart_throws)
           ?{spotlight:root.WRCDartAverage.wrappedHighlights(p.name,options.dart_throws,gameRows)}:{}),
-        ...(options.archiveVersion===6?{checkoutGaps:gapHighlights.filter(g=>g.lastPlayers.includes(p.name))}:{}),
+        ...(options.archiveVersion>=6?{checkoutGaps:gapHighlights.filter(g=>g.lastPlayers.includes(p.name))}:{}),
         from,through,date:[...games.values()].map(g=>g.date).sort().at(-1),
         occasions:archived?['personal-wrapped','team-wrapped']:['christmas','honor','message']}];
     });
+  });
+  // Positive darts achievements are additional *candidates*, not mandatory
+  // scenes or collectible titles. V7 archives the exact dated throw source.
+  register('dart-achievements', ({result,options}) => {
+    const A=root.WRCDartAchievements,archived=options.archiveVersion>=7;
+    if(!A||(!archived&&(options.archiveVersion||!Array.isArray(options.liveCheckoutRecords))))return [];
+    const records=archived?A.archivedRecords(options.dart_gap_history):options.liveCheckoutRecords;
+    const previous=new Date(result.through+'T12:00:00Z');previous.setUTCDate(previous.getUTCDate()-365);
+    const from=archived?result.year+'-01-01':previous.toISOString().slice(0,10);
+    const candidates=A.highlights(records,from,result.through,archived?result.players.map(p=>p.name):undefined);
+    return candidates.map(c=>({...c,achievementId:c.id,id:'dart-'+c.metric+'-'+c.id+'-'+c.player,
+      from,through:result.through,scope:archived?'year':'occasion-window',
+      unit:c.metric==='checkout'?'Punkte beim Finish':'Darts bis auf 0',
+      label:c.metric==='checkout'?'High Finish':'Kürzestes Leg',
+      text:c.metric==='checkout'?c.value+' Punkte in einer Aufnahme ausgecheckt.':c.value+' Darts für '+c.mode+' auf 0.',
+      occasions:archived?['personal-wrapped','team-wrapped']:['birthday','christmas','honor']}));
   });
   register('halloween', ({result,inYear,options}) => {
     const rows=Array.isArray(options.halloween)?options.halloween:[];
@@ -232,7 +248,13 @@
     ? root.WRCDashboardStoryCore.facts(context) : []);
   function highlight(player,entries,through,context={}){
     const year=Number(through.slice(0,4));const r=build({...context,year,through,entries,players:[player]});const p=r.players[0];
-    const extra=r.facts.find(f=>f.player===player&&f.provider&&f.occasions?.includes(context.occasion||'message'));
+    const occasion=context.occasion||'message';
+    const achievement=r.facts.find(f=>f.player===player&&f.provider==='dart-achievements'&&f.occasions?.includes(occasion));
+    const extra=r.facts.find(f=>f.player===player&&f.provider&&f.provider!=='dart-achievements'&&f.occasions?.includes(occasion));
+    if(achievement&&(achievement.team||(!extra&&p.bonusStreak<7&&!p.patches.length))){
+      const a=achievement,d=new Date(a.date+'T12:00:00Z').toLocaleDateString('de-DE',{day:'numeric',month:'long',timeZone:'UTC'});
+      return a.metric==='checkout'?player+', am '+d+' hast du '+a.value+' Punkte in einer Aufnahme gecheckt. Was für ein Finish!':player+', am '+d+' hast du '+a.mode+' in nur '+a.value+' Darts ausgecheckt. Stark am Oche!';
+    }
     if(extra)return `${player}, ${fmt(extra.value)} ${extra.unit} dieses Jahr. Schön, dass du unsere Runde mit Leben füllst.`;
     if(p.bonusStreak>=7)return `${player}, ${fmt(p.bonusStreak)} selbst verdiente Bonustage in deiner längsten Serie dieses Jahres – dein Grill kann offenbar Überstunden. ${p.streakRecord?'Dein Serienrekord bis heute: '+fmt(p.streakRecord.value)+' verdiente Bonustage. ':''}${p.patches.length?fmt(p.patches.length)+' neue Patches sind dazugekommen.':''}`;
     if(p.patches.length)return `${player}, ${fmt(p.patches.length)} neue Patches dieses Jahr. Die hast du dir verdient. Bertha hat mitgezählt.`;

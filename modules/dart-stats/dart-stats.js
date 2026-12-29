@@ -23,6 +23,7 @@
   let fitnessSessions = [];
   let checkoutGapMode = "501";
   let checkoutGaps = [];
+  let checkoutFinishes = [];
 
   const escapeHtml = value => String(value)
     .replaceAll("&", "&amp;")
@@ -50,6 +51,7 @@
     return `${Number(dart.multiplier) === 3 ? "T" : Number(dart.multiplier) === 2 ? "D" : ""}${dart.base_value}`;
   }
 
+  const achievementFieldLabel=d=>Number(d.base_value)===25&&Number(d.multiplier)===2?"Doppelbull":fieldLabel(d);
   function mostCommon(values) {
     if (!values.length) return null;
     const counts = new Map();
@@ -419,9 +421,9 @@
     return '<section class="dart-visual-insights" style="padding:12px"><h4>🎯 Fehlwürfe &amp; Überwerfen</h4><div style="'+grid+'">'+tile("miss","Fehlwürfe (Miss)",total.misses+" von "+total.darts+" Pfeilen")+tile("bust","Überwerfen (Bust)",total.visits?total.busts+" von "+total.visits+" Aufnahmen":"Keine 301/501-Aufnahmen")+'</div>'+(people.length>1?'<div style="'+card+';margin-top:10px"><strong>Spielervergleich</strong><div style="display:grid;grid-template-columns:minmax(0,1.2fr) 1fr 1fr;gap:8px;margin-top:8px"><small>Spieler</small><small style="color:'+colors.miss+'">Fehlwürfe</small><small style="color:'+colors.bust+'">Überwerfen</small>'+people.map(p=>'<strong style="overflow-wrap:anywhere">'+escapeHtml(p.name)+'</strong><span>'+value(p,"miss")+'</span><span>'+value(p,"bust")+'</span>').join("")+'</div></div>':"")+(daily.length>1?'<details class="dart-stat-disclosure" data-dart-detail="accuracy-trend"><summary>Entwicklung &amp; letzter Spieltag</summary>'+chart("miss")+chart("bust")+'<h4 style="margin:14px 0 8px">Letzter Spieltag im Vergleich</h4><div style="'+grid+'">'+compare("miss")+compare("bust")+'</div></details>':"")+'<small style="display:block;margin-top:10px;opacity:.75">Fehlwürfe: Anteil aller Pfeile ohne Punkte. Überwerfen: Anteil der 301/501-Aufnahmen, die unter 0 führen.</small></section>';
   }
 
-  // Replay the shared, chronological visit log only up to the FIRST checkout.
-  // Never infer a score from the eventual finishing order or a later visit.
-  function checkoutGapRecords(games, throws) {
+  // Replay chronological, validated visits once. The gap freezes at the first checkout;
+  // every subsequent actual checkout has its own complete prefix and dart count.
+  function replayCheckoutGames(games, throws) {
     const byGame = new Map();
     const legalScores = new Set([0,25,50,...Array.from({length:20},(_,i)=>i+1).flatMap(n=>[n,n*2,n*3])]);
     for (const dart of throws) {
@@ -429,7 +431,7 @@
       if (!byGame.has(id)) byGame.set(id, []);
       byGame.get(id).push(dart);
     }
-    const records = [];
+    const records = [], finishes = [];
     for (const game of games) {
       const mode = /^WRC Caller (301|501)$/i.exec(String(game.mode || ""))?.[1];
       if (!mode || !Array.isArray(game.dart_results)) continue;
@@ -447,11 +449,12 @@
       }
       const scores = new Map(names.map(name => [name, Number(mode)]));
       const visits = [];
+      const counts=new Map(names.map(name=>[name,0]));
       let winner = null, expected = 1, valid = true;
       for (const [turn, group] of [...turns].sort((a,b) => a[0]-b[0])) {
         const ordered = group.slice().sort((a,b) => Number(a.dart_position)-Number(b.dart_position));
         const player = ordered[0]?.player;
-        if (turn !== expected++ || !scores.has(player) || ordered.length > 3 ||
+        if (turn !== expected++ || !scores.has(player) || scores.get(player)===0 || ordered.length > 3 ||
             ordered.some((dart,i) => dart.player !== player || Number(dart.dart_position) !== i+1)) {
           valid = false; break;
         }
@@ -472,18 +475,68 @@
         }
         if (!valid || (!bust && !finish && ordered.length!==3 && !turns.has(turn+1))) { valid=false; break; }
         scores.set(player,rest);
+        counts.set(player,counts.get(player)+ordered.length);
         visits.push({turn,player,start,rest,bust,darts:ordered});
-        if (finish) { winner=player; break; }
+        if (!finish) continue;
+        const id=String(game.id), date=String(game.game_date||game.created_at||"").slice(0,10);
+        if (!winner) {
+          if (player!==winners[0].player) break;
+          winner=player;
+          const standings = results.map(row => ({player:row.player,rest:scores.get(row.player),place:Number(row.place)}))
+            .sort((a,b) => a.rest-b.rest || a.player.localeCompare(b.player,"de"));
+          const remaining = Math.max(...standings.map(row => row.rest));
+          records.push({id,mode,date,winner,remaining,lastPlayers:standings.filter(row=>row.rest===remaining).map(row=>row.player),standings,visits:visits.slice()});
+        }
+        finishes.push({id,mode,date,player,place:Number(results.find(r=>r.player===player)?.place),
+          checkout:start,dartsUsed:counts.get(player),route:ordered.map(d=>d.base_value==null?String(d.scored_value):achievementFieldLabel(d)),
+          values:ordered.map(d=>Number(d.scored_value)),visits:visits.filter(v=>v.player===player)});
       }
-      if (!valid || winner!==winners[0].player) continue;
-      const standings = results.map(row => ({player:row.player,rest:scores.get(row.player),place:Number(row.place)}))
-        .sort((a,b) => a.rest-b.rest || a.player.localeCompare(b.player,"de"));
-      const remaining = Math.max(...standings.map(row => row.rest));
-      records.push({id:String(game.id),mode,date:String(game.game_date||game.created_at||"").slice(0,10),winner,
-        remaining,lastPlayers:standings.filter(row=>row.rest===remaining).map(row=>row.player),standings,visits});
     }
-    return records.sort((a,b) => b.remaining-a.remaining || a.date.localeCompare(b.date) ||
-      a.id.localeCompare(b.id,"de",{numeric:true}));
+    return {gaps:records.sort((a,b) => b.remaining-a.remaining || a.date.localeCompare(b.date) ||
+      a.id.localeCompare(b.id,"de",{numeric:true})),finishes};
+  }
+  function checkoutGapRecords(games,throws){return replayCheckoutGames(games,throws).gaps;}
+
+  // Keep the award lists on distinct scores, with no arbitrary tie-breaks.
+  function achievementGroups(records,mode,metric,players=PLAYERS) {
+    const groups=new Map();
+    const key=metric==="checkout"?"checkout":"dartsUsed";
+    for(const f of records)if(f.mode===String(mode)&&players.includes(f.player)){
+      const n=f[key];if(!groups.has(n))groups.set(n,[]);groups.get(n).push(f);
+    }
+    return [...groups].sort((a,b)=>key==="checkout"?b[0]-a[0]:a[0]-b[0]).slice(0,3).map(([value,games],i)=>({
+      rank:i+1,value,games,players:[...new Set(games.map(g=>g.player))]
+    }));
+  }
+  function personalAchievements(records,mode,players=PLAYERS){
+    return players.map(player=>({player,checkout:achievementGroups(records,mode,"checkout",[player])[0]||null,
+      short:achievementGroups(records,mode,"dartsUsed",[player])[0]||null}));
+  }
+  // An editorial candidate, not an automatic award. Compare with established
+  // personal/team history through the requested cutoff, and keep modes separate.
+  function achievementHighlights(records,from,through,players=PLAYERS){
+    const scope=records.filter(f=>f.date&&f.date<=through&&players.includes(f.player));
+    const sorted=scope.slice().sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id,"de",{numeric:true}));
+    const output=[];
+    for(const mode of ["501","301"])for(const metric of ["checkout","dartsUsed"]){
+      const inMode=sorted.filter(f=>f.mode===mode);
+      const cmp=metric==="checkout"?(a,b)=>a-b:(a,b)=>b-a;
+      for(const f of inMode.filter(f=>f.date>=from)){
+        const personal=inMode.filter(x=>x.player===f.player),prior=personal.filter(x=>x.date<f.date||(x.date===f.date&&x.id.localeCompare(f.id,"de",{numeric:true})<0));
+        const teamPrior=inMode.filter(x=>x.date<f.date||(x.date===f.date&&x.id.localeCompare(f.id,"de",{numeric:true})<0));
+        const value=f[metric],best=xs=>xs.reduce((v,x)=>v==null||cmp(x[metric],v)>0?x[metric]:v,null);
+        const personalBest=best(personal),teamBest=best(inMode),previous=best(prior),teamPrevious=best(teamPrior);
+        const personalRecord=prior.length>=3&&value===personalBest&&cmp(value,previous)>=0;
+        const teamRecord=teamPrior.length>=3&&value===teamBest&&cmp(value,teamPrevious)>=0;
+        const impressive=metric==="checkout"?value>=60:value<=Math.ceil(Number(mode)/15);
+        const improvement=previous==null?0:cmp(value,previous);
+        if(!(teamRecord||personalRecord)||!(impressive||(metric==="checkout"?improvement>=15:improvement>=3)))continue;
+        output.push({id:f.id,mode,date:f.date,player:f.player,metric,value,route:f.route,values:f.values,
+          personal:personalRecord,team:teamRecord,tied:teamRecord?value===teamPrevious:value===previous,
+          priority:(teamRecord?2:1)+(metric==="checkout"?Math.min(1,value/120):Math.min(1,Number(mode)/value/30))+(improvement>0?.15:0)});
+      }
+    }
+    return output.sort((a,b)=>b.priority-a.priority||b.date.localeCompare(a.date)||a.id.localeCompare(b.id,"de",{numeric:true}));
   }
 
   // Dense ranking: all games on the same score share a step; retain source
@@ -510,14 +563,18 @@
 
   // Versioned compact archive source: full saved games up to the annual cutoff,
   // including guests' visits so omitted turns cannot fabricate a gap.
-  function archivedGapRecords(history) {
-    if (!Array.isArray(history)) return [];
+  function replayArchivedCheckouts(history) {
+    if (!Array.isArray(history)) return {gaps:[],finishes:[]};
     const games=history.filter(g=>Array.isArray(g.dart_results)&&Array.isArray(g.throws));
-    const darts=games.flatMap(g=>g.throws.filter(t=>Array.isArray(t)&&t.length===5).map(t=>({
-      game_id:g.id,player:t[0],turn_number:t[1],dart_position:t[2],scored_value:t[3],is_bust:t[4]
+    const darts=games.flatMap(g=>g.throws.filter(t=>Array.isArray(t)&&[5,7].includes(t.length)).map(t=>({
+      game_id:g.id,player:t[0],turn_number:t[1],dart_position:t[2],scored_value:t[3],is_bust:t[4],base_value:t[5],multiplier:t[6]
     })));
-    return checkoutGapRecords(games,darts);
+    return replayCheckoutGames(games,darts);
   }
+  function archivedGapRecords(history){return replayArchivedCheckouts(history).gaps;}
+  window.WRCDartAchievements=Object.freeze({records:(games,darts)=>replayCheckoutGames(games,darts).finishes,
+    archivedRecords:history=>replayArchivedCheckouts(history).finishes,groups:achievementGroups,personal:personalAchievements,highlights:achievementHighlights,
+    refresh:async()=>{await load();return dataReady?checkoutFinishes.slice():[];}});
 
   // Only noteworthy, established all-time bests (new or equalled) at the
   // cutoff. Compare like modes, never confuse a year best with an all-time best.
@@ -571,6 +628,54 @@
         <div class="dart-gap-plinth"><b>${group.rank}</b><div class="dart-gap-links">${group.games.map((record,i)=>link(record,group.games.length===1?"Spiel":record.lastPlayers.join(" & ")+" · "+gapDate(record.date).slice(0,6)+(group.games.filter(g=>g.date===record.date).length>1?" #"+record.id:""))).join("")}</div></div></article>`).join("")}</div>`:"<p class='dart-gap-empty'>Noch keine vollständig protokollierte "+checkoutGapMode+"-Partie.</p>"}
       <small class="dart-gap-source">${records.length} auswertbare ${records.length===1?"Partie":"Partien"} · Gleichstände teilen den Platz, je Partie ein Wert.</small>
     </section>`;
+  }
+
+  const achievementKey=f=>encodeURIComponent(JSON.stringify([f.id,f.player]));
+  function achievementLink(f,label,extra=""){
+    return `<button type="button" class="dart-ach-link" data-achievement-game="${escapeHtml(achievementKey(f))}" aria-label="${escapeHtml(f.player+", Partie vom "+gapDate(f.date)+", "+label)}">${escapeHtml(label)} ↗${extra?`<small>${escapeHtml(extra)}</small>`:""}</button>`;
+  }
+  function checkoutAchievements() {
+    const mode=checkoutGapMode;
+    const records=checkoutFinishes.filter(f=>f.mode===mode&&PLAYERS.includes(f.player));
+    const top=achievementGroups(records,mode,"dartsUsed");
+    const personal=personalAchievements(records,mode);
+    const cell=(group,metric)=>{
+      if(!group)return '<span class="dart-ach-none">–</span>';
+      const games=group.games;
+      return `<div class="dart-ach-cell">${games.map((f,i)=>achievementLink(f,i?gapDate(f.date).slice(0,6):String(group.value),i?"":metric==="checkout"?f.route.join(" · "):"Darts")).join("")}</div>`;
+    };
+    return `<section class="dart-visual-insights dart-achievements" aria-label="All-Time-Bestleistungen">
+      <div class="dart-gap-header"><h4>Persönliche Bestleistungen</h4><span>${mode} · All Time</span></div>
+      <p class="dart-content-note">Höchster Restwert, der in einer Aufnahme auf genau 0 gebracht wurde, und die wenigsten Darts vom Spielstart bis zum Checkout. Der Modus wird oben gewählt.</p>
+      ${records.length?`<div class="dart-ach-grid" role="table" aria-label="Persönliche Bestleistungen">
+        <div role="row" class="dart-ach-head"><span role="columnheader">Spieler</span><span role="columnheader">High Finish</span><span role="columnheader">Kürzestes Leg</span></div>
+        ${personal.map(p=>`<div role="row" class="dart-ach-row"><strong role="cell" style="--ach-color:${COLORS[p.player]||"#d4b66b"}">${escapeHtml(p.player)}</strong><div role="cell">${cell(p.checkout,"checkout")}</div><div role="cell">${cell(p.short,"dartsUsed")}</div></div>`).join("")}</div>
+        <h4 class="dart-ach-sub">Kürzeste Legs · Top 3</h4>
+        <div class="dart-gap-podium dart-ach-podium" aria-label="Top drei unterschiedliche Dartanzahlen">${top.map(group=>`<article class="dart-gap-step" data-rank="${group.rank}">
+          <span class="dart-gap-player">${escapeHtml(group.players.join(" & "))}</span><strong>${group.value}</strong><small>Darts</small>
+          <div class="dart-gap-plinth"><b>${group.rank}</b><div class="dart-gap-links">${group.games.map(f=>achievementLink(f,group.games.length===1?"Spiel":f.player+" · "+gapDate(f.date).slice(0,6))).join("")}</div></div>
+        </article>`).join("")}</div>
+        <small class="dart-gap-source">${records.length} belegte Checkouts der vier WRC-Spieler · Fehlwürfe und Busts zählen bei der Dartanzahl mit. Gleichstände teilen einen Platz.</small>`:
+        '<p class="dart-gap-empty">Noch keine vollständig belegten Checkouts in diesem Modus.</p>'}
+    </section>`;
+  }
+
+  function openAchievementGame(key,trigger) {
+    const f=checkoutFinishes.find(r=>achievementKey(r)===key);
+    const host=document.getElementById("dartStatsPanel");
+    if(!f||!host)return;
+    host.querySelector(".dart-gap-dialog")?.remove();
+    const dialog=document.createElement("dialog");dialog.className="dart-gap-dialog";
+    dialog.setAttribute("aria-label","Checkout von "+f.player+" am "+gapDate(f.date));
+    dialog.innerHTML=`<div class="dart-gap-dialog-head"><div><small>${f.mode} · ${gapDate(f.date)} · Partie #${escapeHtml(f.id)}</small><h3>${escapeHtml(f.player)} auf 0</h3></div><button type="button" data-ach-close aria-label="Schließen">×</button></div>
+      <div class="dart-ach-game-summary"><div><strong>${f.checkout}</strong><small>Finish · ${escapeHtml(f.route.join(" · "))}</small></div><div><strong>${f.dartsUsed}</strong><small>geworfene Darts</small></div></div>
+      <p class="dart-content-note">${f.place>0?"Endplatz "+f.place+" · ":""}Alle belegten Würfe vom Spielstart bis zum Checkout.</p>
+      <details class="dart-stat-disclosure" open><summary>Wurfverlauf (${f.visits.length} Aufnahmen)</summary><div class="dart-gap-visits">${f.visits.map((v,i)=>`<div><span>${i+1}. Aufnahme<small>${escapeHtml(v.darts.map(achievementFieldLabel).join(" · "))}</small></span><b>${v.bust?"Bust · ":""}${v.rest} Rest</b></div>`).join("")}</div></details>`;
+    (host.querySelector(".dart-stats-page")||host).append(dialog);
+    dialog.querySelector("[data-ach-close]").addEventListener("click",()=>dialog.close());
+    dialog.addEventListener("close",()=>{dialog.remove();if(trigger?.isConnected)trigger.focus({preventScroll:true});},{once:true});
+    dialog.addEventListener("click",event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();}});
+    dialog.showModal();
   }
 
   function openGapGame(id, trigger) {
@@ -658,7 +763,7 @@
     const plot=monthly.length>=2?`<svg viewBox="0 0 320 158" style="width:100%;display:block" role="img" aria-label="Monatliche Finishquote von 0 bis 100 Prozent">${[0,25,50,75,100].map(v=>`<line x1="37" x2="305" y1="${125-v}" y2="${125-v}" stroke="currentColor" opacity=".18"/><text x="32" y="${128-v}" fill="currentColor" text-anchor="end" font-size="9">${v}%</text>`).join("")}${monthly.map((m,i)=>{const w=268/monthly.length,x=37+i*w;return `<rect x="${x+w*.15}" y="${125-m.rate}" width="${w*.7}" height="${m.rate}" rx="2" fill="#d4b66b"><title>${m.month}: ${pct(m.rate)} (${m.finishes.length}/${m.chances})</title></rect>${monthly.length<=8||i===0||i===monthly.length-1||i%Math.ceil(monthly.length/6)===0?`<text x="${x+w/2}" y="139" text-anchor="middle" fill="currentColor" font-size="9">${ml(m.month)}</text>`:""}`;}).join("")}</svg>`:"<small>Für den Verlauf sind mindestens zwei Monate mit Chancen nötig.</small>";
     const detail=(title,body)=>`<details style="${card};margin-top:10px"><summary style="cursor:pointer;font-weight:700">${title}</summary><div style="margin-top:10px">${body}</div></details>`;
     const playerDetails=players.map(p=>{const f=ranking(p.finishes)[0];return `<div style="${card}"><strong style="color:${COLORS[p.name]||"#d4b66b"}">${escapeHtml(p.name)}</strong><div style="${grid};margin-top:8px"><div><small>Direkt beim ersten Versuch</small><br><b>${pct(p.firstRate)}</b><br><small>${p.firstHits}/${p.firstChances}</small></div><div><small>Ø Pfeile bis auf 0</small><br><b>${num(p.avg)}</b></div><div><small>Bestes Finish</small><br><b>${p.best?.value??"–"}</b><br><small>${route(p.best)}</small></div><div><small>Häufigstes letztes Feld</small><br><b>${f?escapeHtml(f[0]):"–"}</b><br><small>${f?f[1]+"× · ":""}${p.high} über 100</small></div></div></div>`;}).join("");
-    return `<section class="dart-visual-insights" style="padding:12px"><h4>🎯 Finishes &amp; Checkout</h4><p class="dart-type-note">301 &amp; 501 · ohne Double-Out · ${selectedPeriod==="month"?"Dieser Monat":selectedPeriod==="last"?"Letzte Partie":"All Time"}</p>${total.chances?`<div style="${card};margin-top:8px"><div style="font-size:13px;font-weight:700">Wenn ein Dart reicht: Wie oft treffen wir genau 0?</div><div style="display:flex;align-items:center;gap:12px;margin:12px 0"><svg viewBox="0 0 104 104" style="width:100px;max-width:38%;flex:none" role="img" aria-label="Finishquote ${pct(total.rate)}"><circle cx="52" cy="52" r="44" fill="none" stroke="#64748b" stroke-opacity=".35" stroke-width="9"/><circle cx="52" cy="52" r="44" fill="none" stroke="#4ade80" stroke-width="9" stroke-dasharray="${total.rate*2.7646} 276.46" transform="rotate(-90 52 52)"/><text x="52" y="56" text-anchor="middle" fill="currentColor" font-size="17" font-weight="800">${pct(total.rate)}</text></svg><div style="min-width:0;flex:1;display:grid;gap:6px"><div><b style="color:#4ade80">✓ ${total.finishes.length}</b> <small>genau auf 0</small></div><div><b>${total.chances-total.finishes.length}</b> <small>nicht auf 0</small></div><small>${total.chances} direkte Chancen</small></div></div><details class="dart-stat-disclosure" data-dart-detail="checkout-example"><summary>Rechenbeispiel zur Finishquote</summary><small>Beispiel: 20 Rest · Wurf und neuer Rest</small><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 0;text-align:center">${[["Miss (0)","20 → 20","✗"],["5","20 → 15","✗"],["15","15 → 0","✓"]].map(([dart,rest,mark])=>`<div style="background:rgba(148,163,184,.09);border-radius:8px;padding:7px 2px"><b style="color:${mark==="✓"?"#4ade80":"#fca5a5"}">${mark} ${dart}</b><br><small>${rest}</small></div>`).join("")}</div><small><b>1 von 3 = 33,3 %</b> · Rest muss mit einem Dart machbar sein.</small></details></div>${best?`<div style="${card};margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:10px"><div><small>🏆 Höchstes Finish</small><div style="font-size:25px;font-weight:800">${best.value}</div><small>${escapeHtml(best.player)}</small></div><div style="text-align:right"><b>${route(best)}</b><br><small>in einer Aufnahme</small></div></div>`:""}<h4 style="margin:15px 0 8px">Spielervergleich</h4><div style="${card}">${players.slice().sort((a,b)=>(b.rate??-1)-(a.rate??-1)||b.chances-a.chances).map(p=>`<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${escapeHtml(p.name)}</b><b>${pct(p.rate)}</b></div>${bar(p.rate,COLORS[p.name]||"#d4b66b")}<small>${p.finishes.length} auf 0 / ${p.chances} Chancen</small></div>`).join("")}</div>${detail("Weitere Finish-Kennzahlen",`<div style="${grid}">${tile("Direkt beim ersten Versuch",pct(total.firstRate),total.firstHits+" von "+total.firstChances+" Partien mit Chance")}${tile("Ø Pfeile bis auf 0",num(total.avg),"Ab erster Chance · nur erfolgreiche Partien")}${tile("🔥 Finishes über 100",total.high,"In einer Aufnahme")}${tile("Häufigstes letztes Feld",fav?escapeHtml(fav[0]):"–",fav?fav[1]+"×":"Noch kein Finish")}</div>`)}${detail("📈 Monatsentwicklung",plot+monthly.slice(-12).reverse().map(m=>`<div style="display:flex;justify-content:space-between;gap:8px"><small>${ml(m.month)} · ${m.finishes.length}/${m.chances}</small><b>${pct(m.rate)}</b></div>`).join(""))}${detail("🎯 Beliebte Finishfelder",fields.slice(0,8).map(([label,count])=>`<div style="margin:8px 0"><div style="display:flex;justify-content:space-between"><b>${escapeHtml(label)}</b><small>${count}×</small></div>${bar(100*count/total.finishes.length,"#d4b66b")}</div>`).join("")||"<small>Noch keine Finishes.</small>")}${detail("👤 Persönliche Finish-Details",`<div style="display:grid;gap:8px">${playerDetails}</div>`)}`:`<div style="${card}">Noch keine belegten direkten Finishchancen für diese Auswahl.</div>`}${invalid?`<p class="dart-type-note">${invalid} Spieler-Partie(n) wegen widersprüchlicher Wurfdaten nicht gewertet.</p>`:""}<details style="margin-top:12px"><summary style="cursor:pointer;font-size:12px">Wie wird gerechnet?</summary><p class="dart-type-note">Eine Chance ist jeder tatsächlich geworfene Dart, dessen Restwert vor dem Wurf mit einem legalen Einzelpfeil erreichbar ist. Fehlwürfe, andere Treffer und Überwerfen zählen dann als Fehlversuch. Beim Überwerfen wird der Rest auf den Aufnahmestart zurückgesetzt. Erste Chance: erster solcher Dart je Spieler-Partie. Ø Darts: alle tatsächlich geworfenen Pfeile ab der ersten Chance bis null, nur bei beendeten Spieler-Partien. Höchstes Finish: Restwert am Anfang der erfolgreichen Aufnahme. Nicht zu Ende gespielte Partien liefern nur echte Chancen, keine erfundenen Finishes. Cricket und manuelle Ergebnisse ohne Wurfdaten sind ausgeschlossen.</p></details></section>`;
+    return `<section class="dart-visual-insights" style="padding:12px"><h4>🎯 Finishes &amp; Checkout</h4><p class="dart-type-note">301 &amp; 501 · ohne Double-Out · ${selectedPeriod==="month"?"Dieser Monat":selectedPeriod==="last"?"Letzte Partie":"All Time"}</p>${total.chances?`<div style="${card};margin-top:8px"><div style="font-size:13px;font-weight:700">Wenn ein Dart reicht: Wie oft treffen wir genau 0?</div><div style="display:flex;align-items:center;gap:12px;margin:12px 0"><svg viewBox="0 0 104 104" style="width:100px;max-width:38%;flex:none" role="img" aria-label="Finishquote ${pct(total.rate)}"><circle cx="52" cy="52" r="44" fill="none" stroke="#64748b" stroke-opacity=".35" stroke-width="9"/><circle cx="52" cy="52" r="44" fill="none" stroke="#4ade80" stroke-width="9" stroke-dasharray="${total.rate*2.7646} 276.46" transform="rotate(-90 52 52)"/><text x="52" y="56" text-anchor="middle" fill="currentColor" font-size="17" font-weight="800">${pct(total.rate)}</text></svg><div style="min-width:0;flex:1;display:grid;gap:6px"><div><b style="color:#4ade80">✓ ${total.finishes.length}</b> <small>genau auf 0</small></div><div><b>${total.chances-total.finishes.length}</b> <small>nicht auf 0</small></div><small>${total.chances} direkte Chancen</small></div></div><details class="dart-stat-disclosure" data-dart-detail="checkout-example"><summary>Rechenbeispiel zur Finishquote</summary><small>Beispiel: 20 Rest · Wurf und neuer Rest</small><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 0;text-align:center">${[["Miss (0)","20 → 20","✗"],["5","20 → 15","✗"],["15","15 → 0","✓"]].map(([dart,rest,mark])=>`<div style="background:rgba(148,163,184,.09);border-radius:8px;padding:7px 2px"><b style="color:${mark==="✓"?"#4ade80":"#fca5a5"}">${mark} ${dart}</b><br><small>${rest}</small></div>`).join("")}</div><small><b>1 von 3 = 33,3 %</b> · Rest muss mit einem Dart machbar sein.</small></details></div>${best&&(selectedPeriod!=="all"||selectedPlayers!==null)?`<div style="${card};margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:10px"><div><small>🏆 Höchstes Finish</small><div style="font-size:25px;font-weight:800">${best.value}</div><small>${escapeHtml(best.player)}</small></div><div style="text-align:right"><b>${route(best)}</b><br><small>in einer Aufnahme</small></div></div>`:""}<h4 style="margin:15px 0 8px">Spielervergleich</h4><div style="${card}">${players.slice().sort((a,b)=>(b.rate??-1)-(a.rate??-1)||b.chances-a.chances).map(p=>`<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${escapeHtml(p.name)}</b><b>${pct(p.rate)}</b></div>${bar(p.rate,COLORS[p.name]||"#d4b66b")}<small>${p.finishes.length} auf 0 / ${p.chances} Chancen</small></div>`).join("")}</div>${detail("Weitere Finish-Kennzahlen",`<div style="${grid}">${tile("Direkt beim ersten Versuch",pct(total.firstRate),total.firstHits+" von "+total.firstChances+" Partien mit Chance")}${tile("Ø Pfeile bis auf 0",num(total.avg),"Ab erster Chance · nur erfolgreiche Partien")}${tile("🔥 Finishes über 100",total.high,"In einer Aufnahme")}${tile("Häufigstes letztes Feld",fav?escapeHtml(fav[0]):"–",fav?fav[1]+"×":"Noch kein Finish")}${best&&selectedPeriod==="all"&&selectedPlayers===null?tile("Höchstes Finish gesamt",best.value,escapeHtml(best.player)+" · "+route(best)):""}</div>`)}${detail("📈 Monatsentwicklung",plot+monthly.slice(-12).reverse().map(m=>`<div style="display:flex;justify-content:space-between;gap:8px"><small>${ml(m.month)} · ${m.finishes.length}/${m.chances}</small><b>${pct(m.rate)}</b></div>`).join(""))}${detail("🎯 Beliebte Finishfelder",fields.slice(0,8).map(([label,count])=>`<div style="margin:8px 0"><div style="display:flex;justify-content:space-between"><b>${escapeHtml(label)}</b><small>${count}×</small></div>${bar(100*count/total.finishes.length,"#d4b66b")}</div>`).join("")||"<small>Noch keine Finishes.</small>")}${detail("👤 Persönliche Finish-Details",`<div style="display:grid;gap:8px">${playerDetails}</div>`)}`:`<div style="${card}">Noch keine belegten direkten Finishchancen für diese Auswahl.</div>`}${invalid?`<p class="dart-type-note">${invalid} Spieler-Partie(n) wegen widersprüchlicher Wurfdaten nicht gewertet.</p>`:""}<details style="margin-top:12px"><summary style="cursor:pointer;font-size:12px">Wie wird gerechnet?</summary><p class="dart-type-note">Eine Chance ist jeder tatsächlich geworfene Dart, dessen Restwert vor dem Wurf mit einem legalen Einzelpfeil erreichbar ist. Fehlwürfe, andere Treffer und Überwerfen zählen dann als Fehlversuch. Beim Überwerfen wird der Rest auf den Aufnahmestart zurückgesetzt. Erste Chance: erster solcher Dart je Spieler-Partie. Ø Darts: alle tatsächlich geworfenen Pfeile ab der ersten Chance bis null, nur bei beendeten Spieler-Partien. Höchstes Finish: Restwert am Anfang der erfolgreichen Aufnahme. Nicht zu Ende gespielte Partien liefern nur echte Chancen, keine erfundenen Finishes. Cricket und manuelle Ergebnisse ohne Wurfdaten sind ausgeschlossen.</p></details></section>`;
   }
 
   const analysisViews = {
@@ -769,7 +874,7 @@
     let body;
     if (activeView==="scoring") body = averageChart()+scoringDetails(rows);
     else if (activeView==="hits") body = periodFilter()+hitsView(rows);
-    else if (activeView==="finishes") body = checkoutGapPodium()+periodFilter()+finishProfile(rows,names);
+    else if (activeView==="finishes") body = checkoutGapPodium()+checkoutAchievements()+periodFilter()+finishProfile(rows,names);
     else body = (window.WRCDartFitness?.archive(fitnessSessions,selectedPlayers)||"")+
       '<div class="dart-session-fitness">'+periodFilter({session:true,label:"Zeitraum für Kniebeugen"})+(window.WRCDartFitness?.stats(fitnessSessions,selectedPlayers,sessionPeriod)||"")+'</div>';
 
@@ -788,6 +893,7 @@
     const preserveFocus = (attr,value) => render(`[${attr}="${CSS.escape(String(value))}"]`);
     mount.querySelectorAll("[data-gap-mode]").forEach(button => button.addEventListener("click", () => { checkoutGapMode=button.dataset.gapMode; preserveFocus("data-gap-mode",checkoutGapMode); }));
     mount.querySelectorAll("[data-gap-game]").forEach(button => button.addEventListener("click", () => openGapGame(button.dataset.gapGame,button)));
+    mount.querySelectorAll("[data-achievement-game]").forEach(button=>button.addEventListener("click",()=>openAchievementGame(button.dataset.achievementGame,button)));
     mount.querySelectorAll("[data-average-window]").forEach(button => button.addEventListener("click", () => { averageWindow = button.dataset.averageWindow; preserveFocus("data-average-window",averageWindow); }));
     mount.querySelectorAll("[data-average-view]").forEach(button => button.addEventListener("click", () => { averageView = button.dataset.averageView; preserveFocus("data-average-view",averageView); }));
     mount.querySelectorAll("[data-opening-count]").forEach(button => button.addEventListener("click", () => { openingCount = Number(button.dataset.openingCount) === 12 ? 12 : 9; preserveFocus("data-opening-count",openingCount); }));
@@ -834,7 +940,8 @@
           fetchAll("dart_games", "id,game_date,mode,created_at,dart_results(player,place)", "id")
         ]);
         cachedGames.sort((a,b)=>String(b.created_at||"").localeCompare(String(a.created_at||""))||String(b.id).localeCompare(String(a.id),"de",{numeric:true}));
-        checkoutGaps=checkoutGapRecords(cachedGames,cachedThrows);
+        const replay=replayCheckoutGames(cachedGames,cachedThrows);
+        checkoutGaps=replay.gaps; checkoutFinishes=replay.finishes;
         try { fitnessSessions=await fetchAll("dart_fitness_sessions","id,ended_at,events,session_summary","ended_at"); } catch(e) { console.warn(e); }
         dataReady=true; loadFailed=false;
         render();

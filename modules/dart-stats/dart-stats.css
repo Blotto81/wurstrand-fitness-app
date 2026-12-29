@@ -216,3 +216,25 @@
 #dartStatsPanel .dart-gap-plinth{height:calc(var(--height) + 60px);min-height:0;justify-content:flex-end}
 #dartStatsPanel .dart-gap-plinth .dart-gap-links{max-height:calc(var(--height) + 19px);overflow:auto;overscroll-behavior:contain}
 #dartStatsPanel .dart-gap-plinth .dart-gap-link{min-height:30px;padding:5px 3px}
+
+/* Personal all-time bests & the quickest completed legs – one compact block. */
+#dartStatsPanel .dart-achievements{padding:12px}
+#dartStatsPanel .dart-ach-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1.2fr) minmax(0,1fr);column-gap:8px;align-items:center;margin-top:8px;text-align:right}
+#dartStatsPanel .dart-ach-head{display:contents}
+#dartStatsPanel .dart-ach-head>span{font-size:.72rem;color:var(--ds-muted);padding:5px 0;font-weight:650}
+#dartStatsPanel .dart-ach-head>span:first-child{text-align:left}
+#dartStatsPanel .dart-ach-row{display:contents}
+#dartStatsPanel .dart-ach-row>strong,#dartStatsPanel .dart-ach-row>div{border-top:1px solid var(--ds-border);padding:6px 0;align-self:stretch;display:flex;flex-direction:column;justify-content:center;min-width:0}
+#dartStatsPanel .dart-ach-row>strong{text-align:left;color:var(--ach-color);font-size:.88rem;overflow-wrap:anywhere}
+#dartStatsPanel .dart-ach-cell{display:grid;gap:2px;justify-items:end}
+#dartStatsPanel .dart-ach-link{font:inherit;font-weight:750;font-size:.92rem;color:var(--ds-text);background:transparent;border:0;border-radius:6px;min-height:36px;padding:4px 2px;text-align:right;cursor:pointer;line-height:1.2;overflow-wrap:anywhere;max-width:100%}
+#dartStatsPanel .dart-ach-link>small{display:block;color:var(--ds-muted);font-size:.68rem;font-weight:500;line-height:1.25}
+#dartStatsPanel .dart-ach-cell .dart-ach-link:not(:first-child){font-size:.72rem;min-height:30px;font-weight:500}
+#dartStatsPanel .dart-ach-link:focus-visible{outline:2px solid var(--ds-accent);outline-offset:1px}
+#dartStatsPanel .dart-ach-none{color:var(--ds-muted)}
+#dartStatsPanel .dart-ach-sub{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--ds-border)}
+#dartStatsPanel .dart-ach-podium .dart-ach-link{width:100%;font-size:.7rem;min-height:28px;text-align:center;text-decoration:underline;text-underline-offset:2px;padding:5px 1px}
+#dartStatsPanel .dart-ach-game-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:6px 0 10px}
+#dartStatsPanel .dart-ach-game-summary>div{display:grid;gap:4px;padding:10px;border:1px solid var(--ds-border);border-radius:8px;background:rgba(125,211,252,.05)}
+#dartStatsPanel .dart-ach-game-summary strong{font-size:1.8rem;color:var(--ds-accent)}
+#dartStatsPanel .dart-ach-game-summary small{font-size:.75rem;color:var(--ds-muted)}

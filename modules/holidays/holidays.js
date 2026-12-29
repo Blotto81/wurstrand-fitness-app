@@ -128,7 +128,7 @@
     host.append(layer); setTimeout(() => layer.remove(), 1600);
   }
   async function refreshOccasionDarts(){
-    if(C.resolve(D.today())?.type==='christmas' && typeof WRCOccasions!=='undefined')await WRCOccasions.refreshDarts();
+    if(C.resolve(D.today())?.type==='christmas' && typeof WRCOccasions!=='undefined')await Promise.all([WRCOccasions.refreshDarts(),WRCOccasions.refreshCheckoutAchievements?.()]);
   }
   async function onEntriesLoaded() { initialized = true; render(); await Promise.all([WRCHalloweenData.load(),refreshOccasionDarts()]); render(); }
   async function refresh() {
@@ -148,3 +148,4 @@
   });
   window.WRCHolidays = Object.freeze({ render, onEntriesLoaded, player });
 })();
+

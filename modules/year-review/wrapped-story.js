@@ -126,9 +126,26 @@
     const title=teamMode?'Unser Dartjahr.':'Dein Dartjahr.';
     const games=teamMode?r.dartTeamGames:facts[0]?.value;
     if(!(games>0)||!facts.length)return null;
+    // V7 selects at most one darts story: exceptional three-dart scoring,
+    // a verified positive checkout/short leg, or the pre-existing gap.
+    const spectacularRound=r.personalStoryVersion>=6&&facts.some(f=>(f.spotlight?.best?.score||0)>=140);
+    if(r.personalStoryVersion>=6&&!spectacularRound){
+      const picks=r.facts.filter(f=>f.provider==='dart-achievements'&&(teamMode?f.team:(f.player===facts[0]?.player&&(f.personal||f.team))));
+      const chosen=picks.slice().sort((a,b)=>b.priority-a.priority||b.date.localeCompare(a.date)||a.achievementId.localeCompare(b.achievementId,"de",{numeric:true}))[0];
+      if(chosen){
+        const equal=picks.filter(f=>f.metric===chosen.metric&&f.mode===chosen.mode&&f.value===chosen.value);
+        const names=[...new Set(equal.map(f=>f.player))],fast=chosen.metric==='dartsUsed';
+        const subtitle=teamMode?names.join(' & ')+(names.length===1?' · '+shortDate(chosen.date):''):'Am '+shortDate(chosen.date);
+        return {kind:'dartHighlight',theme:fast?'lime':'sky',eyebrow:fast?'DARTS · IN REKORDZEIT':'DARTS · EIN STARKES FINISH',title,
+          dart:{score:chosen.value,achievement:chosen.metric,subtitle,summary:chosen.mode+' · '+(chosen.team?'All-Time-Bestwert im Team':'Persönliche All-Time-Bestmarke')},
+          tiles:[[n(games),'gespeicherte Dartpartien'],[chosen.mode,'Spielmodus']],
+          text:fast?'So wenige tatsächlich geworfene Darts vom Start bis genau auf 0. Auch Fehlwürfe und Busts zählen mit.':
+            'So viele Restpunkte wurden in einer Aufnahme auf genau 0 gebracht.'+(names.length===1&&chosen.route?.length?' Wurffolge: '+chosen.route.join(' · ')+'.':'')};
+      }
+    }
     // V6 only: let a rare, verified, unwanted all-time record tell the darts
     // story instead of adding another slide or ridiculing anyone in an award.
-    if(r.personalStoryVersion>=5){
+    if(r.personalStoryVersion>=5&&!spectacularRound){
       const unique=new Map(facts.flatMap(f=>f.checkoutGaps||[]).map(g=>[g.id,g]));
       const gaps=[...unique.values()].sort((a,b)=>b.remaining/Number(b.mode)-a.remaining/Number(a.mode)||a.date.localeCompare(b.date)||a.id.localeCompare(b.id,"de",{numeric:true}));
       const gap=gaps[0];

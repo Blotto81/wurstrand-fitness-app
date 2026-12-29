@@ -45,7 +45,7 @@
     const byYear = new Map();
     gifts.forEach(g => byYear.set(g.birthday_year, (byYear.get(g.birthday_year) || 0) + g.points));
     return `<div class="mb-life-hero"><strong>${num(value.points,1)}</strong><span>WRC-Punkte seit Beginn</span></div><div class="mb-facts">${facts.map(([v, label]) => `<div><strong>${v}</strong><span>${label}</span></div>`).join("")}</div>
-      ${typeof WRCOccasions !== "undefined" ? `<p class="mb-source">${esc(WRCOccasions.occasion(person, lifetimeEntries, D.today(), 'birthday'))}</p>` : ""}
+      ${typeof WRCOccasions !== "undefined" ? `<p class="mb-source">${esc(WRCOccasions.occasion(person, lifetimeEntries, active?.person===person?active.date:D.today(), 'birthday'))}</p>` : ""}
       <div class="mb-moments">${value.first ? `<p><span>DER ANFANG IM TAGESARCHIV</span>${stamp(value.first)} · erster detaillierter WRC-Eintrag</p>` : ""}
       ${value.best ? `<p><span>DER REKORDTAG</span>${stamp(value.best[0])} · ${num(value.best[1], 1)} Punkte aus echter Aktivität</p>` : ""}
       ${[...byYear].map(([year, points]) => `<p><span>VON DEN JUNGS · ${year}</span>${points} Geburtstagspunkte zum ${D.birthday(person, year).age}. Geburtstag</p>`).join("")}</div>
@@ -115,6 +115,7 @@
     const rows = [];
     try {
       rows.push(...await WRCOccasions.refreshDarts());
+      if(D.celebrating()||D.unseen(player()))await WRCOccasions.refreshCheckoutAchievements?.();
       Object.keys(D.members).forEach(person => {
         const games = new Map(rows.filter(r => r.player === person && r.id != null && r.place >= 1 && r.place <= 6).map(r => [r.id, r]));
         dartFacts[person] = { games: games.size, wins: [...games.values()].filter(r => r.place === 1).length };
@@ -149,6 +150,8 @@
     dialog.addEventListener("cancel", event => { event.preventDefault(); closeShow(); });
     document.body.append(dialog); document.body.classList.add("wrc-member-birthday-active");
     drawStep(); dialog.showModal();
+    // Fetch detailed records only for an actual birthday ceremony, not every dashboard load.
+    WRCOccasions.refreshCheckoutAchievements?.().then(()=>{if(ownsShow()&&active===b&&step===2)drawStep();});
   }
   function drawStep() {
     if (!ownsShow()) { closeShow(); return; }
@@ -252,3 +255,4 @@
   });
   window.WRCMemberBirthdays = Object.freeze({ onEntriesLoaded, render, badge });
 })();
+
