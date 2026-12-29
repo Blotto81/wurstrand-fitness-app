@@ -651,7 +651,7 @@
         <div role="row" class="dart-ach-head"><span role="columnheader">Spieler</span><span role="columnheader">High Finish</span><span role="columnheader">Kürzestes Leg</span></div>
         ${personal.map(p=>`<div role="row" class="dart-ach-row"><strong role="cell" style="--ach-color:${COLORS[p.player]||"#d4b66b"}">${escapeHtml(p.player)}</strong><div role="cell">${cell(p.checkout,"checkout")}</div><div role="cell">${cell(p.short,"dartsUsed")}</div></div>`).join("")}</div>
         <h4 class="dart-ach-sub">Kürzeste Legs · Top 3</h4>
-        <div class="dart-gap-podium dart-ach-podium" aria-label="Top drei unterschiedliche Dartanzahlen">${top.map(group=>`<article class="dart-gap-step" data-rank="${group.rank}">
+        <div class="dart-gap-podium dart-ach-podium" style="--ach-extra:${Math.max(0,Math.min(3,Math.max(...top.map(g=>g.games.length)))-1)*19}px;--ach-link-height:${Math.min(3,Math.max(...top.map(g=>g.games.length)))*31}px" aria-label="Top drei unterschiedliche Dartanzahlen">${top.map(group=>`<article class="dart-gap-step" data-rank="${group.rank}">
           <span class="dart-gap-player">${escapeHtml(group.players.join(" & "))}</span><strong>${group.value}</strong><small>Darts</small>
           <div class="dart-gap-plinth"><b>${group.rank}</b><div class="dart-gap-links">${group.games.map(f=>achievementLink(f,group.games.length===1?"Spiel":f.player+" · "+gapDate(f.date).slice(0,6))).join("")}</div></div>
         </article>`).join("")}</div>

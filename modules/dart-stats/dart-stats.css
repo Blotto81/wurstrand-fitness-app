@@ -238,3 +238,7 @@
 #dartStatsPanel .dart-ach-game-summary>div{display:grid;gap:4px;padding:10px;border:1px solid var(--ds-border);border-radius:8px;background:rgba(125,211,252,.05)}
 #dartStatsPanel .dart-ach-game-summary strong{font-size:1.8rem;color:var(--ds-accent)}
 #dartStatsPanel .dart-ach-game-summary small{font-size:.75rem;color:var(--ds-muted)}
+
+/* Keep up to three tied source links in view; larger groups scroll. */
+#dartStatsPanel .dart-ach-podium .dart-gap-plinth{height:calc(var(--height) + 60px + var(--ach-extra,0px))}
+#dartStatsPanel .dart-ach-podium .dart-gap-links{max-height:var(--ach-link-height,31px)}
