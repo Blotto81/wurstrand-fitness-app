@@ -1,3 +1,26 @@
+    // Rotate the existing comparisons continuously; preserve every original 2026 choice.
+    const WRC_TRAVEL_DESTINATIONS = Object.freeze([
+      { name: "Hamburg", roundTripKm: 580 },
+      { name: "München", roundTripKm: 1170 },
+      { name: "Rom", roundTripKm: 2360 },
+      { name: "Mallorca", roundTripKm: 2700 },
+      { name: "Istanbul", roundTripKm: 3480 },
+      { name: "Nordkap", roundTripKm: 5000 },
+      { name: "Paris", roundTripKm: 2100 },
+      { name: "Wien", roundTripKm: 1360 },
+      { name: "Kopenhagen", roundTripKm: 880 },
+      { name: "Amsterdam", roundTripKm: 1300 },
+      { name: "New York", roundTripKm: 12770 }
+    ]);
+
+    function wrcTravelDestination(monthKey) {
+      const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(monthKey || "");
+      if (!match) return WRC_TRAVEL_DESTINATIONS[5];
+      const offset = (Number(match[1]) - 2026) * 12 + Number(match[2]) - 2;
+      const count = WRC_TRAVEL_DESTINATIONS.length;
+      return WRC_TRAVEL_DESTINATIONS[((offset % count) + count) % count];
+    }
+
     function renderFunFacts() {
       const totalSteps =
         HISTORIC_TOTALS.steps +
@@ -25,24 +48,7 @@
       const dartDistanceMeters = 2.37;
       const powerRepetitions = totalSquats + totalPushups;
 
-      const travelDestinations = {
-        "2026-02": { name: "Hamburg", roundTripKm: 580 },
-        "2026-03": { name: "München", roundTripKm: 1170 },
-        "2026-04": { name: "Rom", roundTripKm: 2360 },
-        "2026-05": { name: "Mallorca", roundTripKm: 2700 },
-        "2026-06": { name: "Istanbul", roundTripKm: 3480 },
-        "2026-07": { name: "Nordkap", roundTripKm: 5000 },
-        "2026-08": { name: "Paris", roundTripKm: 2100 },
-        "2026-09": { name: "Wien", roundTripKm: 1360 },
-        "2026-10": { name: "Kopenhagen", roundTripKm: 880 },
-        "2026-11": { name: "Amsterdam", roundTripKm: 1300 },
-        "2026-12": { name: "New York", roundTripKm: 12770 }
-      };
-
-      const travel = travelDestinations[currentMonthKey()] || {
-        name: "Nordkap",
-        roundTripKm: 5000
-      };
+      const travel = wrcTravelDestination(currentMonthKey());
 
       const box = document.getElementById("funFacts");
       if (!box) return;
