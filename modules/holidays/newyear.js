@@ -99,8 +99,21 @@ function open(title,html){
 }
 function status(s){const n=dialog?.querySelector('.ny-status');if(n)n.textContent=s;}
 const valid=(ticket,p)=>ticket===epoch&&person()===p;
-function recovery(raw,y){return '<details class="ny-recovery" open><summary>Privaten Code sichern</summary><p>Bewahre diesen Code außerhalb der WRC auf. Du brauchst ihn auf jedem Gerät zum Öffnen. Ohne Code ist der Brief nicht wiederherstellbar.</p><input readonly aria-label="Wiederherstellungscode" value="'+code(raw,y)+'"><button type="button" id="nyCopy">Code kopieren</button></details>';}
-function bindCopy(raw,y){const b=dialog.querySelector('#nyCopy');if(b)b.onclick=async()=>{try{await navigator.clipboard.writeText(code(raw,y));status('Code kopiert. Bitte privat aufbewahren.');}catch{dialog.querySelector('.ny-recovery input')?.select();status('Bitte den markierten Code kopieren.');}};}
+function recoveryCardText(raw,y){
+ return ['WRC · PRIVATE WIEDERHERSTELLUNGSKARTE','Zukunftsbrief für '+y,'','DEIN CODE (vollständig kopieren):',code(raw,y),'','Dein Brief ist am 1. Juli sowie am 30. und 31. Dezember '+y+' lesbar.','Öffne in der WRC „Privaten Zukunftsbrief wiederherstellen“, wähle '+y+' und füge den vollständigen Code ein.','','Bitte nur privat aufbewahren. Nicht teilen! Wer den Code besitzt, kann deinen Brief an den Lesetagen öffnen und auch löschen.','Ohne diesen Code ist dein Brief nicht wiederherstellbar.','Diese Datei enthält deinen Code, nicht deinen Brieftext.'].join('\r\n');
+}
+function downloadRecoveryCard(raw,y){
+ let url,link;
+ try{
+  url=URL.createObjectURL(new Blob([recoveryCardText(raw,y)],{type:'text/plain;charset=utf-8'}));
+  link=document.createElement('a');link.href=url;link.download='WRC-Zukunftsbrief-'+y+'-Wiederherstellung.txt';link.hidden=true;
+  document.body.append(link);link.click();
+  status('Download angestoßen. Bitte prüfe deine Downloads und bewahre die Datei privat auf.');
+ }catch{status('Download nicht möglich. Bitte kopiere den Code und sichere ihn privat.');}
+ finally{link?.remove();if(url)setTimeout(()=>URL.revokeObjectURL(url),30000);}
+}
+function recovery(raw,y,expanded=true){return '<details class="ny-recovery"'+(expanded?' open':'')+'><summary>Privaten Code sichern</summary><p>Speichere deine Wiederherstellungskarte oder kopiere den Code. Ohne ihn ist der Brief nicht wiederherstellbar. Wer den Code besitzt, kann deinen Brief öffnen und löschen. Bitte nicht teilen.</p><input readonly aria-label="Wiederherstellungscode" value="'+code(raw,y)+'"><div class="ny-recovery-actions"><button type="button" id="nyDownload">Wiederherstellungskarte herunterladen</button><button type="button" id="nyCopy">Code kopieren</button></div></details>';}
+function bindCopy(raw,y){const download=dialog.querySelector('#nyDownload');if(download)download.onclick=()=>downloadRecoveryCard(raw,y);const b=dialog.querySelector('#nyCopy');if(b)b.onclick=async()=>{try{await navigator.clipboard.writeText(code(raw,y));status('Code kopiert. Bitte privat aufbewahren.');}catch{dialog.querySelector('.ny-recovery input')?.select();status('Bitte den markierten Code kopieren.');}};}
 function postman(){return '<div class="ny-postman" aria-hidden="true"><img src="wursti-wave.png" alt=""><svg class="ny-cap" viewBox="0 0 100 50"><path d="M8 31Q5 0 50 4 91 2 94 31Z" fill="#294d64" stroke="#e9c98f" stroke-width="2"/><path d="M11 30H94Q77 50 29 38Z" fill="#162c42"/><rect x="41" y="13" width="19" height="12" rx="2" fill="#f1d29a"/><path d="m42 14 9 6 8-6" fill="none" stroke="#294d64"/></svg><span class="ny-strap"></span><span class="ny-bag"><i></i></span></div>';}
 function mailbox(){return '<div class="ny-mailbox" aria-hidden="true"><span class="ny-box-roof"></span><span class="ny-box-slot"></span><span class="ny-box-flap"></span><span class="ny-box-flag"></span><b>WRC</b><span class="ny-box-leg"></span></div>';}
 function postalScene(kind){return '<div class="ny-postal ny-'+kind+'" aria-hidden="true">'+sky()+'<div class="ny-postal-horizon"></div><div class="ny-floor"></div>'+mailbox()+postman()+'<div class="ny-moving-letter"><span></span></div><div class="ny-folding-paper"><i></i><i></i><i></i></div></div>';}
@@ -169,7 +182,7 @@ async function readLetter(p,y,raw=unlocked?.p===p&&unlocked?.y===y?unlocked.raw:
   // Recheck the server immediately before decrypting, also after the animation.
   await animate('unfold',p,y);if(!valid(ticket,p))return;r=await letter(y,raw);if(!r.readable||!r.ciphertext)throw Error('Der Lesetag ist vorbei. Wursti bewahrt deinen Brief weiter auf.');
   const text=await decrypt(raw,y,r);if(!valid(ticket,p)||document.hidden)return;
-  open('Dein Brief für '+y,'<div class="ny-letter"><small>DEINE WORTE FÜR '+y+'</small><div class="ny-paper">'+esc(text)+'</div><p>Dieser Moment gehört dir.</p><button id="nyDelete" class="ny-link" type="button">Meinen Brief löschen</button><button type="button" data-ny-close>Brief schließen</button></div>');bindDelete(p,y,raw);
+  open('Dein Brief für '+y,'<div class="ny-letter"><small>DEINE WORTE FÜR '+y+'</small><div class="ny-paper">'+esc(text)+'</div><p>Dieser Moment gehört dir.</p>'+recovery(raw,y,false)+'<button id="nyDelete" class="ny-link" type="button">Meinen Brief löschen</button><button type="button" data-ny-close>Brief schließen</button></div>');bindCopy(raw,y);bindDelete(p,y,raw);
  }catch(e){if(valid(ticket,p)){open('Dein Brief ist versiegelt','<p>'+esc(e.message)+'</p><button data-ny-close>Schließen</button>');}}finally{busy=false;}};
  }catch(e){if(valid(ticket,p))status(e.message);}
 }

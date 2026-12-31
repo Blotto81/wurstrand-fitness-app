@@ -206,3 +206,8 @@
  .ny-firework,.ny-forming,.ny-timeline{display:none!important}.ny-star{opacity:.5}.ny-hero h2 span{filter:none}
 }
 .ny-reveal{padding-inline:4px;padding-bottom:5px}
+
+/* Private local recovery download; no additional dashboard element. */
+.ny-recovery-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:8px}
+.ny-body .ny-recovery-actions button{margin:0!important;overflow-wrap:anywhere;white-space:normal}
+.ny-body .ny-recovery #nyDownload{font-size:14px!important;line-height:1.35;min-height:44px}
