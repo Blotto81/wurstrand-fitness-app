@@ -1,0 +1,83 @@
+/* Isolated annual notice presentation, aligned with the WRC app's navy UI.
+   No styling of ordinary WRC panels, buttons, scores or navigation. */
+.wrc-annual-notice{
+ --an-bg:#111c2c;--an-panel:#17253a;--an-edge:#40536a;--an-accent:#a8c8f4;--an-primary:#b9dafd;--an-ink:#10243a;
+ box-sizing:border-box;color:#f5f8fc;background:var(--an-bg);font-family:Arial,system-ui,sans-serif;
+ font-size:16px;line-height:1.55;border:1px solid var(--an-edge);border-radius:23px;
+ width:min(100%,560px);max-width:100%;margin:0 auto 18px;overflow:hidden;
+ box-shadow:0 12px 38px #0005;text-align:left;isolation:isolate;
+}
+.wrc-annual-notice *, .wrc-annual-notice *::before,.wrc-annual-notice *::after{box-sizing:border-box}
+.wrc-annual-notice[data-theme="policy"]{--an-bg:#171d29;--an-panel:#222b3a;--an-edge:#515970;--an-accent:#e9cf9e;--an-primary:#e8c990;--an-ink:#302415}
+.wrc-annual-notice[data-theme="release"]{--an-bg:#0d2028;--an-panel:#18303a;--an-edge:#34606b;--an-accent:#a3e4dc;--an-primary:#a6e3d6;--an-ink:#092b26}
+dialog.wrc-annual-notice{
+ position:fixed;inset:0;margin:auto;padding:0;width:min(560px,calc(100% - 24px));
+ max-height:calc(100dvh - 26px);overflow-y:auto;overscroll-behavior:contain;
+ box-shadow:0 30px 100px #000b;border-radius:23px;
+}
+dialog.wrc-annual-notice::backdrop{background:#010610b8;backdrop-filter:blur(4px)}
+section.wrc-annual-notice[data-mode="inline"]{width:100%;max-width:780px;margin:0 auto 18px}
+.wrc-annual-notice .an-frame{position:relative;overflow:hidden;background:radial-gradient(ellipse at 98% -18%,color-mix(in srgb,var(--an-accent) 15%,transparent),transparent 54%),var(--an-bg)}
+.wrc-annual-notice[data-phase="notice"] .an-frame::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,transparent 0,var(--an-accent) 32%,var(--an-accent) 70%,transparent);pointer-events:none}
+.wrc-annual-notice .an-header{display:flex;align-items:center;gap:12px;padding:17px 22px 15px;border-bottom:1px solid color-mix(in srgb,var(--an-edge) 70%,transparent);background:#ffffff03}
+.wrc-annual-notice .an-header img{width:42px;height:42px;object-fit:contain;display:block;border-radius:10px;background:#111b2d;flex:none}
+.wrc-annual-notice .an-header>div{flex:1;min-width:0}
+.wrc-annual-notice .an-header strong,.wrc-annual-notice .an-header span{display:block;overflow-wrap:anywhere}
+.wrc-annual-notice .an-header strong{font-size:15px;line-height:1.3;letter-spacing:.01em}
+.wrc-annual-notice .an-header span{font-size:12px;color:#b8c5d5;line-height:1.3;margin-top:3px}
+.wrc-annual-notice .an-dismiss{flex:none;width:40px;height:40px;padding:0;margin:0;display:grid;place-items:center;line-height:1;font-size:26px;font-weight:400;background:#ffffff09;color:#d4deeb;border:1px solid #ffffff1b;border-radius:12px;box-shadow:none;cursor:pointer}
+.wrc-annual-notice .an-content{display:block;padding:24px 24px 25px;position:relative}
+.wrc-annual-notice .an-mark{display:grid;place-items:center;position:relative;width:54px;height:54px;margin-bottom:17px;background:linear-gradient(145deg,#ffffff12,#ffffff03);color:var(--an-accent);border:1px solid color-mix(in srgb,var(--an-accent) 42%,transparent);border-radius:16px;box-shadow:inset 0 1px 0 #ffffff18,0 6px 12px #0001}
+.wrc-annual-notice .an-mark i{display:block;position:absolute;border-radius:3px;box-sizing:border-box}
+.wrc-annual-notice .an-mark-system i:nth-child(1){width:27px;height:21px;border:2px solid currentColor;top:15px;left:13px;border-radius:5px}
+.wrc-annual-notice .an-mark-system i:nth-child(2){width:15px;height:2px;background:currentColor;top:22px;left:19px}
+.wrc-annual-notice .an-mark-system i:nth-child(3){width:10px;height:2px;background:currentColor;top:28px;left:19px;opacity:.65}
+.wrc-annual-notice .an-mark-policy i:nth-child(1){width:23px;height:29px;left:15px;top:12px;border:2px solid currentColor;border-radius:4px}
+.wrc-annual-notice .an-mark-policy i:nth-child(2){width:12px;height:2px;left:20px;top:21px;background:currentColor;box-shadow:0 6px 0 currentColor}
+.wrc-annual-notice .an-mark-policy i:nth-child(3){width:6px;height:6px;left:32px;top:32px;background:currentColor;box-shadow:0 0 0 2px var(--an-bg)}
+.wrc-annual-notice .an-mark-release i:nth-child(1){width:29px;height:23px;left:12px;top:15px;border:2px solid currentColor;border-radius:5px}
+.wrc-annual-notice .an-mark-release i:nth-child(2){width:9px;height:9px;left:18px;top:22px;border-right:2px solid currentColor;border-top:2px solid currentColor;transform:rotate(45deg);border-radius:0}
+.wrc-annual-notice .an-mark-release i:nth-child(3){width:8px;height:2px;left:26px;top:33px;background:currentColor}
+.wrc-annual-notice .an-eyebrow{font-size:12px;font-weight:700;color:var(--an-accent);letter-spacing:.08em;text-transform:uppercase;line-height:1.4;margin-bottom:8px}
+.wrc-annual-notice h2{color:#f7f9ff;font-size:clamp(25px,5.6vw,34px);line-height:1.16;font-weight:800;letter-spacing:-.032em;margin:0 0 13px;overflow-wrap:anywhere}
+.wrc-annual-notice .an-copy{color:#d9e3ef;margin:0;font-size:16px;line-height:1.57;overflow-wrap:anywhere}
+.wrc-annual-notice .an-detail{display:grid;gap:4px;color:#d7e3ee;margin-top:20px;padding:16px 18px;background:var(--an-panel);border:1px solid var(--an-edge);border-left:3px solid var(--an-accent);border-radius:13px;overflow-wrap:anywhere}
+.wrc-annual-notice .an-detail span{color:#c1cedd;font-size:13px;font-weight:600;line-height:1.4}
+.wrc-annual-notice .an-detail strong{font-size:clamp(21px,5.4vw,27px);font-weight:750;color:#f7fafc;line-height:1.24;letter-spacing:-.02em}
+.wrc-annual-notice .an-detail small{font-size:13px;line-height:1.45;color:#c5d2df}
+.wrc-annual-notice .an-actions{margin-top:22px}
+.wrc-annual-notice .an-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.wrc-annual-notice .an-primary,.wrc-annual-notice .an-secondary{
+ font:700 15px/1.35 Arial,system-ui,sans-serif;display:block;width:100%;min-height:48px;
+ padding:13px 15px;text-align:center;white-space:normal;overflow-wrap:anywhere;
+ border-radius:13px;border:1px solid transparent;color:var(--an-ink);background:var(--an-primary);cursor:pointer;margin:0;box-shadow:0 4px 14px #0002;
+}
+.wrc-annual-notice .an-secondary{background:var(--an-panel);color:#e8eef6;border-color:var(--an-edge);box-shadow:none}
+.wrc-annual-notice button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.wrc-annual-notice h2:focus{outline:none}
+.wrc-annual-notice .an-primary:hover{filter:brightness(1.05)}
+.wrc-annual-notice .an-secondary:hover,.wrc-annual-notice .an-dismiss:hover{background:#ffffff12}
+.wrc-annual-notice[data-phase="reveal"]{--an-accent:#f5d992;--an-primary:#f5d992;--an-ink:#30240d;--an-bg:#142235;--an-edge:#61788f;border-color:#867751}
+.wrc-annual-notice .an-reveal{padding:30px 25px 26px;text-align:center;position:relative;background:radial-gradient(ellipse at 50% 2%,#d1a95024,transparent 56%),linear-gradient(145deg,#293b58,#111f32 66%);animation:an-reveal-in .38s ease-out both}
+.wrc-annual-notice .an-reveal-star{display:grid;place-items:center;margin:0 auto 14px;width:78px;height:78px;font-size:55px;line-height:1;color:#f9dd96;border-radius:50%;border:1px solid #e8c77d66;background:radial-gradient(circle,#ecc3652b,#ffffff05 68%);box-shadow:0 0 34px #e8c77d22;position:relative}
+.wrc-annual-notice .an-reveal-kicker{font-size:12px;color:#f5d992;font-weight:700;letter-spacing:.14em;margin-bottom:8px;position:relative}
+.wrc-annual-notice .an-reveal h2{font-size:clamp(34px,8vw,48px);line-height:1.11;margin:0 0 15px;text-shadow:0 2px 15px #e7b65525;position:relative}
+.wrc-annual-notice .an-reveal h3{font-size:20px;line-height:1.32;margin:0 0 8px;color:#f4f6fb;position:relative}
+.wrc-annual-notice .an-reveal p{font-size:16px;line-height:1.57;margin:0;color:#dbe4f3;position:relative}
+.wrc-annual-notice .an-safe{display:flex;gap:9px;align-items:flex-start;text-align:left;margin:22px 0 20px;padding:12px 14px;background:#86bd9b12;border:1px solid #9de0ac36;border-radius:12px;color:#daeddf;font-size:14px;line-height:1.45;position:relative}
+.wrc-annual-notice .an-safe span{color:#a7e4ba;font-weight:800;flex:none}
+.wrc-annual-notice .an-reveal .an-primary{position:relative}
+.wrc-annual-notice .an-confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.wrc-annual-notice .an-confetti i{position:absolute;left:var(--x);top:-12px;width:6px;height:12px;border-radius:2px;background:#e6c77e;opacity:0;animation:an-fall 1.55s cubic-bezier(.15,.55,.3,1) both;animation-delay:calc(var(--i)*24ms)}
+.wrc-annual-notice .an-confetti i:nth-child(3n){background:#a1dbdf;height:7px}
+.wrc-annual-notice .an-confetti i:nth-child(4n){background:#e8a68c;width:5px}
+@keyframes an-fall{0%{opacity:0;transform:translateY(-8px) rotate(0)}12%{opacity:.9}100%{opacity:0;transform:translateY(300px) rotate(calc(var(--rot) + 360deg))}}
+@keyframes an-reveal-in{from{opacity:.35;transform:translateY(5px)}to{opacity:1;transform:none}}
+@media(max-width:420px){
+ .wrc-annual-notice .an-header{padding:14px 15px;gap:10px}
+ .wrc-annual-notice .an-content{padding:20px 17px}
+ .wrc-annual-notice .an-detail{padding:14px 12px}
+ .wrc-annual-notice .an-reveal{padding:25px 17px 20px}
+ .wrc-annual-notice .an-choices{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){.wrc-annual-notice .an-confetti{display:none}.wrc-annual-notice .an-reveal{animation:none}}

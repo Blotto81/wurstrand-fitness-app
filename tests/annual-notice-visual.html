@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Neutraler Oberflächentest</title><base href="../"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="modules/holidays/annual-notice.css"></head>
+<body><div class="wrap"><div class="hero"><h1>WRC · Testansicht</h1><p class="sub">Ausschließlich neutrale Beispieldaten, keine Verbindung zur Datenbank.</p></div><div class="panel active" id="dashboard"><div class="card"><h2>Dashboard</h2><p>Unveränderter Beispielinhalt</p></div></div></div>
+<script>
+/* Standalone fixture, deliberately uses no production config, API or real edition. */
+const params=new URLSearchParams(location.search);
+const fixtureMode=['modal','inline','context'].includes(params.get('mode'))?params.get('mode'):'modal';
+const fixtureTheme=['system','release','policy'].includes(params.get('theme'))?params.get('theme'):'system';
+window.WRCHolidayCalendar={members:['Thorsten','Basti','Fabi','Marian'],berlinDate:()=> '2032-04-01',preview:false};
+window.WRCBirthdayData={preview:false};window.wrcDevicePlayer=()=> 'Thorsten';
+window.supabaseClient={rpc:async()=>({data:{day:'2032-04-01',server_now:'2032-04-01T10:00:00Z',expires_at:'2032-04-01T22:00:00Z',notice:{mode:fixtureMode,theme:fixtureTheme,interaction:'choice',sender:'WRC · Beispielansicht',eyebrow:'Technische Layoutprüfung',title:'Eine neutrale Testmitteilung',message:'Diese neutrale Entwicklungsansicht prüft Mobilformat, Typografie, verständliche Abstände, lange Texte und den Übergang zur zweiten Ansicht. Es handelt sich nicht um eine geplante Jahresausgabe.',detailLabel:'Beispiel für die Darstellung',detailValue:'Testwert 123',detailNote:'Dieser Text dient ausschließlich der technischen Prüfung.',action:'Beispiel ansehen',choices:['Erste Testoption','Andere Testoption'],reveal:'Technische Testauflösung',revealText:'Dies ist lediglich ein neutraler Test für den zweiten Bildschirm.'}},error:null})};
+</script><script src="modules/holidays/annual-notice.js"></script></body></html>

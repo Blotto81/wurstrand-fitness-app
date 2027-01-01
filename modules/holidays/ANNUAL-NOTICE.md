@@ -1,0 +1,19 @@
+# Jährliche Überraschung am 1. April
+
+## Betrieb
+
+- Erstmals 01.04.2027, danach jedes Jahr ohne Konfigurationswechsel. Die lokale Europe/Berlin-Kalenderprüfung vermeidet Anfragen an anderen Tagen; die RPC prüft das tatsächliche Serverdatum erneut. Kein Produktions-Vorschaudatum. Bei Mitternacht wird eine noch sichtbare Ausgabe entfernt.
+- Die private Redaktion liegt **ausschließlich** in `public.wrc_annual_notice_catalog` in Supabase; keine Inhalte oder Vorschau der tatsächlichen Ausgaben im öffentlichen Repository, in der PWA oder im Testcode. Initial 16 sorgfältig redigierte, eigenständige Varianten. Pflege neuer Ausgaben per geschütztem DB-Zugang (neue stabile ID, keine Überschreibung alter Editionen). Bei Wiederherstellung der Datenbank den geschützten Katalog zusammen mit den Jahreszuweisungen und Zustellbelegen wiederherstellen, nicht aus dem öffentlichen Repo rekonstruieren.
+- Beim ersten Abruf eines Jahres zufällige Auswahl aus noch nie benutzten Ausgaben, danach die am längsten zurückliegende. Jahreszuweisung gilt für alle vier Spieler. Persönliche Anrede dort, wo sie redaktionell vorgesehen ist. Jede Ausgabe hat eine eigene Geschichte und Auflösung, keine Figur als Absender. Die Reihenfolge steht nicht vorab im Client fest.
+- Ein Beleg pro Spieler/Jahr, atomare Jahreszuweisung unter Transaktions-Lock. Ein erneut übermitteltes Request-Token darf nur dieselbe Ausgabe zurückgeben (Netzwerk-Retry im gleichen geöffneten Dokument). Kein erneutes Öffnen durch Reload, anderes Gerät oder Wechsel des Jahres. Bei Verbindungsverlust nach serverseitiger Zustellung und Schließen des Dokuments kann eine Ausgabe eventuell verpasst werden. Ohne Verbindung findet keine vorzeitige oder nachträgliche Zustellung statt.
+- Verschiedene Wiedergabemodi, Start erst nach Geräteidentität und bei freier, geeigneter App-Oberfläche. Keine Überlagerung laufender Spiele, Eingaben oder anderer Dialoge; späteres Nachholen nur am selben Tag. Die Auflösung folgt per Aktion oder spätestens nach 18 Sekunden. Normale App-Daten werden zu keinem Zeitpunkt verändert. Keine Tonpflicht, reduzierte Bewegung wird beachtet.
+
+## Datenschutz und Integration
+
+Die drei separaten Tabellen sind durch RLS und fehlende Client-Tabellenrechte geschützt; nur die datums- und spielerbegrenzte RPC ist freigegeben. Die bestehende WRC-Geräte-Spielerwahl ist wie bei anderen WRC-Events das Vertrauensmodell (keine verifizierten Benutzerkonten). Ein Benutzer mit absichtlichem direktem RPC-Aufruf für eine andere Spieleridentität könnte am 1. April dessen Zustellung auslösen. Keine Erweiterung des vorhandenen Authentifizierungsmodells und keine sensiblen oder leistungsbezogenen Daten im Katalog. Die Supabase-Hinweise „RLS ohne Policy“ und „öffentlich ausführbare Security-Definer-RPC“ sind hier bewusst: Tabellen sind privat; ausschließlich die begrenzte Zustellung ist zugelassen.
+
+Eigenständiges Modul; kein Eintrag im Feiertags-Punktesystem. Gleichzeitige Ostertermine werden nicht ersetzt (beide Ereignisse behalten ihre eigene Kalenderprüfung). Pflichtprüfung nach AGENTS.md: keine Geburtstag-, Weihnachts-, Wrapped-, Ehrungs- oder Nachrichten-Insights, da keine tatsächlichen Leistungen gemessen oder vergeben werden. Keine Punkteänderungen, neuen Pflichten, Regel- oder Einstellungsänderungen.
+
+## Tests
+
+`node tests/annual-notice.cjs` prüft die tatsächliche UI-Objektlogik gegen isolierte synthetische Daten, mehrere Jahre einschließlich Schaltjahr, Identität, Zustellschutz, Fehler, Dialogkonflikte, Eingaben und Escaping. Der Browser-Test `node tests/annual-notice-browser.cjs` (Playwright/Chromium) nutzt nur neutrale Beispieldaten, prüft mobile/desktop Ansichten, Eingaben, Auflösung und reduzierte Bewegung. Der Datenbanktest `node tests/annual-notice-database.mjs` benötigt PGlite und simuliert 48 Jahre isoliert ohne Produktions-Clock-Override. Es wird kein echter Ausgabe-Beleg für Testzwecke angelegt.
