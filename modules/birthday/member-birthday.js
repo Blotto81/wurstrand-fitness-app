@@ -30,7 +30,7 @@
   }
   function badge(person) {
     const b = D.celebrating();
-    return b?.person === person ? `<span class="mb-badge">👑 Geburtstagskind · Level ${b.age}</span>` : "";
+    return b?.person === person ? `<span class="mb-badge">${b.jubilee?"👑 Jubiläum":"👑 Geburtstagskind"} · Level ${b.age}</span>` : "";
   }
   function stats(person) {
     if (!loaded) return '<p class="mb-muted">Das Lebenswerk wird aus den WRC-Einträgen geladen …</p>';
@@ -86,7 +86,10 @@
       const canGive=giver!==b.person&&D.members[giver]&&!given;
       hero.dataset.edition=String(b.year%3);
       hero.className = `mb-hero${b.jubilee ? " mb-jubilee" : ""}`;
-      hero.innerHTML = `<div class="mb-hero-top"><div class="mb-party-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div class="mb-intro"><span class="mb-eyebrow">WRC · ${b.jubilee ? "DIE JUBILÄUMSAUSGABE" : "DIE GEBURTSTAGSAUSGABE"}</span><h2>Heute feiern wir<br><span>${b.person}.</span></h2><p>Heute gehört der Wurstrand dir.</p><span class="mb-date">${stamp(b.date)}</span></div><div class="mb-portrait"><span class="mb-crown" aria-hidden="true">👑</span><img src="${esc(playerProfiles[b.person].image)}" alt="${b.person} – vorhandene WRC-Playerkarte"><div class="mb-age"><strong>${b.age}</strong><span>JAHRE ${b.person.toUpperCase()}</span></div></div></div>
+      const gala = b.jubilee && typeof WRCJubileeGala !== "undefined" && WRCJubileeGala.isGala(b);
+      if(gala)hero.dataset.galaTheme=WRCJubileeGala.theme(b);else delete hero.dataset.galaTheme;
+      const ordinaryTop = `<div class="mb-hero-top"><div class="mb-party-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div class="mb-intro"><span class="mb-eyebrow">WRC · ${b.jubilee ? "DIE JUBILÄUMSAUSGABE" : "DIE GEBURTSTAGSAUSGABE"}</span><h2>Heute feiern wir<br><span>${b.person}.</span></h2><p>Heute gehört der Wurstrand dir.</p><span class="mb-date">${stamp(b.date)}</span></div><div class="mb-portrait"><span class="mb-crown" aria-hidden="true">👑</span><img src="${esc(playerProfiles[b.person].image)}" alt="${b.person} – vorhandene WRC-Playerkarte"><div class="mb-age"><strong>${b.age}</strong><span>JAHRE ${b.person.toUpperCase()}</span></div></div></div>`;
+      hero.innerHTML = `${gala?WRCJubileeGala.hero(b,playerProfiles[b.person]?.image,stamp):ordinaryTop}
       ${giftStatus(b)}${canGive?`<div class="mb-hero-gift"><button type="button" class="mb-button" data-mb-gift ${busy||!G.ready?"disabled":""}>🎁 +5 Punkte an ${b.person}</button><span class="mb-feedback" role="status"></span></div>`:""}<details class="mb-life" ${wasExpanded?"open":""}><summary>${b.person}s WRC-Lebenswerk ansehen</summary>${stats(b.person)}</details>`;
       input.className = "mb-input";
       input.innerHTML = `<strong>${giver === b.person ? "👑 Seine Hoheit trägt heute persönlich ein." : `🎁 Heute wird ${b.person} ${b.age}!`}</strong><p>${giver === b.person ? "Deine Mitwurstrandler können dir heute bis zu 15 Geburtstagspunkte schenken." : given ? `Deine +5 Geburtstagspunkte für ${b.person} sind gespeichert. Der WRC ist gerührt.` : `Training zu Ehren des Geburtstagskindes ist gestattet. Du kannst ${b.person} außerdem einmalig 5 echte WRC-Punkte schenken.`}</p>${giver !== b.person && D.members[giver] && !given ? `<button type="button" class="mb-button" id="memberBirthdayGift" data-mb-gift ${busy || !G.ready ? "disabled" : ""}>🎁 +5 Punkte an ${b.person}</button>` : ""}<span class="mb-feedback" role="status"></span>${!G.ready ? '<p class="mb-muted">Geschenke werden synchronisiert. Bei fehlender Verbindung später erneut versuchen.</p>' : ""}`;
@@ -128,10 +131,12 @@
     render();
   }
   function confetti() {
-    if (!dialog || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!dialog || !active || document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const jubilee=active.jubilee;
+    dialog.querySelector(".mb-confetti")?.remove();
     const burst = document.createElement("div"); burst.className = "mb-confetti"; burst.setAttribute("aria-hidden", "true");
-    for (let i = 0; i < (active.jubilee ? 32 : 14); i++) { const dot = document.createElement("i"); dot.style.setProperty("--x", `${(i * 31) % 100}%`); dot.style.setProperty("--r", `${i * 47}deg`); dot.style.setProperty("--d", `${i % 5 * 40}ms`); burst.append(dot); }
-    dialog.append(burst); setTimeout(() => burst.remove(), 1500);
+    for (let i = 0; i < (jubilee ? 64 : 14); i++) { const dot = document.createElement("i"); dot.style.setProperty("--x", `${(i * 31) % 100}%`); dot.style.setProperty("--r", `${i * 47}deg`); dot.style.setProperty("--d", `${i % (jubilee?9:5) * 40}ms`); if(jubilee){dot.style.setProperty("--w",`${4+i%6}px`);dot.style.setProperty("--h",`${6+i%9}px`);dot.style.setProperty("--drift",`${(i%2?-1:1)*(12+i%7*9)}px`);} burst.append(dot); }
+    dialog.append(burst); setTimeout(() => burst.remove(), jubilee?2350:1500);
   }
   function closeShow() {
     attempt++; clearTimeout(orderTimer);
@@ -149,7 +154,7 @@
     dialog = document.createElement("dialog"); dialog.className = `mb-dialog${b.jubilee ? " mb-jubilee" : ""}`;dialog.dataset.edition=String(b.year%3); dialog.setAttribute("aria-labelledby", "memberBirthdayTitle");
     dialog.addEventListener("cancel", event => { event.preventDefault(); closeShow(); });
     document.body.append(dialog); document.body.classList.add("wrc-member-birthday-active");
-    drawStep(); dialog.showModal();
+    drawStep(); dialog.showModal(); if(b.jubilee)confetti();
     // Fetch detailed records only for an actual birthday ceremony, not every dashboard load.
     WRCOccasions.refreshCheckoutAchievements?.().then(()=>{if(ownsShow()&&active===b&&step===2)drawStep();});
   }
@@ -166,15 +171,17 @@
     if (step === 4) { title = b.jubilee ? "Die Gold-Edition." : "Das Geburtstagsset."; content = `<article class="mb-product"><span class="mb-eyebrow">WRC FANSHOP · ${b.jubilee ? "JUBILÄUMSAUSGABE" : "SONDERAUSGABE"}</span><div class="mb-package" aria-hidden="true"><i class="mb-package-lid"></i><i class="mb-package-body"></i><i class="mb-package-bow"></i><b>WRC</b></div><h3>${b.jubilee ? "WRC GOLD-EDITION – JUBILÄUMSSET" : "WRC ORIGINAL – GEBURTSTAGSSET"}</h3><ul><li>🌭 1× Original WRC-Leistungswurst</li><li>👑 1× ${b.jubilee ? "Jubiläumskrone" : "Ehrenkrone"} „${b.age} & noch punktfähig“</li><li>🫘 1× handsignierte Bertha-Sammelbohne</li>${b.jubilee ? "<li>🏅 1× Wurstrand-Verdienstorden am Bande</li>" : ""}</ul><p>Warenwert: ${b.jubilee ? "149,99" : "49,99"} Wurstmark<br><strong>Geburtstagspreis: 0 Punkte</strong></p><div id="memberBirthdayOrder" role="status"></div></article>`; button = "🎁 Geschenk anfordern"; }
     if (step === 5) { title = `Okay ${name}. Eine Sache noch. ❤️`; content = `<div class="mb-envelope" aria-hidden="true"><i></i><b>WRC</b></div><p class="mb-lead">Jetzt wird es ruhig.</p><p>${letter?"Post von deinen Jungs.":"Ein Geburtstagsgruß vom WRC."}</p>`; button = letter?"💌 Brief öffnen":"Geburtstagsgruß öffnen"; }
     if (step === 6) { title = letter ? `Für ${name}.` : `Alles Gute zum ${b.age}., ${name}!`; content = letter ? `<article class="mb-letter">${letter.paragraphs.map(p => `<p>${esc(p)}</p>`).join("")}</article>` : '<article class="mb-letter mb-greeting-paper"><p class="mb-lead">Schön, dass du zu dieser Runde gehörst.</p><p>Auf viele weitere gemeinsame WRC-Momente. Heute darfst du einfach feiern.</p><p>Wursti & Bertha 🌭🫘</p></article>'; button = "Show schließen"; }
-    dialog.classList.toggle("mb-calm", step >= 5);if(dialog.dataset)dialog.dataset.chapter=String(step);
-    dialog.innerHTML = `<div class="mb-dialog-bar"><span>WRC · ${b.year} · ${step < 5 ? "DIE ZEREMONIE" : "PERSÖNLICH"}</span><button type="button" class="mb-close" aria-label="Show für später schließen">×</button></div><div class="mb-scene">${step<5?art:""}<div class="mb-chapter" aria-label="Kapitel ${step+1} von 7">${Array.from({length:7},(_,i)=>`<i class="${i<=step?"is-lit":""}" aria-hidden="true"></i>`).join("")}</div><h2 id="memberBirthdayTitle" tabindex="-1">${title}</h2>${content}<button type="button" class="mb-button mb-next">${button}</button></div>`;
+    const gala=b.jubilee&&typeof WRCJubileeGala!=="undefined"&&WRCJubileeGala.isGala(b);
+    if(gala){({title,content,button}=WRCJubileeGala.upgrade({b,step,portrait,ordinary:{title,content,button},formatDate:stamp,today:D.today()}));}
+    dialog.classList.toggle("mb-calm", step >= 5);if(dialog.dataset){dialog.dataset.chapter=String(step);if(gala)dialog.dataset.galaTheme=WRCJubileeGala.theme(b);else delete dialog.dataset.galaTheme;}
+    dialog.innerHTML = `<div class="mb-dialog-bar"><span>WRC · ${b.year} · ${step < 5 ? gala ? "DIE JUBILÄUMSGALA" : "DIE ZEREMONIE" : "PERSÖNLICH"}</span><button type="button" class="mb-close" aria-label="Show für später schließen">×</button></div><div class="mb-scene">${step<5&&!gala?art:""}<div class="mb-chapter" aria-label="Kapitel ${step+1} von 7">${Array.from({length:7},(_,i)=>`<i class="${i<=step?"is-lit":""}" aria-hidden="true"></i>`).join("")}</div><h2 id="memberBirthdayTitle" tabindex="-1">${title}</h2>${content}<button type="button" class="mb-button mb-next">${button}</button></div>`;
     dialog.querySelector(".mb-close").addEventListener("click", closeShow);
     dialog.querySelector(".mb-next").addEventListener("click", next);
     dialog.scrollTop = 0; dialog.querySelector("h2").focus();
   }
   async function finalStage() {
     if (!ownsShow()) return;
-    step = 6; drawStep();
+    step = 6; drawStep();if(active?.jubilee)confetti();
     // The complete letter (or neutral ending) is visible before persisting completion.
     await D.markSeen(active);
   }

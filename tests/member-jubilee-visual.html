@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>WRC · Gala Layouttest (Testdaten)</title>
+<base href="../">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="modules/birthday/member-birthday.css">
+<link rel="stylesheet" href="modules/birthday/jubilee-gala.css">
+<style>body{padding:10px!important;background:#101521!important;color:#fff}.qa-note{text-align:center;background:#273345;padding:9px;font-size:12px;border-radius:8px}.qa-grid{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:flex-start}.qa-grid iframe{border:1px solid #8195a9;border-radius:16px;background:#101521;max-width:100%}.qa-fixture #dashboard{display:block!important;max-width:760px;margin:auto}.qa-fixture #eintragen{display:none!important}.mb-dialog::backdrop{background:#050a14e8!important}</style>
+</head>
+<body>
+<script>
+const params=new URLSearchParams(location.search);
+if(params.has('matrix')){
+ document.body.innerHTML='<header class="qa-note">Layouttest · ausschließlich Testdaten · 320 und 390 Pixel</header><div class="qa-grid"><iframe title="320 px" width="320" height="650" src="tests/member-jubilee-visual.html?person=Fabi"></iframe><iframe title="390 px" width="390" height="800" src="tests/member-jubilee-visual.html?person=Marian"></iframe></div>';
+}else{
+ document.body.classList.add('qa-fixture');
+ document.body.innerHTML='<header class="qa-note">LAYOUTTEST · keine echten Werte oder Briefe</header><main id="dashboard"></main><section id="eintragen"><div class="card"></div></section>';
+}
+</script>
+<script src="config.js"></script>
+<script src="modules/birthday/jubilee-gala.js"></script>
+<script>
+const members={Thorsten:'1981-05-20',Basti:'1982-02-21',Marian:'1977-10-09',Fabi:'1977-09-25'};
+const person=Object.hasOwn(members,params.get('person'))?params.get('person'):'Fabi';
+const age=50,year=Number(members[person].slice(0,4))+age,date=year+members[person].slice(4);
+const birthday={person,age,year,date,jubilee:true};
+let seen=false;
+window.WRCBirthdayData={preview:true,previewPlayer:person,members,today:()=>date,celebrating:()=>birthday,unseen:p=>p===person&&!seen?birthday:null,loadSeen:async()=>{},markSeen:async()=>{seen=true;},lifetime:()=>({points:1234.5,steps:123456,bike:123.4,exercises:123,best:[date,12],first:date})};
+window.WRCBirthdayGifts={ready:true,matching:()=>[],load:async()=>{}};
+window.WRCOccasions={refreshDarts:async()=>[],refreshCheckoutAchievements:async()=>{},occasion:()=>'Beispieltext für die Layoutprüfung – keine echten Leistungen.'};
+window.allEntries=[];window.HISTORIC_PLAYER_TOTALS={};window.renderAll=()=>{};
+if(!params.has('matrix')){
+ const script=document.createElement('script');script.src='modules/birthday/member-birthday.js';
+ script.onload=()=>WRCMemberBirthdays.onEntriesLoaded();document.body.appendChild(script);
+}
+</script>
+</body>
+</html>

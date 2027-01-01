@@ -24,7 +24,7 @@ function extract(name) {
   assert.equal(D.celebrating().person, 'Fabi'); assert.equal(D.celebrating().age, 49);
   assert.equal(D.celebrating('2026-10-09').age, 49);
   assert.deepEqual(JSON.parse(JSON.stringify(D.members)), { Thorsten: '1981-05-20', Marian: '1977-10-09', Basti: '1982-02-21', Fabi: '1977-09-25' });
-  for (const [date, person, age, jubilee] of [['2026-09-25','Fabi',49,false],['2027-09-25','Fabi',50,true],['2026-10-09','Marian',49,false],['2027-10-09','Marian',50,true],['2027-02-21','Basti',45,false],['2027-05-20','Thorsten',46,false]]) {
+  for (const [date, person, age, jubilee] of [['2026-09-25','Fabi',49,false],['2027-09-25','Fabi',50,true],['2026-10-09','Marian',49,false],['2027-10-09','Marian',50,true],['2027-02-21','Basti',45,false],['2027-05-20','Thorsten',46,false],['2031-05-20','Thorsten',50,true],['2032-02-21','Basti',50,true],['2037-09-25','Fabi',60,true],['2037-10-09','Marian',60,true]]) {
     const birthday = D.celebrating(date);
     assert.equal(birthday.person, person); assert.equal(birthday.age, age); assert.equal(birthday.jubilee, jubilee);
   }
@@ -84,17 +84,22 @@ function extract(name) {
       stats: () => '<p>VERIFIED_LIFETIME</p>', next() {}, closeShow() { this.closed = true; },
       dialog: { innerHTML: '', classList: { toggle() {} }, querySelector: () => ({ addEventListener() {}, focus() {} }) } };
     scene.closeShow = () => { scene.closed = true; };
-    vm.createContext(scene); vm.runInContext(ownership + draw, scene);
+    scene.window=scene; scene.dialog.dataset={}; vm.createContext(scene); vm.runInContext(fs.readFileSync(path.join(root,"modules/birthday/jubilee-gala.js"),"utf8"),scene); vm.runInContext(ownership + draw, scene);
     const scenes=[];
-    for (let step=0;step<=4;step++) { scene.step=step; scene.drawStep(); scenes.push(scene.dialog.innerHTML); }
+    for (let step=0;step<=6;step++) { scene.step=step; scene.drawStep(); scenes.push(scene.dialog.innerHTML); }
     assert.ok(scenes[0].includes(`${person.toUpperCase()} WIRD ${age}!`));
     assert.ok(scenes[1].includes(`${age} Jahre ${person}.`));
     assert.ok(scenes[2].includes('VERIFIED_LIFETIME')); assert.ok(scenes[3].includes('Der WRC verneigt sich.'));
     assert.ok(scenes[4].includes(`${age} & noch punktfähig`)); assert.ok(scenes[4].includes('Geschenk anfordern'));
     assert.equal(scenes[4].includes('WRC GOLD-EDITION'), jubilee); assert.equal(scenes[4].includes('Verdienstorden'), jubilee);
-    if (!jubilee) assert.ok(!scenes.join('').includes('JUBILÄUMSAUSGABE'));
+    if (!jubilee) assert.ok(!scenes.join('').includes('jg-'));
+    else {
+      for (const [i, cls] of ['jg-stage-opening','jg-honor-stage','jg-life-panel','jg-team-stage','jg-gift-stage','jg-letter-stage','jg-final-stage'].entries()) assert.ok(scenes[i].includes(cls), cls);
+      assert.ok(scene.dialog.dataset.galaTheme);
+    }
     if (person === 'Fabi' && age === 49) { scene.letter=letter; scene.step=6; scene.drawStep(); assert.ok(!/\b50\b/.test(scene.dialog.innerHTML)); }
     scene.player=()=>person==='Fabi'?'Thorsten':'Fabi'; scene.closed=false; scene.drawStep(); assert.equal(scene.closed,true);
   }
   console.log('PASS: birthdays/ages, annual/catch-up/seen, production preview guard, all givers +15, recipient only, duplicate/reload/self/day-after, immutable fitness, real monthly totals and shared forecast/chart, letter.');
 })().catch(e=>{console.error(e);process.exitCode=1;});
+

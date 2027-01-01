@@ -1,4 +1,4 @@
-const CACHE_NAME = "wrc-app-v147";
+const CACHE_NAME = "wrc-app-v148";
 const APP_SHELL = [
   "./modules/arena/arena-engine.mjs",
   "./modules/arena/arena-commands.mjs",
@@ -97,6 +97,8 @@ const APP_SHELL = [
   "./modules/birthday/member-birthday-data.js",
   "./modules/birthday/member-birthday.js",
   "./modules/birthday/member-birthday.css",
+  "./modules/birthday/jubilee-gala.js",
+  "./modules/birthday/jubilee-gala.css",
   "./modules/birthday/fabi-2026.json",
   "./modules/holidays/holiday-calendar.js",
   "./modules/holidays/holiday-data.js",
