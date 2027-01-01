@@ -67,12 +67,12 @@ function participationOverview(x){
  const rows=participation(x);
  return '<section class="arena-participation" style="border:1px solid rgba(148,163,184,.24);border-radius:12px;padding:12px;margin:12px 0"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><h3 style="margin:0;font-size:1rem">🤝 Wer macht mit?</h3><small>'+esc(participationCount(x))+'</small></div><div style="display:grid;gap:8px;margin-top:10px">'+rows.map(p=>'<div style="display:flex;align-items:center;gap:8px"'+arenaTone(p.person)+'>'+arenaAvatar(p.person)+'<strong style="flex:1;min-width:0;overflow-wrap:anywhere">'+esc(p.person)+'</strong><small style="text-align:right;color:'+(p.joined?'#86efac':'inherit')+'">'+(p.joined?'✓ ':'')+esc(p.status)+'</small></div>').join('')+'</div></section>';
 }
-function card(x,compact=false){if(x.result.chase)return '<article class="arena-card arena-chase-card">'+chaseCard(x)+button('Duell ansehen ›','details',x.challenge.id)+'</article>';const c=x.challenge,m=membership(x),r=mine(x),p=r?.periods.at(-1),v=c.kind==='team'?x.result.teamTotal:p?.value??r?.total??0,t=p?.target??c.target;
-return `<article class="arena-card${c.kind==='team'?' arena-team-card':''}"><small>${labels[c.kind]}${x.result.closed&&!stageAwaiting(x)?' · Abgeschlossen':''}</small><h3>${button(esc(c.title),'details',c.id,'arena-title')}</h3>${c.kind==='team'?teamProgress(x):`<p>${esc(summary(x))}</p>${participationCount(x)?`<small>${esc(participationCount(x))}</small>`:""}${r?.active&&!stageAwaiting(x)?progress(v,t,identity()):''}`}${stagePrompt(x,true)}<div class="arena-actions">${openInvite(x)?button('Annehmen','join',c.id)+button('Nein danke','decline',c.id,'secondary'):!compact&&canJoin(c,m,date())&&!x.result.closed?button('Ich bin dabei','join',c.id):''}${r?.active&&!r.finished&&c.metric==='manual'?button(c.habit?'✓ Erledigt':'Leistung eintragen','record',c.id):''}${!compact?`<small>${esc(c.starts_on)} → ${esc(c.ends_on||'bis zum Ziel / offen')}</small>`:''}</div></article>`;}
+function card(x,compact=false){if(x.result.chase)return '<article class="arena-card arena-chase-card">'+chaseCard(x)+arenaCreator(x.challenge)+button('Duell ansehen ›','details',x.challenge.id)+'</article>';const c=x.challenge,m=membership(x),r=mine(x),p=r?.periods.at(-1),v=c.kind==='team'?x.result.teamTotal:p?.value??r?.total??0,t=p?.target??c.target;
+return `<article class="arena-card${c.kind==='team'?' arena-team-card':''}"><small>${labels[c.kind]}${x.result.closed&&!stageAwaiting(x)?' · Abgeschlossen':''}</small><h3>${button(esc(c.title),'details',c.id,'arena-title')}</h3>${arenaCreator(c)}${c.kind==='team'?teamProgress(x):`<p>${esc(summary(x))}</p>${participationCount(x)?`<small>${esc(participationCount(x))}</small>`:""}${r?.active&&!stageAwaiting(x)?progress(v,t,identity()):''}`}${stagePrompt(x,true)}<div class="arena-actions">${openInvite(x)?button('Annehmen','join',c.id)+button('Nein danke','decline',c.id,'secondary'):!compact&&canJoin(c,m,date())&&!x.result.closed?button('Ich bin dabei','join',c.id):''}${r?.active&&!r.finished&&c.metric==='manual'?button(c.habit?'✓ Erledigt':'Leistung eintragen','record',c.id):''}${!compact?`<small>${esc(c.starts_on)} → ${esc(c.ends_on||'bis zum Ziel / offen')}</small>`:''}</div></article>`;}
 function dashboardRow(x){
  const c=x.challenge,r=mine(x),p=r?.periods.at(-1),q=x.result.chase,me=identity();
  const title='<span class="arena-mini-title"><strong>'+esc(c.title)+'</strong><span aria-hidden="true">›</span></span>';
- const creator=c.creator!==me?' · von '+esc(c.creator):'';
+ const creator=' · von '+esc(c.creator);
  const joined=participationCount(x),joinNote=joined?'<small>'+esc(joined)+'</small>':'';
  if(stageAwaiting(x))return button('<span class="arena-mini-body"><span class="arena-mini-type">Monatsetappe · Entscheidung offen'+creator+'</span>'+title+stagePrompt(x)+'</span>','details',c.id,'arena-dash-row arena-mini-card arena-stage-card');
  if(q){
@@ -133,8 +133,8 @@ function profileSummary(x,person){
 }
 function profileCard(x,person){
  const c=x.challenge,r=x.result.rows.find(r=>r.person===person),p=r?.periods.at(-1),v=p?.value??(c.mechanic==='best'?r?.best:r?.total)??0,t=p?.target??c.target;
- if(x.result.chase)return '<article class="arena-card arena-chase-card">'+chaseCard(x,true,person)+button('Duell ansehen ›','inspect',c.id)+'</article>';
- return '<article class="arena-card'+(c.kind==='team'?' arena-team-card':'')+'"><small>'+labels[c.kind]+'</small><h3>'+button(esc(c.title),'inspect',c.id,'arena-title')+'</h3>'+(c.kind==='team'?teamProgress(x):'<p>'+profileSummary(x,person)+'</p>'+(r?.active?progress(v,t,person):''))+'</article>';
+ if(x.result.chase)return '<article class="arena-card arena-chase-card">'+chaseCard(x,true,person)+arenaCreator(c)+button('Duell ansehen ›','inspect',c.id)+'</article>';
+ return '<article class="arena-card'+(c.kind==='team'?' arena-team-card':'')+'"><small>'+labels[c.kind]+'</small><h3>'+button(esc(c.title),'inspect',c.id,'arena-title')+'</h3>'+arenaCreator(c)+(c.kind==='team'?teamProgress(x):'<p>'+profileSummary(x,person)+'</p>'+(r?.active?progress(v,t,person):''))+'</article>';
 }
 function renderPersonal(items=store.items()){
  const personal=document.getElementById('arenaPersonal'),person=document.getElementById('playerSelect')?.value;

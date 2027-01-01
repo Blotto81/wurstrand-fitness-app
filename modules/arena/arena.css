@@ -294,3 +294,8 @@
 #arenaDashboard button.arena-stage-card{border-color:#e8c66c80!important}
 #arenaDashboard .arena-stage-mini{padding:10px}
 #arenaDashboard .arena-stage-mini>strong{font-size:15px}
+
+/* The initiator is visible without opening any Arena card. */
+.arena-card>.arena-creator{margin:6px 0 12px;font-size:13px;line-height:1.35}
+.arena-card>.arena-creator strong{color:inherit;font-weight:750}
+#arenaDashboard .arena-mini-type{font-size:12px;line-height:1.35}
