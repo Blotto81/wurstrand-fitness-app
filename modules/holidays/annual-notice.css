@@ -81,3 +81,17 @@ section.wrc-annual-notice[data-mode="inline"]{width:100%;max-width:780px;margin:
  .wrc-annual-notice .an-choices{grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:reduce){.wrc-annual-notice .an-confetti{display:none}.wrc-annual-notice .an-reveal{animation:none}}
+/* Keep the scroll affordance subdued on short viewports. */
+dialog.wrc-annual-notice{scrollbar-width:thin;scrollbar-color:var(--an-edge) var(--an-bg)}
+@media(max-width:360px){
+ .wrc-annual-notice .an-header{padding:12px;gap:9px}
+ .wrc-annual-notice .an-header img{width:36px;height:36px}
+ .wrc-annual-notice .an-header strong{font-size:14px}
+ .wrc-annual-notice .an-header span{font-size:11px}
+ .wrc-annual-notice .an-content{padding:16px 14px}
+ .wrc-annual-notice .an-mark{margin-bottom:13px;width:50px;height:50px}
+ .wrc-annual-notice .an-detail{margin-top:16px;padding:12px}
+ .wrc-annual-notice .an-actions{margin-top:16px}
+ .wrc-annual-notice .an-primary,.wrc-annual-notice .an-secondary{min-height:44px;padding:11px 12px}
+ .wrc-annual-notice .an-reveal{padding:22px 14px 18px}
+}
