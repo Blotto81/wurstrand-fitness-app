@@ -259,7 +259,7 @@
 .arena-team-bar{display:block;height:12px;border-radius:20px;background:#101b2c;overflow:hidden;border:1px solid #536578;box-sizing:border-box}
 .arena-team-bar>span{display:block;height:100%;background:#79d3a1;border-radius:inherit}
 .arena-team-meta{display:flex;align-items:baseline;justify-content:space-between;gap:5px 12px;flex-wrap:wrap;font-size:13px;color:#c0ccda}
-.arena-team-meta>strong{font-size:14px;color:#81d6a5;font-variant-numeric:tabular-nums}
+.arena-team-meta>strong{font-size:20px;font-weight:800;line-height:1.2;color:#81d6a5;font-variant-numeric:tabular-nums}
 .arena-team-roster{display:grid;gap:0;margin-top:8px;min-width:0}
 .arena-team-roster-title{font-size:15px;font-weight:750;color:#eef3fa;padding-bottom:7px}
 .arena-team-person{display:grid;gap:4px;padding:8px 0;border-top:1px solid #ffffff20;min-width:0}
@@ -284,3 +284,13 @@
 #arenaDashboard .arena-team-card .arena-mini-title strong{font-size:16px}
 #arenaDashboard .arena-team-card .arena-mini-body{gap:9px}
 @media(max-width:350px){.arena-team-expanded{padding:12px}.arena-team-total>strong{font-size:29px}.arena-team-total>span{font-size:19px}.arena-team-person-line,.arena-team-expanded .arena-team-person-line{grid-template-columns:30px minmax(0,1fr) minmax(0,.8fr)}.arena-team-expanded .arena-team-person .arena-avatar{width:30px;height:30px}.arena-team-expanded .arena-team-extras{margin-left:0}}
+
+/* A voluntary stage decision remains reachable when the previous month ends. */
+.arena-stage-prompt,.arena-stage-mini{display:grid;gap:6px;padding:12px;border:1px solid #e8c66c80;border-radius:12px;background:#d9b96712;color:#f0f3f8;text-align:left;min-width:0;line-height:1.4}
+.arena-stage-prompt{margin:8px 0}
+.arena-stage-prompt>strong,.arena-stage-mini>strong{font-size:16px;color:#f3ce74;line-height:1.35}
+.arena-stage-prompt>span,.arena-stage-mini>span{font-size:13px;font-weight:400;color:#d4deed}
+.arena-stage-prompt button{width:100%;margin-top:4px;min-height:44px;font-size:15px!important}
+#arenaDashboard button.arena-stage-card{border-color:#e8c66c80!important}
+#arenaDashboard .arena-stage-mini{padding:10px}
+#arenaDashboard .arena-stage-mini>strong{font-size:15px}
