@@ -17,6 +17,27 @@ await db.exec("update test_clock set d='2027-12-31'");await call('wrc_future_let
 await db.exec("update test_clock set d='2026-12-31'");
 const draw=await call('wrc_oracle',['Thorsten',2027,true]);assert.ok(draw.figure>=0&&draw.figure<24);
 for(let i=0;i<8;i++)assert.equal((await call('wrc_oracle',['Thorsten',2027,true])).figure,draw.figure);
+// Preserve the already stored first result and simulate future annual draws.
+const players=['Thorsten','Basti','Fabi','Marian'];
+const history=new Map(players.map(p=>[p,[]]));
+for(let y=2027;y<=2056;y++){
+ await db.query('update test_clock set d=$1',[(y-1)+'-12-31']);
+ const group=[];
+ for(const p of players){
+  const previous=await call('wrc_oracle',[p,y,false]);
+  assert.equal(previous.figure,p==='Thorsten'&&y===2027?draw.figure:null);
+  const f=(await call('wrc_oracle',[p,y,true])).figure;
+  assert.ok(Number.isInteger(f)&&f>=0&&f<24);
+  const past=history.get(p);
+  assert.ok(!past.slice(-23).includes(f),p+' '+y+' repeat');
+  if(past.length>=24)assert.equal(f,past[past.length-24]);
+  past.push(f);group.push(f);
+ }
+ if(y<=2047)assert.equal(new Set(group).size,4);
+ await db.query('update test_clock set d=$1',[y+'-01-01']);
+ for(const [i,p] of players.entries())assert.equal((await call('wrc_oracle',[p,y,true])).figure,group[i]);
+}
+for(const past of history.values())assert.equal(new Set(past.slice(0,24)).size,24);
 await db.exec("update test_clock set d='2027-07-02'");await assert.rejects(call('wrc_oracle',['Thorsten',2027,false]));await assert.rejects(call('wrc_future_letter',['c'.repeat(64),2027,cipher,iv]));
 await db.exec('set role anon');assert.equal((await call('wrc_future_letter',[id,2027])).ciphertext,null);await assert.rejects(db.query('select * from public.wrc_future_letters'));await assert.rejects(db.query("select public.wrc_letter_readable('2027-07-01',2027)"));
 await call('wrc_future_letter_delete',[id,2027]);assert.equal((await call('wrc_future_letter',[id,2027])).exists,false);assert.equal((await call('wrc_future_letter',['b'.repeat(64),2028])).exists,true);

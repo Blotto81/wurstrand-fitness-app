@@ -4,6 +4,8 @@
 
 Der Server bestimmt das Datum in Europe/Berlin. Das Orakel und das Schreiben öffnen jährlich am 31. Dezember und 1. Januar, erstmals 2026/2027. Die 24 bisherigen Figuren behalten ihre stabilen Indizes und Botschaften. Die erste gespeicherte Ziehung pro Spieler und Zieljahr gewinnt auch bei parallelen Anfragen. Es gibt keine Punkte.
 
+Die Ziehhistorie ist dauerhaft serverseitig: Jede Person erhält zunächst ausschließlich bisher ungezogene Figuren. Erst nach allen 24 Figuren ist die am längsten nicht gezogene Figur wieder an der Reihe. Unterschiedliche Figuren innerhalb eines Jahres werden bevorzugt, ohne die persönliche Wiederholungsfreiheit zu opfern. Die erste Runde ab 2027 bleibt unverändert. Kein Jahresreset und kein manueller Jahreswechsel sind erforderlich. Neue Figuren dürfen später nur nach gestalterischer und inhaltlicher Qualitätsprüfung angehängt werden (neue stabile Indizes; Datenbank-Check, RPC-Pool und Client-Liste gemeinsam erweitern). Bestehende Figuren und Botschaften bleiben erhalten.
+
 Briefe sind ausschließlich am 1. Juli sowie am 30. und 31. Dezember ihres Zieljahres abrufbar. Am 2. Juli zeigt Wursti die erneute Abholung; die Sperre gilt unabhängig davon, ob jemand die App öffnet. Ein Brief für das nächste Jahr hat einen eigenen Schlüssel und wird am 31. Dezember separat angeboten. Der Ablauf wiederholt sich ohne jährliche Konfigurationsänderung.
 
 `supabase/newyear-cycle.sql` ersetzt die bisherigen RPCs und ergänzt Serveruhr, Lesetagsprüfung und gezielte Löschung. Keine Bestandszeile wird durch das Release verändert. Der Zugriff auf Tabellen bleibt gesperrt; nur die vorgesehenen RPCs sind ausführbar. Der Datumsparameter der internen Prüfungsfunktion ist für `anon` und `authenticated` nicht aufrufbar. Produktions-RPCs akzeptieren kein Testdatum.
@@ -37,6 +39,7 @@ Die neuen Tests laufen mit Node, Playwright/Chromium und für SQL mit `@electric
 
 ```text
 node tests/yearend-database.mjs
+node tests/oracle-rotation-preview.cjs
 node tests/yearend-arena-database.mjs
 node tests/yearend-nikolaus-database.mjs
 node tests/yearend-browser.cjs

@@ -125,7 +125,23 @@ async function animate(kind,p,y){
  clearTimeout(animationTimer);finishAnimation=null;return valid(ticket,p);
 }
 async function oracle(p,y,draw=false){
- if(localPreview){const k=prefix+'oracle:'+p+':'+y;let f=get(k);if(f===null&&draw){f=String(crypto.getRandomValues(new Uint32Array(1))[0]%figures.length);set(k,f);}return f===null?null:Number(f);}
+ if(localPreview){
+  const k=prefix+'oracle:'+p+':'+y;let f=get(k);
+  if(f===null&&draw){
+   const last=new Map();
+   for(let year=2027;year<y;year++){
+    const saved=get(prefix+'oracle:'+p+':'+year);
+    if(saved!==null&&Number.isInteger(Number(saved))&&figures[Number(saved)])last.set(Number(saved),year);
+   }
+   const used=new Set(C.members.map(other=>get(prefix+'oracle:'+other+':'+y)).filter(v=>v!==null).map(Number));
+   const candidates=figures.map((_,i)=>({i,year:last.get(i)??-Infinity}));
+   const oldest=Math.min(...candidates.map(c=>c.year));
+   let pool=candidates.filter(c=>c.year===oldest);
+   const freshForGroup=pool.filter(c=>!used.has(c.i));if(freshForGroup.length)pool=freshForGroup;
+   f=String(pool[crypto.getRandomValues(new Uint32Array(1))[0]%pool.length].i);set(k,f);
+  }
+  return f===null?null:Number(f);
+ }
  const data=await rpc('wrc_oracle',{p_player:p,p_year:y,p_draw:draw});acceptClock(data);return data.figure;
 }
 async function showOracle(p,y){
