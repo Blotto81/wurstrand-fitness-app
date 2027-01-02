@@ -35,6 +35,7 @@
   <link rel="stylesheet" href="modules/bonus-streaks/bonus-streaks.css">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="modules/dashboard/dashboard.css">
+  <link rel="stylesheet" href="modules/dashboard/month-crests.css">
   <link rel="stylesheet" href="modules/bob/bob.css">
   <link rel="stylesheet" href="modules/month-archive/month-archive.css">
 	  <link rel="stylesheet" href="modules/analysis/analysis.css">
@@ -740,12 +741,18 @@ body{padding-bottom:calc(77px + env(safe-area-inset-bottom))!important}
 
         <div class="wrc-dashboard-heading">
 
-          <div>
-            <div class="wrc-dashboard-brand">
-              🏆 Wurstrand Challenge
-            </div>
+          <div class="wrc-dashboard-heading-main">
+            <div class="wrc-dashboard-heading-copy">
+              <div class="wrc-dashboard-brand">
+                🏆 Wurstrand Challenge
+              </div>
 
-            <h2 id="monthTitle">Mutiger Mai</h2>
+              <h2 id="monthTitle">Mutiger Mai</h2>
+            </div>
+            <div id="wrcMonthCrest" class="wrc-month-crest" role="img" hidden>
+              <img alt="" decoding="async">
+              <span class="wrc-month-crest-number" aria-hidden="true" hidden></span>
+            </div>
           </div>
 
           <div class="wrc-dashboard-month">
@@ -1434,6 +1441,7 @@ background:#0f172a
   <script src="modules/holidays/newyear.js"></script>
   <script src="modules/holidays/annual-notice.js"></script>
   <script src="modules/holidays/holidays.js"></script>
+  <script src="modules/dashboard/month-crests.js"></script>
   <script src="modules/dashboard/stories-core.js"></script>
   <script src="modules/dashboard/stories.js"></script>
   <script src="modules/bob/bob-core.js"></script>
@@ -2986,7 +2994,9 @@ background:#0f172a
       const forecastData = getTeamMonthForecast(key);
       const forecast = forecastData.available ? Math.round(forecastData.forecast) : 0;
 
-      setText("monthTitle", getMonthTitle(key));
+      const monthTitle = getMonthTitle(key);
+      setText("monthTitle", monthTitle);
+      if (typeof WRCMonthCrests !== "undefined") WRCMonthCrests.render(key, monthTitle);
       setText("goalTarget", fmt(goal));
       setText("barPercentTop", fmt(percent, Number.isInteger(percent) ? 0 : 1) + "%");
       setText("barText", `${fmt(total, 1)} / ${fmt(goal, 1)} Punkte`);

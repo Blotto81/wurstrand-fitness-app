@@ -1,0 +1,16 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><base href="../"><title>WRC · Monatswappen Layouttest</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="modules/dashboard/dashboard.css"><link rel="stylesheet" href="modules/dashboard/month-crests.css">
+<style>body{padding:10px!important;background:#101827!important;color:#fff}.qa-note{text-align:center;background:#273345;padding:9px;font-size:12px;border-radius:8px}.qa-grid{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:flex-start}.qa-grid iframe{border:1px solid #8195a9;border-radius:14px;max-width:100%;background:#101827}.qa-content{padding:12px;border:1px solid #41516a;border-radius:16px;margin-top:12px}.qa-content .wrc-dashboard-hero{margin:0}.qa-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;max-width:500px;margin:12px auto}.qa-list .wrc-month-crest{--crest-size:clamp(54px,9vw,85px);margin:auto}</style>
+</head><body><script src="modules/dashboard/month-crests.js"></script><script>
+const p=new URLSearchParams(location.search);
+const fixtures=[["2027-01","Just do it Januar"],["2028-01","Just do it Januar II"],["2026-12","Dezember der Disziplin"],["2028-11","Niemals-müde November III"],["2032-05","Mutiger Mai VII"],["2028-09","Starker September III"]];
+const badge='<div class="wrc-month-crest" role="img" hidden><img alt=""><span class="wrc-month-crest-number" aria-hidden="true" hidden></span></div>';
+if(p.has('matrix')){
+ document.body.innerHTML='<header class="qa-note">Layouttest · 320 und 390 Pixel · Jahreswechsel, Archiv und aktueller Monat</header><div class="qa-grid"><iframe title="320 px" width="320" height="510" src="tests/month-crests-preview.html?case=0"></iframe><iframe title="390 px" width="390" height="510" src="tests/month-crests-preview.html?case=1"></iframe><iframe title="390 px – Archiv" width="390" height="510" src="tests/month-crests-preview.html?case=2"></iframe></div><div class="qa-note">Dynamische Ausgaben · Nur Layoutbeispiele</div><div class="qa-list">'+fixtures.map(()=>badge).join('')+'</div>';
+ document.querySelectorAll('.qa-list .wrc-month-crest').forEach((el,i)=>WRCMonthCrests.render(...fixtures[i],el));
+}else{
+ const i=Math.min(Math.max(+p.get('case')||0,0),fixtures.length-1),[key,title]=fixtures[i];
+ document.body.innerHTML='<header class="qa-note">Testmonat · '+key+'</header><div class="qa-content"><div class="wrc-dashboard-hero"><div class="wrc-dashboard-heading"><div class="wrc-dashboard-heading-main"><div class="wrc-dashboard-heading-copy"><div class="wrc-dashboard-brand">🏆 Wurstrand Challenge</div><h2 id="monthTitle">'+title+'</h2></div>'+badge+'</div><div class="wrc-dashboard-month"><label for="monthSelect">Monat / Archiv</label><select id="monthSelect"><option>'+title+' · Ziel 1.900</option></select></div></div><div style="padding:18px;background:#ffffff0b;border-radius:14px"><p>Monatsfortschritt</p><strong>69,4 / 1.900 Punkte</strong></div></div></div>';
+ WRCMonthCrests.render(key,title,document.querySelector('.wrc-month-crest'));
+}
+</script></body></html>

@@ -1,0 +1,5 @@
+# Monatswappen
+
+Die zwölf von Thorsten abgestimmten Monatsmotive sind nur Dekoration im Monatskopf. Optimierte transparente WebP-Dateien werden über die normale PWA-App-Shell offline vorgehalten. Monatswechsel und Archiv verwenden denselben Schlüssel und dieselbe Titelberechnung wie bisher; die Ausgabenummer stammt aus dem vorhandenen `getMonthTitle`. Für die erste Ausgabe wird „I“ dargestellt (aus dem Titel ohne römischen Zusatz). Januar beginnt 2027, Februar bis Dezember beginnen 2026. Nur bei abweichender Ausgabe wird die Zahl des 2027-Motivs durch eine live gerenderte römische Zahl im selben unteren Feld ersetzt. Kein manuelles Update pro Jahr.
+
+Die Gestaltung hat keine Auswirkung auf Punkte, Monatsziele, Aktivitäten, Erfolge, Statistiken, Geburtstage, Weihnachten, Wrapped oder persönliche Nachrichten. Keine DB- bzw. Archivänderung: die vorhandene Supabase-Monatsziel-Funktion (+25) bleibt unverändert. `node tests/month-crests.cjs` und `node tests/month-titles.cjs` prüfen die bestehenden Titel und neue Darstellung inklusive Jahreswechsel und Schaltjahren. `tests/month-crests-preview.html` verwendet reine Layoutbeispiele ohne Datenbank.

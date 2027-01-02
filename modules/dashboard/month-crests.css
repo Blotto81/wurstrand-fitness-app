@@ -1,0 +1,34 @@
+/* One small badge in the existing month heading. No extra card or action. */
+.wrc-dashboard-heading-main{
+  flex:1 1 auto;min-width:0;display:flex;align-items:center;justify-content:space-between;
+  gap:clamp(8px,2.4vw,16px)
+}
+.wrc-dashboard-heading-copy{flex:1 1 auto;min-width:0}
+.wrc-dashboard-heading-copy h2{overflow-wrap:anywhere}
+.wrc-dashboard-heading-main .wrc-dashboard-brand{max-width:100%;line-height:1.25;white-space:normal}
+.wrc-dashboard-heading>.wrc-dashboard-month{flex-shrink:0}
+.wrc-month-crest{
+  --crest-size:84px;position:relative;display:block;flex:0 0 var(--crest-size);
+  width:var(--crest-size);aspect-ratio:var(--crest-ratio,.79);
+  isolation:isolate;filter:drop-shadow(0 2px 3px #0005);align-self:center
+}
+.wrc-month-crest[hidden],.wrc-month-crest-number[hidden]{display:none!important}
+.wrc-month-crest>img{display:block;width:100%;height:100%;object-fit:contain;max-width:none}
+.wrc-month-crest-number{
+  position:absolute;display:flex;align-items:center;justify-content:center;left:33%;width:34%;
+  top:var(--crest-plate-top);height:var(--crest-plate-height);background:var(--crest-plate);
+  color:var(--crest-ink);clip-path:polygon(0 0,100% 0,100% 78%,88% 100%,12% 100%,0 78%);
+  font-family:Georgia,"Times New Roman",serif;font-style:italic;font-weight:900;
+  font-size:calc(var(--crest-size) * var(--crest-number-scale,.17));line-height:1;
+  letter-spacing:-.08em;white-space:nowrap;overflow:hidden;text-align:center
+}
+@media(max-width:700px){
+  .wrc-month-crest{--crest-size:clamp(62px,18.3vw,80px)}
+  .wrc-dashboard-heading-main{width:100%}
+  .wrc-dashboard-heading-main .wrc-dashboard-brand{font-size:clamp(11px,3.2vw,13px);padding:6px 9px;margin-bottom:8px}
+  .wrc-dashboard-heading-copy h2{font-size:clamp(23px,6.1vw,30px);margin-bottom:0}
+}
+@media(max-width:350px){
+  .wrc-month-crest{--crest-size:60px}
+  .wrc-dashboard-heading-main{gap:7px}
+}

@@ -1,4 +1,4 @@
-const CACHE_NAME = "wrc-app-v148";
+const CACHE_NAME = "wrc-app-v149";
 const APP_SHELL = [
   "./modules/arena/arena-engine.mjs",
   "./modules/arena/arena-commands.mjs",
@@ -130,6 +130,20 @@ const APP_SHELL = [
   "./modules/bob/frames/renaissance.svg",
   "./modules/bob/frames/antique.svg",
   "./modules/dashboard/dashboard.css",
+  "./modules/dashboard/month-crests.css",
+  "./modules/dashboard/month-crests.js",
+  "./modules/dashboard/month-crests/01.webp",
+  "./modules/dashboard/month-crests/02.webp",
+  "./modules/dashboard/month-crests/03.webp",
+  "./modules/dashboard/month-crests/04.webp",
+  "./modules/dashboard/month-crests/05.webp",
+  "./modules/dashboard/month-crests/06.webp",
+  "./modules/dashboard/month-crests/07.webp",
+  "./modules/dashboard/month-crests/08.webp",
+  "./modules/dashboard/month-crests/09.webp",
+  "./modules/dashboard/month-crests/10.webp",
+  "./modules/dashboard/month-crests/11.webp",
+  "./modules/dashboard/month-crests/12.webp",
   "./modules/dashboard/stories-core.js",
   "./modules/dashboard/stories.js",
   "./modules/month-archive/month-archive.css",
